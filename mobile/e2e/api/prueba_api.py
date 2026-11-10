@@ -517,7 +517,71 @@ def flujo_f08():
     paso("en el propio perfil lo_sigo es falso", False, r.get("lo_sigo") if isinstance(r, dict) else None)
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12}
+def flujo_f15():
+    print("F12b/F15 contraoferta, rechazo, cancelacion y listas")
+    artista_id = estado["artista"]["id"]
+    datos = {
+        "tipo": "encargo",
+        "descripcion": "Ilustracion A4 a color",
+        "monto_total": "30000",
+        "anticipo_porcentaje": "40",
+        "fecha_entrega_estimada": "2026-12-05T18:00:00-06:00",
+    }
+
+    def nueva_consulta(texto):
+        # Sobre el servicio de prueba: la anterior sobre el mismo servicio ya no esta en curso
+        servicios = api("GET", f"/artistas/{estado['artista']['handle']}/servicios")[1].get("items", [])
+        cuerpo = {"artista_id": artista_id, "texto": texto}
+        if servicios:
+            cuerpo["servicio_id"] = servicios[0]["id"]
+        s, r = api("POST", "/consultas", "cliente", cuerpo)
+        paso("cliente abre una consulta", 201, s, r)
+        return r["id"]
+
+    c = nueva_consulta("Quiero una ilustracion para regalar")
+    s, r = api("POST", f"/consultas/{c}/cotizacion", "artista", datos)
+    paso("artista cotiza", 201, s, r)
+    pedido = r["id"]
+    s, r = api("GET", f"/pedidos?consulta_id={c}", "cliente")
+    items = r.get("items", []) if isinstance(r, dict) else []
+    paso("GET /pedidos?consulta_id= encuentra el pedido (enlace del chat)", pedido, items[0]["id"] if items else None)
+    s, r = api("PUT", f"/pedidos/{pedido}/cotizacion", "cliente", {k: v for k, v in datos.items() if k != "tipo"})
+    paso("el cliente no puede corregir la cotizacion: 403", 403, s, r)
+    corregida = {k: v for k, v in datos.items() if k != "tipo"} | {"monto_total": "28000"}
+    s, r = api("PUT", f"/pedidos/{pedido}/cotizacion", "artista", corregida)
+    paso("el artista corrige la cotizacion", 200, s, r)
+    paso("el monto cambio", 28000.0, float(r.get("monto_total", 0)) if isinstance(r, dict) else None)
+    s, r = api("POST", f"/pedidos/{pedido}/rechazar", "cliente")
+    paso("el cliente rechaza la cotizacion", 200, s, r)
+    paso("queda rechazado", "rechazado", r.get("estado") if isinstance(r, dict) else None)
+
+    c2 = nueva_consulta("Otra idea, ahora si")
+    s, r = api("POST", f"/consultas/{c2}/cotizacion", "artista", datos)
+    paso("artista cotiza de nuevo", 201, s, r)
+    pedido2 = r["id"]
+    s, r = api("POST", f"/pedidos/{pedido2}/anticipo", "cliente", {"metodo_pago_id": "medio_falso_ok"})
+    paso("anticipo con la tarjeta aprobada de la demo", 200, s, r)
+    paso("resultado completado sin 3DS", "completado", r.get("resultado") if isinstance(r, dict) else None)
+    s, r = api("POST", f"/pedidos/{pedido2}/cancelar", "cliente")
+    paso("el cliente cancela con el anticipo pagado", 200, s, r)
+    if isinstance(r, dict):
+        print(f"        estado={r.get('estado')} cobros={[(x['tipo'], x['estado'], x['monto_reembolsado']) for x in r.get('cobros', [])]}")
+    s, r = api("GET", "/pedidos", "artista")
+    ids = [p["id"] for p in r.get("items", [])] if isinstance(r, dict) else []
+    paso("la lista del artista trae los dos pedidos", True, pedido in ids and pedido2 in ids)
+
+    # Disputa sobre el pedido entregado de f12, dentro de la ventana de 7 dias
+    entregado = estado.get("pedido")
+    if entregado:
+        s, r = api("GET", f"/pedidos/{entregado}", "cliente")
+        if isinstance(r, dict) and r.get("estado") == "saldo_pagado":
+            s, r = api("POST", f"/pedidos/{entregado}/disputa", "cliente", {"motivo": "El archivo final no coincide con la vista previa"})
+            paso("el cliente abre la disputa", 201, s, r)
+            paso("queda en_disputa", "en_disputa", r.get("estado") if isinstance(r, dict) else None)
+            paso("trae la disputa con su motivo", True, bool(isinstance(r, dict) and r.get("disputa") and r["disputa"].get("motivo")))
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

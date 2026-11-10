@@ -15,7 +15,9 @@ import {
   relativeTime,
   useCommissionsStore,
 } from '@/stores/commissions-store';
+import { colones } from '@/lib/artistas';
 import { contraparte, type Consulta, useBandeja, useNoLeidos } from '@/lib/consultas';
+import { proximoPaso, usePedidos } from '@/lib/pedidos';
 import { colorDe } from '@/lib/publicaciones';
 import { haceCuanto } from '@/lib/tiempo';
 import { useProfileStore } from '@/stores/profile-store';
@@ -133,6 +135,68 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
   );
 }
 
+// Los pedidos de la API (GET /pedidos), del mas nuevo al mas viejo
+function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }) {
+  const pedidos = usePedidos(true);
+  const lista = (pedidos.data?.pages.flatMap((page) => page.items) ?? []).filter((p) =>
+    matches(p.soy === 'cliente' ? p.artista.nombre : p.cliente.nombre, p.descripcion),
+  );
+
+  if (pedidos.isPending) {
+    return (
+      <View className="items-center py-12">
+        <ActivityIndicator color={colors.sand[50]} />
+      </View>
+    );
+  }
+  if (pedidos.isError) {
+    return (
+      <Pressable onPress={() => pedidos.refetch()}>
+        <EmptyState icon="cloud-offline-outline" text="No pudimos cargar tus encargos. Tocá para reintentar." />
+      </Pressable>
+    );
+  }
+  if (lista.length === 0) {
+    return <EmptyState icon="document-text-outline" text="Tus encargos aparecen acá cuando un artista te cotiza." />;
+  }
+  return (
+    <View className="gap-3">
+      {lista.map((pedido) => {
+        const otro = pedido.soy === 'cliente' ? pedido.artista : pedido.cliente;
+        const paso = proximoPaso(pedido);
+        return (
+          <Pressable
+            key={pedido.id}
+            onPress={() => router.push({ pathname: '/comision/[id]', params: { id: pedido.id } })}
+            className="gap-2 rounded-2xl bg-sand-50 p-4 active:bg-sand-200"
+            style={NOTE_SHADOW}>
+            <View className="flex-row items-center gap-3">
+              <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
+              <View className="flex-1">
+                <Text className="text-xs text-stone-700">{pedido.soy === 'cliente' ? `Pedido a ${otro.nombre}` : `Encargo de ${otro.nombre}`}</Text>
+                <Text className="font-semibold text-ink" numberOfLines={1}>
+                  {pedido.descripcion}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row items-center justify-between">
+              <Text className={paso.mio ? 'flex-1 text-xs font-semibold text-accent' : 'flex-1 text-xs text-stone-700'} numberOfLines={1}>
+                {paso.texto}
+              </Text>
+              <Text className="text-xs font-semibold text-ink">{colones(pedido.monto_total)}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+      {pedidos.hasNextPage && (
+        <Pressable onPress={() => pedidos.fetchNextPage()} className="items-center py-3">
+          <Text className="text-sm font-semibold text-sand-50">{pedidos.isFetchingNextPage ? 'Cargando…' : 'Ver más encargos'}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export default function MensajesScreen() {
   const { scrollY, onScroll } = useCorkScroll();
   // Alto real del encabezado flotante: cambia al abrir la busqueda.
@@ -169,7 +233,10 @@ export default function MensajesScreen() {
   const unreadChats = isDemo
     ? conversations.filter((chat) => chat.unread > 0).length
     : (noLeidos.data?.consultas ?? 0);
-  const pendingCommissions = commissions.filter((item) => nextStepOf(item).mine).length;
+  const pedidosApi = usePedidos(!isDemo);
+  const pendingCommissions = isDemo
+    ? commissions.filter((item) => nextStepOf(item).mine).length
+    : (pedidosApi.data?.pages.flatMap((page) => page.items) ?? []).filter((p) => proximoPaso(p).mio).length;
   const unreadNotifications = notifications.filter((item) => !item.read).length;
 
   const toggleSearch = () => {
@@ -245,7 +312,10 @@ export default function MensajesScreen() {
             </View>
           ))}
 
+        {tab === 'comisiones' && !isDemo && <ComisionesApi matches={matches} />}
+
         {tab === 'comisiones' &&
+          isDemo &&
           (commissionList.length === 0 ? (
             <EmptyState
               icon="document-text-outline"

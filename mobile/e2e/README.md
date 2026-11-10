@@ -40,4 +40,4 @@ python3 -I e2e/api/prueba_api.py .env ../backend/.env          # todos los flujo
 python3 -I e2e/api/prueba_api.py .env ../backend/.env f03 f06  # algunos
 ```
 
-Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y publicar), `f04` (Explorar y búsqueda), `f05` (me gusta y seguir), `f06` (comentarios), `f08` (perfil de un artista, seguir y seguidores), `f10` (onboarding), `f11` (consulta y chat) y `f12` (encargo completo con pagos). Las cuentas y los ids quedan en `api/estado.json`, ignorado por git, y se reusan en la siguiente corrida.
+Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y publicar), `f04` (Explorar y búsqueda), `f05` (me gusta y seguir), `f06` (comentarios), `f08` (perfil de un artista, seguir y seguidores), `f10` (onboarding), `f11` (consulta y chat) `f12` (encargo completo con pagos) y `f15` (contraoferta, rechazo, cancelación y listas de pedidos). Las cuentas y los ids quedan en `api/estado.json`, ignorado por git, y se reusan en la siguiente corrida.

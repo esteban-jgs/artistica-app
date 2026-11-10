@@ -9,6 +9,7 @@ import { Image } from '@/components/image';
 import { ErrorState } from '@/components/empty-state';
 import { StatusBadge } from '@/components/status-badge';
 import { contraparte, type Mensaje as MensajeApi, useChat } from '@/lib/consultas';
+import { proximoPaso, usePedidoDeConsulta } from '@/lib/pedidos';
 import { colorDe } from '@/lib/publicaciones';
 import { clockTime, type Message, nextStepOf, useCommissionsStore } from '@/stores/commissions-store';
 import { mentionsOffPlatformPayment, useProfileStore } from '@/stores/profile-store';
@@ -209,6 +210,9 @@ function ChatApi({ id }: { id: string }) {
   const datos = consulta.data;
   const otro = datos ? contraparte(datos) : null;
   const cerrada = datos?.estado === 'descartada';
+  // El encargo que nacio de esta consulta, si ya hay cotizacion
+  const pedido = usePedidoDeConsulta(id, Boolean(datos && datos.estado !== 'abierta'));
+  const paso = pedido.data ? proximoPaso(pedido.data) : null;
 
   const send = async () => {
     const text = draft.trim();
@@ -263,6 +267,27 @@ function ChatApi({ id }: { id: string }) {
             </Pressable>
           )}
         </View>
+
+        {pedido.data && paso && (
+          <Pressable
+            onPress={() => router.push({ pathname: '/comision/[id]', params: { id: pedido.data!.id } })}
+            className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3">
+            <Ionicons name="document-text-outline" size={16} color={colors.accent.DEFAULT} />
+            <Text className={paso.mio ? 'flex-1 text-xs font-semibold text-accent' : 'flex-1 text-xs text-stone-700'} numberOfLines={1}>
+              {paso.texto}
+            </Text>
+            <Text className="text-xs font-semibold text-ink">Ver encargo</Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.ink.DEFAULT} />
+          </Pressable>
+        )}
+        {datos?.estado === 'abierta' && datos.soy === 'artista' && (
+          <Pressable
+            onPress={() => router.push({ pathname: '/cotizar', params: { consultaId: id } })}
+            className="mx-4 mt-3 flex-row items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3">
+            <Ionicons name="pricetag-outline" size={16} color={colors.sand[50]} />
+            <Text className="text-sm font-semibold text-sand-50">Enviar cotización</Text>
+          </Pressable>
+        )}
 
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {cargando ? (
