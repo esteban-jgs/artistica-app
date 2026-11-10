@@ -40,6 +40,16 @@ export const darMeGusta = (id: string) => api<void>(`/publicaciones/${id}/me-gus
 
 export const quitarMeGusta = (id: string) => api<void>(`/publicaciones/${id}/me-gusta`, { method: 'DELETE' });
 
+// Handle a partir de un nombre, igual que sugiere el registro: "Luna Atelier" -> "lunaatelier".
+// Sirve para los datos de prueba, que tienen nombre pero no handle
+export function aHandle(nombre: string) {
+  return nombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_]/g, '');
+}
+
 const COLORES: PostColor[] = ['terracota', 'verde', 'mostaza', 'taupe'];
 
 // El color de un artista sale de su handle: siempre el mismo, sin guardarlo

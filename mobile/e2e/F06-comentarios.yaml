@@ -20,8 +20,10 @@ name: F06 Comentarios
     text: Responder
     index: 0
 - assertVisible: Respondiendo a .*
+# Como en Instagram, el campo ya trae la etiqueta de a quien se responde
+- assertVisible: '@.* '
 - inputText: Gracias
 - tapOn: Enviar comentario
-- assertVisible: Gracias
+- assertVisible: '@.* Gracias'
 - takeScreenshot: capturas/F06-03-respondido
 - tapOn: Cerrar comentarios

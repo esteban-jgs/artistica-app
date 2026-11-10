@@ -13,7 +13,7 @@ import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { type FeedTab, useFeed, useMeGusta } from '@/lib/feed';
 import { haptics } from '@/lib/haptics';
-import { aPost } from '@/lib/publicaciones';
+import { aHandle, aPost } from '@/lib/publicaciones';
 import { navBarVisibility } from '@/lib/nav-visibility';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useLibraryStore } from '@/stores/library-store';
@@ -288,7 +288,18 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
             icon="chatbubble-outline"
             label="Comentarios"
             count={post.comments}
-            onPress={() => router.push('/comments')}
+            onPress={() =>
+              router.push({
+                pathname: '/comments',
+                params: {
+                  postId: post.id,
+                  // El artista de la publicacion puede borrar cualquier comentario en ella
+                  authorHandle: post.remote?.handle ?? aHandle(post.name),
+                  total: String(post.comments),
+                  remote: post.remote ? '1' : '',
+                },
+              })
+            }
           />
           <ActionButton
             icon="paper-plane-outline"

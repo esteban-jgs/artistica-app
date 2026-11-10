@@ -1,4 +1,10 @@
-import { type InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { haptics } from '@/lib/haptics';
 import { darMeGusta, feedExplorar, feedSeguidos, type Pagina, type Publicacion, quitarMeGusta } from '@/lib/publicaciones';
@@ -29,6 +35,14 @@ function editarEnFeeds(data: FeedData | undefined, id: string, cambio: (p: Publi
       items: page.items.map((item) => (item.id === id ? cambio(item) : item)),
     })),
   };
+}
+
+// Suma o resta al contador de comentarios de una publicacion en los feeds
+// cargados, para que la tarjeta quede al dia sin volver a pedir el feed
+export function ajustarComentarios(queryClient: QueryClient, id: string, delta: number) {
+  queryClient.setQueriesData<FeedData>({ queryKey: ['feed'] }, (data) =>
+    editarEnFeeds(data, id, (p) => ({ ...p, comentarios_total: Math.max(0, p.comentarios_total + delta) })),
+  );
 }
 
 // Me gusta optimista: se marca al instante y se deshace si la API falla
