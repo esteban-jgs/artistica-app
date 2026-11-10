@@ -12,6 +12,7 @@ import { Image } from '@/components/image';
 import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { type FeedTab, useFeed, useMeGusta } from '@/lib/feed';
+import { useAvisos } from '@/lib/avisos';
 import { haptics } from '@/lib/haptics';
 import { useVistasEnPantalla } from '@/lib/metricas';
 import { aHandle, aPost } from '@/lib/publicaciones';
@@ -358,7 +359,11 @@ export default function InicioScreen() {
   const allPosts = usePostsStore((state) => state.posts);
   const followed = usePostsStore((state) => state.followed);
   const ownName = useProfileStore((state) => state.profile.name);
-  const hasUnread = useCommissionsStore((state) => state.notifications.some((item) => !item.read));
+  const hasUnreadDemo = useCommissionsStore((state) => state.notifications.some((item) => !item.read));
+  const isDemoAccount = useProfileStore((state) => state.isDemo);
+  // Con una cuenta real, el punto de la campana sale de los mismos avisos que la pestana Notis
+  const avisos = useAvisos(!isDemoAccount);
+  const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.length > 0;
   const [tab, setTabState] = useState<Tab>('seguidos');
   const setTab = (next: Tab) => {
     if (next !== tab) haptics.select();

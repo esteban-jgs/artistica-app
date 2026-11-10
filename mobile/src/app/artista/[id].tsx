@@ -591,6 +591,18 @@ function ArtistaApi({ handle }: { handle: string }) {
                         {ESTADO_OBRA[obra.estado]}
                         {obra.estado === 'disponible' && obra.precio ? ` · ${colones(obra.precio)}` : ''}
                       </Text>
+                      {obra.estado === 'disponible' && obra.precio && (
+                        <Pressable
+                          onPress={() =>
+                            router.push({
+                              pathname: '/pagar',
+                              params: { obraId: obra.id, precio: obra.precio ?? '', titulo: obra.titulo, artista: datos?.nombre ?? handle },
+                            })
+                          }
+                          className="mt-1 self-start rounded-full bg-gold px-3 py-1.5">
+                          <Text className="text-xs font-semibold text-ink">La quiero</Text>
+                        </Pressable>
+                      )}
                     </View>
                   </Pressable>
                 );

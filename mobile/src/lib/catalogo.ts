@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 
 import { api } from '@/lib/api';
-import type { Servicio } from '@/lib/artistas';
+import type { Obra, Servicio } from '@/lib/artistas';
+import { prepararImagen, subirImagen } from '@/lib/medios';
 import type { Pagina } from '@/lib/publicaciones';
 
 // Respuestas de la API (schemas/catalogo.py y perfiles.py)
@@ -30,6 +31,53 @@ export type ServicioNuevo = {
 };
 
 const MIS_SERVICIOS = ['servicios', 'mios'] as const;
+
+export type ObraNueva = {
+  titulo: string;
+  descripcion?: string;
+  categorias: string[];
+  estado: 'exhibicion' | 'disponible';
+  // Solo en una obra disponible: el precio fijo de "La quiero"
+  precio?: string;
+};
+
+type Foto = { uri: string; width: number; height: number };
+
+// Las obras del artista: la galeria publica trae exhibicion, disponible y vendida
+export function useMisObras(handle: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['obras', 'mias', handle],
+    queryFn: async () => (await api<Pagina<Obra>>(`/artistas/${handle}/obras`)).items,
+    enabled,
+  });
+}
+
+export function useObras() {
+  const queryClient = useQueryClient();
+  const refrescar = () => {
+    queryClient.invalidateQueries({ queryKey: ['obras', 'mias'] });
+    queryClient.invalidateQueries({ queryKey: ['catalogo', 'limites'] });
+    queryClient.invalidateQueries({ queryKey: ['artista'] });
+  };
+  const crear = useMutation({
+    // La imagen sigue los tres pasos de D12 antes de crear la obra
+    mutationFn: async ({ datos, foto }: { datos: ObraNueva; foto: Foto }) => {
+      const medio = await subirImagen(await prepararImagen(foto));
+      return api<Obra>('/obras', { method: 'POST', body: { ...datos, medios: [medio] } });
+    },
+    onSuccess: refrescar,
+  });
+  const actualizar = useMutation({
+    mutationFn: ({ id, cambios }: { id: string; cambios: Partial<ObraNueva> }) =>
+      api<Obra>(`/obras/${id}`, { method: 'PATCH', body: cambios }),
+    onSuccess: refrescar,
+  });
+  const borrar = useMutation({
+    mutationFn: (id: string) => api<void>(`/obras/${id}`, { method: 'DELETE' }),
+    onSuccess: refrescar,
+  });
+  return { crear, actualizar, borrar };
+}
 
 export function useMisServicios(enabled: boolean) {
   return useQuery({

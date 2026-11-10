@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Image } from '@/components/image';
-import { useSimilares } from '@/lib/artistas';
+import { colones, useObra, useSimilares } from '@/lib/artistas';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -25,6 +25,9 @@ export default function VerObraScreen() {
   const ownHandle = useProfileStore((state) => state.profile.handle);
   const isDemo = useProfileStore((state) => state.isDemo);
   const similares = useSimilares(obraId, !isDemo);
+  // Con la obra a la venta se ofrece comprarla al precio fijo
+  const obra = useObra(obraId, !isDemo);
+  const aLaVenta = obra.data?.estado === 'disponible' && obra.data.precio ? obra.data : null;
   // Solo se ofrece ir al artista cuando la obra es de otra persona
   const showArtist = authorHandle
     ? authorHandle !== ownHandle
@@ -108,7 +111,19 @@ export default function VerObraScreen() {
                 <Pressable onPress={openArtist} className="flex-1 items-center rounded-full bg-sand-50/15 py-3">
                   <Text className="text-sm font-semibold text-sand-50">Ver perfil de {authorName}</Text>
                 </Pressable>
-                {acceptsCommissions === '1' && (
+                {aLaVenta ? (
+                  <Pressable
+                    onPress={() =>
+                      router.replace({
+                        pathname: '/pagar',
+                        params: { obraId: aLaVenta.id, precio: aLaVenta.precio ?? '', titulo: aLaVenta.titulo, artista: authorName },
+                      })
+                    }
+                    className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
+                    <Ionicons name="bag-handle-outline" size={15} color={colors.ink.DEFAULT} />
+                    <Text className="text-sm font-semibold text-ink">La quiero · {colones(aLaVenta.precio)}</Text>
+                  </Pressable>
+                ) : acceptsCommissions === '1' && (
                   <Pressable
                     onPress={requestCommission}
                     className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
