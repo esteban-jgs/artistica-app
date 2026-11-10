@@ -40,6 +40,8 @@ def normalizar_handle(texto: str) -> str:
         )
     if handle in HANDLES_RESERVADOS:
         raise ValueError(f"El handle {handle!r} esta reservado")
+    if contiene_contacto_prohibido(handle):
+        raise ValueError("El handle no puede llevar un telefono ni WhatsApp")
     return handle
 
 
