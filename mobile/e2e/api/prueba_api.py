@@ -668,7 +668,44 @@ def flujo_similares():
     paso("una obra que no existe da 404", 404, s, r)
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares}
+def flujo_reportes():
+    print("Reportes y miniaturas (lote 11)")
+    pub = estado["publicacion"]
+    s, r = api("POST", "/reportes", "cliente", {"objetivo_tipo": "publicacion", "objetivo_id": pub, "motivo": "generado_por_ia"})
+    paso("reportar una publicacion", (200, 201), s, r)
+    s, r = api("POST", "/reportes", "cliente", {"objetivo_tipo": "publicacion", "objetivo_id": pub, "motivo": "generado_por_ia"})
+    print(f"        repetir el mismo reporte responde {s}")
+    paso("repetirlo no da error de servidor", True, s < 500)
+    s, r = api("POST", "/reportes", "cliente", {"objetivo_tipo": "perfil", "objetivo_id": estado["artista"]["id"], "motivo": "otro", "detalle": "Prueba automatizada"})
+    paso("reportar un perfil con detalle", (200, 201), s, r)
+    if "obra" in estado:
+        s, r = api("POST", "/reportes", "cliente", {"objetivo_tipo": "obra", "objetivo_id": estado["obra"], "motivo": "plagio"})
+        paso("reportar una obra", (200, 201), s, r)
+    s, r = api("GET", f"/publicaciones/{pub}/comentarios")
+    comentarios = r.get("items", []) if isinstance(r, dict) else []
+    if comentarios:
+        s, r = api("POST", "/reportes", "artista", {"objetivo_tipo": "comentario", "objetivo_id": comentarios[0]["id"], "motivo": "spam"})
+        paso("reportar un comentario", (200, 201), s, r)
+    s, r = api("POST", "/reportes", "cliente", {"objetivo_tipo": "publicacion", "objetivo_id": pub, "motivo": "no_existe"})
+    paso("un motivo invalido da 422", 422, s, r)
+    s, r = api("POST", "/reportes", "cliente", {"objetivo_tipo": "publicacion", "objetivo_id": "00000000-0000-0000-0000-000000000000", "motivo": "spam"})
+    paso("reportar algo que no existe da 404", 404, s, r)
+    s, r = api("POST", "/reportes", None, {"objetivo_tipo": "publicacion", "objetivo_id": pub, "motivo": "spam"})
+    paso("sin sesion no se reporta (401 o 403)", (401, 403), s, r)
+    # Miniaturas: una imagen nueva la recibe sola en segundo plano
+    medio = subir("artista")
+    if medio:
+        import time
+        for _ in range(10):
+            s, r = api("GET", f"/medios/{medio}", "artista")
+            if isinstance(r, dict) and r.get("miniatura_url"):
+                break
+            time.sleep(3)
+        print(f"        miniatura_url {'llego' if isinstance(r, dict) and r.get('miniatura_url') else 'todavia nula'} (estado={r.get('estado') if isinstance(r, dict) else '?'})")
+        api("DELETE", f"/medios/{medio}", "artista")
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares, "reportes": flujo_reportes}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

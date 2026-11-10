@@ -48,9 +48,19 @@ export default function VerObraScreen() {
       <SafeAreaView style={{ flex: 1 }}>
         <View className="flex-row items-center justify-between px-5 py-3">
           <Text className="text-sm font-medium text-sand-50">{authorName ?? ''}</Text>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Ionicons name="close" size={26} color="#fdf8f3" />
-          </Pressable>
+          <View className="flex-row items-center gap-5">
+            {obraId && !isDemo && authorHandle !== ownHandle && (
+              <Pressable
+                onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'obra', id: obraId } })}
+                hitSlop={8}
+                accessibilityLabel="Reportar esta obra">
+                <Ionicons name="flag-outline" size={21} color="#fdf8f3" />
+              </Pressable>
+            )}
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Cerrar">
+              <Ionicons name="close" size={26} color="#fdf8f3" />
+            </Pressable>
+          </View>
         </View>
 
         <View className="flex-1 items-center justify-center">

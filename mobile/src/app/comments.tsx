@@ -452,6 +452,15 @@ export default function ComentariosScreen() {
           <Pressable onPress={() => startReply(item)} hitSlop={6} accessibilityRole="button">
             <Text className="text-sm font-semibold text-stone-600">Responder</Text>
           </Pressable>
+          {remote && item.handle !== me && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'comentario', id: item.id } })}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Reportar comentario de ${item.name}`}>
+              <Text className="text-sm font-semibold text-stone-600">Reportar</Text>
+            </Pressable>
+          )}
           {canDelete(item) && (
             <Pressable
               onPress={() => remove(item)}

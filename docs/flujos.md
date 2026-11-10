@@ -33,7 +33,7 @@ Cada flujo sigue un proceso completo de punta a punta, de lo que toca la persona
 | F14 | Obra disponible: "La quiero" y despacho | Listo | No existe | No |
 | F15 | Cancelar un pedido y abrir disputa | Listo | Conectado, sin ver en la app | API: sí |
 | F16 | Reseña al terminar un pedido | Falta el endpoint | Datos de prueba | No |
-| F17 | Reportar contenido | Lote 11 | Botón sin acción | No |
+| F17 | Reportar contenido | Listo | Conectado, sin ver en la app | API: sí |
 | F18 | Cerrar sesión y borrar cuenta | Borrar cuenta no existe | Cerrar sesión conectado | No |
 
 Detallados por ahora: F03, F06, F11 y F12. El resto se completa con el mismo formato.

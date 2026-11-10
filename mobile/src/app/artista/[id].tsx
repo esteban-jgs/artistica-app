@@ -373,7 +373,16 @@ function ArtistaApi({ handle }: { handle: string }) {
           <Text className="text-base font-semibold" style={{ color: headerColor }}>
             @{handle}
           </Text>
-          <View style={{ width: 24 }} />
+          {datos ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'perfil', id: datos.id } })}
+              hitSlop={8}
+              accessibilityLabel={`Reportar el perfil de @${handle}`}>
+              <Ionicons name="flag-outline" size={20} color={headerColor} />
+            </Pressable>
+          ) : (
+            <View style={{ width: 24 }} />
+          )}
         </>
       )}
     </GlassHeader>
