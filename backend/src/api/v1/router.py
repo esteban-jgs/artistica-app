@@ -7,6 +7,7 @@ from src.api.v1 import (
     consultas,
     demo,
     medios,
+    metricas,
     moderacion,
     pagos,
     pedidos,
@@ -27,6 +28,7 @@ api_router.include_router(busqueda.router)
 api_router.include_router(consultas.router)
 api_router.include_router(pedidos.router)
 api_router.include_router(moderacion.router)
+api_router.include_router(metricas.router)
 api_router.include_router(pagos.router)
 # Paginas para completar onboarding y 3DS con la pasarela falsa
 if demo.demo_habilitada(settings):
