@@ -141,3 +141,17 @@ def test_9_vencimientos_fuera_de_rango_no_cargan(variable, fuera, minimo):
 def test_9_el_barrido_se_puede_apagar():
     assert _settings(BARRIDO_ACTIVO=False).BARRIDO_ACTIVO is False
     assert "BARRIDO_ACTIVO" in _falla(BARRIDO_ACTIVO="talvez")
+
+
+def test_10_jobs_en_proceso_no_se_permite_con_varios_workers():
+    assert "JOBS_EN_PROCESO" in _falla(JOBS_EN_PROCESO=True, WORKERS=2, **REALES)
+    s = _settings(JOBS_EN_PROCESO=True, WORKERS=1)
+    assert s.JOBS_EN_PROCESO is True
+    assert _settings().JOBS_EN_PROCESO is False
+
+
+def test_10_url_publica_de_la_api_es_opcional_y_valida():
+    assert _settings().URL_PUBLICA_API is None
+    s = _settings(URL_PUBLICA_API="https://artistica-api.onrender.com")
+    assert s.URL_PUBLICA_API is not None
+    assert "URL_PUBLICA_API" in _falla(URL_PUBLICA_API="no es una url")
