@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from src.core.config import settings
 from src.core.exceptions import ReglaDeNegocioViolada, ResourceNotFound
 from src.domain import medios as dominio
 from src.models import Entregable, EstadoMedia, Job, MediaAsset, Profile
@@ -28,6 +29,7 @@ from src.storage import Almacenamiento, ErrorAlmacenamiento, SubidaFirmada
 logger = logging.getLogger(__name__)
 
 TRABAJO_MINIATURA = "generate_thumbnail"
+TRABAJO_MODERAR_MEDIO = "moderar_medio"
 
 MOTIVO_MEDIO_INVALIDO = (
     "Algun medio no sirve: tiene que ser tuyo, confirmado, sin borrar, "
@@ -153,6 +155,15 @@ async def confirmar_subida(
             run_after=ahora,
         )
     )
+    # Solo la galeria publica va a la IA: un entregable es privado y se paga antes
+    if medio.bucket == settings.BUCKET_MEDIOS:
+        session.add(
+            Job(
+                type=TRABAJO_MODERAR_MEDIO,
+                payload={"medio_id": str(medio.id)},
+                run_after=ahora,
+            )
+        )
     await session.flush()
     return medio
 
