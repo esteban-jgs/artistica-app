@@ -69,6 +69,9 @@ export type DatosCotizacion = {
   monto_total: string;
   anticipo_porcentaje: string;
   fecha_entrega_estimada?: string;
+  // Solo en un evento: la fecha es obligatoria y futura, el lugar opcional
+  fecha_evento?: string;
+  lugar_evento?: string;
 };
 
 // Metodos de la pasarela simulada de la demo (D32): no hay tarjeta real
@@ -113,8 +116,8 @@ export function usePedido(id: string) {
   });
 }
 
-export const cotizar = (consultaId: string, datos: DatosCotizacion) =>
-  api<Pedido>(`/consultas/${consultaId}/cotizacion`, { method: 'POST', body: { tipo: 'encargo', ...datos } });
+export const cotizar = (consultaId: string, datos: DatosCotizacion, tipo: 'encargo' | 'evento' = 'encargo') =>
+  api<Pedido>(`/consultas/${consultaId}/cotizacion`, { method: 'POST', body: { tipo, ...datos } });
 
 export const contraofertar = (pedidoId: string, datos: DatosCotizacion) =>
   api<Pedido>(`/pedidos/${pedidoId}/cotizacion`, { method: 'PUT', body: datos });

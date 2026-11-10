@@ -29,7 +29,7 @@ Cada flujo sigue un proceso completo de punta a punta, de lo que toca la persona
 | F10 | Onboarding de cobro del artista | Listo; en la demo se completa con una página de la API (lote 12) | Conectado, sin ver en la app | API: sí |
 | F11 | Consulta y chat | Listo | Conectado, sin ver en la app | API: sí |
 | F12 | Encargo: cotizar, anticipo, vista previa, saldo, aprobar y entrega final | Listo y probado contra la API | Conectado, sin ver en la app | API: sí |
-| F13 | Evento: reservar fecha, anticipo y saldo | Listo | No existe | No |
+| F13 | Evento: reservar fecha, anticipo y saldo | Listo; los pagos fallan (E9) | Conectado, sin ver en la app | API: cotizar sí, pagos bloqueados por E9 |
 | F14 | Obra disponible: "La quiero" y despacho | Listo; el 3DS falla (E9) | Conectado, sin ver en la app | API: sí, salvo el 3DS |
 | F15 | Cancelar un pedido y abrir disputa | Listo | Conectado, sin ver en la app | API: sí |
 | F16 | Reseña al terminar un pedido | Falta el endpoint | Datos de prueba | No |

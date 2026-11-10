@@ -756,7 +756,42 @@ def flujo_f14():
         print(f"        La quiero con 3DS responde {s} {r.get('resultado') if isinstance(r, dict) else r}")
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f14": flujo_f14, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares, "reportes": flujo_reportes}
+def flujo_f13():
+    print("F13 evento: fecha, lugar, anticipo y saldo")
+    # Cliente propio: el principal suele llegar al limite de 5 consultas por dia
+    rol = "cliente_evento"
+    crear_cuenta(rol)
+    ingresar(rol)
+    s, r = api("GET", "/perfiles/yo", rol)
+    if s == 404:
+        s, r = api("POST", "/perfiles", rol, {"handle": estado[rol]["handle"][:30], "nombre": "Cliente de Evento"})
+        paso("perfil del cliente de evento", 201, s, r)
+    s, r = api("POST", "/consultas", rol, {"artista_id": estado["artista"]["id"], "texto": "Quiero una caricaturista para un cumpleanos"})
+    if not paso("consulta para el evento", (200, 201), s, r):
+        return
+    consulta = r["id"]
+    base = {"tipo": "evento", "descripcion": "Caricaturas en vivo, 3 horas", "monto_total": "60000", "anticipo_porcentaje": "40"}
+    s, r = api("POST", f"/consultas/{consulta}/cotizacion", "artista", base)
+    paso("un evento sin fecha se rechaza", (409, 422), s, r)
+    s, r = api("POST", f"/consultas/{consulta}/cotizacion", "artista", base | {"fecha_evento": "2025-01-10T18:00:00-06:00"})
+    paso("un evento con fecha pasada se rechaza", (409, 422), s, r)
+    s, r = api("POST", f"/consultas/{consulta}/cotizacion", "artista", base | {"tipo": "encargo", "fecha_evento": "2026-12-20T18:00:00-06:00"})
+    paso("un encargo con fecha de evento se rechaza", (409, 422), s, r)
+    s, r = api("POST", f"/consultas/{consulta}/cotizacion", "artista", base | {"fecha_evento": "2026-12-20T18:00:00-06:00", "lugar_evento": "Salon comunal de San Pedro"})
+    if not paso("cotizar el evento con fecha y lugar (lo que manda la app)", 201, s, r):
+        return
+    pedido = r["id"]
+    paso("tipo evento", "evento", r.get("tipo"))
+    paso("guarda el lugar", "Salon comunal de San Pedro", r.get("lugar_evento"))
+    s, r = api("POST", f"/pedidos/{pedido}/anticipo", rol, {"metodo_pago_id": "medio_falso_ok"})
+    paso("anticipo: reserva la fecha", "anticipo_pagado", (r.get("pedido") or {}).get("estado") if isinstance(r, dict) else None)
+    s, r = api("POST", f"/pedidos/{pedido}/saldo", rol, {"metodo_pago_id": "medio_falso_ok"})
+    paso("saldo antes del evento", "saldo_pagado", (r.get("pedido") or {}).get("estado") if isinstance(r, dict) else None)
+    if isinstance(r, dict) and r.get("pedido"):
+        print(f"        disputable_hasta={r['pedido'].get('disputable_hasta')} (7 dias despues de la fecha del evento)")
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f13": flujo_f13, "f14": flujo_f14, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares, "reportes": flujo_reportes}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

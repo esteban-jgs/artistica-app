@@ -1,11 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { haptics } from '@/lib/haptics';
+import { api } from '@/lib/api';
+import type { Servicio } from '@/lib/artistas';
+import type { Consulta } from '@/lib/consultas';
 import { cotizar, type DatosCotizacion, type Pedido, useAccionesPedido } from '@/lib/pedidos';
 import {
   artistNetOf,
@@ -56,7 +68,8 @@ function CotizarDemo() {
   const quote: Quote = { description: description.trim(), price: amount, revisions, deliveryDate, depositPercent };
   const error = (() => {
     if (description.trim() === '') return 'Describí qué incluye la pieza.';
-    if (hasForbiddenContact(description)) return 'No se permiten teléfonos ni WhatsApp: el contacto va por la plataforma.';
+    if (hasForbiddenContact(description))
+      return 'No se permiten teléfonos ni WhatsApp: el contacto va por la plataforma.';
     if (amount < MIN_PRICE) return `El precio mínimo de un pedido es ${formatColones(MIN_PRICE)}.`;
     if (deliveryDate.trim() === '') return 'Indicá la fecha de entrega.';
     return null;
@@ -206,6 +219,22 @@ function CotizarDemo() {
 // Dias hasta la entrega estimada; se manda como fecha a las 18:00 de Costa Rica
 const PLAZOS = [7, 14, 21, 30];
 
+// "24/12/2026" y "19:30" a la fecha con hora de Costa Rica que espera la API, o null
+function fechaEvento(dia: string, hora: string) {
+  const d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(dia.trim());
+  const h = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
+  if (!d || !h) return null;
+  const [dd, mm, aaaa, hh, mi] = [d[1], d[2], d[3], h[1], h[2]].map(Number);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = `${aaaa}-${pad(mm)}-${pad(dd)}T${pad(hh)}:${pad(mi)}:00-06:00`;
+  const fecha = new Date(iso);
+  // Descarta fechas que no existen, como el 31 de febrero: el dia tiene que coincidir
+  const mediodia = new Date(`${aaaa}-${pad(mm)}-${pad(dd)}T12:00:00-06:00`);
+  if (Number.isNaN(fecha.getTime()) || Number.isNaN(mediodia.getTime()) || mediodia.getUTCDate() !== dd) return null;
+  return { iso, fecha };
+}
+
 function fechaEntrega(dias: number) {
   const fecha = new Date(Date.now() + dias * 24 * 60 * 60 * 1000);
   const dia = fecha.toISOString().slice(0, 10);
@@ -220,16 +249,58 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
   const previo = pedidoId ? queryClient.getQueryData<Pedido>(['pedidos', pedidoId]) : undefined;
   const [description, setDescription] = useState(previo?.descripcion ?? '');
   const [price, setPrice] = useState(previo ? String(Math.round(Number(previo.monto_total))) : '');
-  const [depositPercent, setDepositPercent] = useState(previo?.anticipo_porcentaje ? Math.round(Number(previo.anticipo_porcentaje)) : 50);
+  const [depositPercent, setDepositPercent] = useState(
+    previo?.anticipo_porcentaje ? Math.round(Number(previo.anticipo_porcentaje)) : 50,
+  );
   const [plazo, setPlazo] = useState(14);
+  // El tipo: el del pedido al corregir, o el del servicio de la consulta, o encargo
+  const consulta = consultaId ? queryClient.getQueryData<Consulta>(['consultas', consultaId]) : undefined;
+  const servicio = useQuery({
+    queryKey: ['servicios', consulta?.servicio_id],
+    queryFn: () => api<Servicio>(`/servicios/${consulta?.servicio_id}`),
+    enabled: Boolean(consulta?.servicio_id),
+  });
+  const [tipoElegido, setTipoElegido] = useState<'encargo' | 'evento' | null>(null);
+  const tipo = tipoElegido ?? (previo?.tipo === 'evento' || servicio.data?.tipo === 'evento' ? 'evento' : 'encargo');
+  const previaFecha = previo?.fecha_evento ? new Date(previo.fecha_evento) : null;
+  const [dia, setDia] = useState(
+    previaFecha
+      ? previaFecha.toLocaleDateString('es-CR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          timeZone: 'America/Costa_Rica',
+        })
+      : '',
+  );
+  const [hora, setHora] = useState(
+    previaFecha
+      ? previaFecha.toLocaleTimeString('es-CR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+          timeZone: 'America/Costa_Rica',
+        })
+      : '',
+  );
+  const [lugar, setLugar] = useState(previo?.lugar_evento ?? '');
+  const evento = tipo === 'evento' ? fechaEvento(dia, hora) : null;
+  // La hora se toma al abrir: el render tiene que ser puro (la API vuelve a validar al enviar)
+  const [ahora] = useState(() => Date.now());
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const amount = Number(price.replace(/\D/g, ''));
   const error = (() => {
     if (description.trim() === '') return 'Describí qué incluye la pieza.';
-    if (hasForbiddenContact(description)) return 'No se permiten teléfonos ni WhatsApp: el contacto va por la plataforma.';
+    if (hasForbiddenContact(description))
+      return 'No se permiten teléfonos ni WhatsApp: el contacto va por la plataforma.';
     if (amount < MIN_PRICE) return `El precio mínimo de un pedido es ${formatColones(MIN_PRICE)}.`;
+    if (tipo === 'evento') {
+      if (!evento) return 'Indicá la fecha (dd/mm/aaaa) y la hora (hh:mm) del evento.';
+      if (evento.fecha.getTime() <= ahora) return 'La fecha del evento tiene que ser futura.';
+      if (hasForbiddenContact(lugar)) return 'No se permiten teléfonos ni WhatsApp en el lugar.';
+    }
     return null;
   })();
 
@@ -239,12 +310,16 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
       descripcion: description.trim(),
       monto_total: String(amount),
       anticipo_porcentaje: String(depositPercent),
-      fecha_entrega_estimada: fechaEntrega(plazo),
+      ...(tipo === 'evento' && evento
+        ? { fecha_evento: evento.iso, ...(lugar.trim() ? { lugar_evento: lugar.trim() } : {}) }
+        : { fecha_entrega_estimada: fechaEntrega(plazo) }),
     };
     setSending(true);
     setServerError(null);
     try {
-      const pedido = pedidoId ? await acciones.contraoferta.mutateAsync(datos) : await cotizar(consultaId ?? '', datos);
+      const pedido = pedidoId
+        ? await acciones.contraoferta.mutateAsync(datos)
+        : await cotizar(consultaId ?? '', datos, tipo);
       queryClient.invalidateQueries({ queryKey: ['pedidos'] });
       queryClient.invalidateQueries({ queryKey: ['consultas'] });
       haptics.success();
@@ -270,13 +345,43 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
           <Pressable
             onPress={submit}
             disabled={error !== null || sending}
-            className={error === null && !sending ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
-            {sending ? <ActivityIndicator size="small" color={colors.sand[50]} /> : <Text className="text-sm font-semibold text-sand-50">Enviar</Text>}
+            className={
+              error === null && !sending ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'
+            }>
+            {sending ? (
+              <ActivityIndicator size="small" color={colors.sand[50]} />
+            ) : (
+              <Text className="text-sm font-semibold text-sand-50">Enviar</Text>
+            )}
           </Pressable>
         </View>
 
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerClassName="gap-5 p-5" keyboardShouldPersistTaps="handled">
+            {!pedidoId && (
+              <View className="flex-row gap-2">
+                {(['encargo', 'evento'] as const).map((item) => (
+                  <Pressable
+                    key={item}
+                    onPress={() => setTipoElegido(item)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: tipo === item }}
+                    className={
+                      tipo === item
+                        ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3'
+                        : 'flex-1 rounded-xl border-2 border-transparent bg-sand-50 p-3'
+                    }>
+                    <Text className="text-sm font-semibold text-ink">{item === 'encargo' ? 'Encargo' : 'Evento'}</Text>
+                    <Text className="text-xs text-stone-700">
+                      {item === 'encargo'
+                        ? 'Una pieza con vista previa y archivo final'
+                        : 'Con fecha y lugar; el saldo se paga antes'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+
             <Field label="Qué incluye">
               <TextInput
                 value={description}
@@ -308,30 +413,78 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                   <Pressable
                     key={option}
                     onPress={() => setDepositPercent(option)}
-                    className={option === depositPercent ? 'flex-1 items-center rounded-full bg-accent py-2' : 'flex-1 items-center rounded-full bg-sand-50 py-2'}>
-                    <Text className={option === depositPercent ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>{option}%</Text>
+                    className={
+                      option === depositPercent
+                        ? 'flex-1 items-center rounded-full bg-accent py-2'
+                        : 'flex-1 items-center rounded-full bg-sand-50 py-2'
+                    }>
+                    <Text
+                      className={option === depositPercent ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                      {option}%
+                    </Text>
                   </Pressable>
                 ))}
               </View>
               {amount > 0 && (
                 <Text className="text-xs text-stone-700">
-                  El cliente paga {formatColones(anticipo)} para empezar y {formatColones(amount - anticipo)} al aprobar la vista previa.
+                  {tipo === 'evento'
+                    ? `El cliente paga ${formatColones(anticipo)} para reservar la fecha y ${formatColones(amount - anticipo)} antes del evento.`
+                    : `El cliente paga ${formatColones(anticipo)} para empezar y ${formatColones(amount - anticipo)} al aprobar la vista previa.`}
                 </Text>
               )}
             </Field>
 
-            <Field label="Entrega estimada">
-              <View className="flex-row gap-2">
-                {PLAZOS.map((dias) => (
-                  <Pressable
-                    key={dias}
-                    onPress={() => setPlazo(dias)}
-                    className={dias === plazo ? 'flex-1 items-center rounded-full bg-accent py-2' : 'flex-1 items-center rounded-full bg-sand-50 py-2'}>
-                    <Text className={dias === plazo ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>{dias} días</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </Field>
+            {tipo === 'evento' ? (
+              <Field label="Fecha y lugar del evento">
+                <View className="flex-row gap-2">
+                  <TextInput
+                    value={dia}
+                    onChangeText={setDia}
+                    placeholder="dd/mm/aaaa"
+                    placeholderTextColor={colors.stone[700]}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={10}
+                    className={`${inputClass} flex-1`}
+                  />
+                  <TextInput
+                    value={hora}
+                    onChangeText={setHora}
+                    placeholder="hh:mm"
+                    placeholderTextColor={colors.stone[700]}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                    className={`${inputClass} w-24`}
+                  />
+                </View>
+                <TextInput
+                  value={lugar}
+                  onChangeText={setLugar}
+                  placeholder="Lugar (opcional)"
+                  placeholderTextColor={colors.stone[700]}
+                  maxLength={200}
+                  className={inputClass}
+                />
+              </Field>
+            ) : (
+              <Field label="Entrega estimada">
+                <View className="flex-row gap-2">
+                  {PLAZOS.map((dias) => (
+                    <Pressable
+                      key={dias}
+                      onPress={() => setPlazo(dias)}
+                      className={
+                        dias === plazo
+                          ? 'flex-1 items-center rounded-full bg-accent py-2'
+                          : 'flex-1 items-center rounded-full bg-sand-50 py-2'
+                      }>
+                      <Text className={dias === plazo ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                        {dias} días
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Field>
+            )}
 
             {(error ?? serverError) && <Text className="text-sm text-accent">{error ?? serverError}</Text>}
             <Text className="text-xs text-stone-700">
