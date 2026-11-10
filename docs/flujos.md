@@ -27,7 +27,7 @@ Cada flujo sigue un proceso completo de punta a punta, de lo que toca la persona
 | F08 | Ver el perfil de un artista: obras, servicios y publicaciones | Listo | Conectado, sin ver en la app | API: sí |
 | F09 | El artista crea servicios y obras | Listo | No existe | No |
 | F10 | Onboarding de cobro del artista | Listo; en la demo se completa con una página de la API (lote 12) | No existe | API: sí |
-| F11 | Consulta y chat | Listo | Datos de prueba | API: sí |
+| F11 | Consulta y chat | Listo | Conectado, sin ver en la app | API: sí |
 | F12 | Encargo: cotizar, anticipo, vista previa, saldo, aprobar y entrega final | Listo y probado contra la API | Datos de prueba | API: sí |
 | F13 | Evento: reservar fecha, anticipo y saldo | Listo | No existe | No |
 | F14 | Obra disponible: "La quiero" y despacho | Listo | No existe | No |
@@ -174,11 +174,11 @@ Detallados por ahora: F03, F06, F11 y F12. El resto se completa con el mismo for
 |---|---|
 | ~~`POST /consultas` pide `artista_id` y ninguna respuesta lo exponía~~. Resuelto en el lote 12: perfiles, publicaciones, obras y servicios devuelven el id del artista | Hecho |
 | La app adjunta la imagen de la publicación como referencia, pero una consulta no puede referenciar una publicación, solo un servicio o una obra, y no hay adjuntos. Opciones: que la publicación lleve su `obra_id` cuando muestra una obra, o sumar `publicacion_id` a la consulta | Brian y Esteban |
-| El chat de la app muestra imágenes en los mensajes, y el MVP no tiene adjuntos | Brian |
+| ~~El chat mostraba imágenes~~. El chat real no las muestra; la demo las conserva | Hecho en la app |
 | Cualquiera puede consultar a cualquier artista, aunque tenga la "ficha de comisión" cerrada en la app: el backend no conoce ese estado. Se resuelve junto con lo de la ficha en F03 | Brian y Esteban |
-| La app no pide presupuesto ni fecha deseada, que el backend acepta y ayudan a cotizar | Brian |
-| La app no permite descartar una consulta antes de la cotización, ni tiene la consulta periódica, ni marca como leído | Brian |
-| El aviso de contacto lo calcula la app con su propia copia de la regla. Al conectar hay que mostrar el `aviso` que manda el servidor | Brian |
+| La app no pide presupuesto a propósito, para no anclar el precio a la baja; la fecha deseada tampoco se pide por ahora | Decidido |
+| ~~La app no permitía descartar, ni tenía la consulta periódica, ni marcaba como leído~~. Ahora sí | Hecho en la app |
+| ~~El aviso de contacto lo calculaba solo la app~~. El chat real muestra el `aviso` del servidor en cada mensaje; la copia local queda solo como aviso mientras se escribe | Hecho en la app |
 
 ## F12 Encargo completo
 
