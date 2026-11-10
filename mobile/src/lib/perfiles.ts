@@ -3,6 +3,8 @@ import type { OwnProfile } from '@/stores/profile-store';
 
 // Respuesta de GET /perfiles/yo (backend/src/schemas/perfiles.py)
 export type PerfilPropio = {
+  // Lo necesita POST /consultas (lote 12)
+  id: string;
   handle: string;
   nombre: string;
   bio: string | null;
