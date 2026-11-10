@@ -1,5 +1,7 @@
 """Endpoints de perfiles contra una base migrada. Cada prueba termina en rollback."""
 
+import secrets
+import string
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -30,7 +32,8 @@ def cliente(async_client, sesion_api, pasarela_falsa):  # noqa: ARG001  por su e
 
 
 def _handle() -> str:
-    return f"u{uuid.uuid4().hex[:12]}"
+    # Solo letras: una secuencia de digitos puede parecer un telefono
+    return "u" + "".join(secrets.choice(string.ascii_lowercase) for _ in range(12))
 
 
 async def _registrar(cliente, autenticar_como, handle=None) -> uuid.UUID:
