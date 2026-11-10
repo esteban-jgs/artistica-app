@@ -293,6 +293,10 @@ def flujo_f10():
     if not paso("artista: POST /perfiles/yo/onboarding", 200, s, r):
         return
     url = r.get("url_onboarding")
+    if not url and r.get("puede_cobrar"):
+        # Ya habilitado: la API no devuelve URL y la app oculta el boton
+        paso("con los cobros ya habilitados no hay url_onboarding", True, r.get("estado") == "completado")
+        return
     paso("url_onboarding apunta a la pagina de demo de la API", True, bool(url) and "/demo/pasarela/onboarding/" in url)
     s, pagina = pedir("GET", url)
     paso("abrir url_onboarding (lo que hace expo-web-browser)", 200, s, str(pagina)[:200])
@@ -581,7 +585,38 @@ def flujo_f15():
             paso("trae la disputa con su motivo", True, bool(isinstance(r, dict) and r.get("disputa") and r["disputa"].get("motivo")))
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15}
+def flujo_f09():
+    print("F09 servicios del artista")
+    s, r = api("GET", "/servicios/mios", "artista")
+    paso("GET /servicios/mios", 200, s, r)
+    s, r = api("GET", "/catalogo/limites", "artista")
+    paso("GET /catalogo/limites", 200, s, r)
+    print(f"        {json.dumps(r, ensure_ascii=False)}")
+    s, r = api("GET", "/servicios/mios", "cliente")
+    paso("un cliente (no artista) no tiene servicios propios: 403", 403, s, r)
+    s, r = api("POST", "/servicios", "artista", {"titulo": "Mural pequeño", "precio_base": "1000", "tipo": "encargo"})
+    paso("precio base por debajo del minimo da 422", 422, s, r)
+    s, r = api("POST", "/servicios", "artista", {"titulo": "Llamame al 8888 1234", "precio_base": "5000", "tipo": "encargo"})
+    paso("titulo con telefono da 422", 422, s, r)
+    s, r = api("POST", "/servicios", "artista", {"titulo": "Caricatura express", "descripcion": "En 48 horas", "precio_base": "8000", "tipo": "encargo"})
+    if not paso("crear servicio", 201, s, r):
+        return
+    sid = r["id"]
+    s, r = api("PATCH", f"/servicios/{sid}", "artista", {"activo": False})
+    paso("pausarlo", (200,), s, r)
+    paso("queda inactivo", False, r.get("activo") if isinstance(r, dict) else None)
+    s, r = api("GET", f"/artistas/{estado['artista']['handle']}/servicios")
+    publicos = [x["id"] for x in r.get("items", [])] if isinstance(r, dict) else []
+    print(f"        el perfil publico {'SI' if sid in publicos else 'no'} lista el servicio pausado (la app filtra por activo)")
+    s, r = api("PATCH", f"/servicios/{sid}", "artista", {"activo": True})
+    paso("activarlo de nuevo", True, r.get("activo") if isinstance(r, dict) else None)
+    s, r = api("DELETE", f"/servicios/{sid}", "artista")
+    paso("borrarlo", 204, s, r)
+    s, r = api("GET", "/servicios/mios", "artista")
+    paso("ya no esta en la lista", False, sid in [x["id"] for x in r.get("items", [])] if isinstance(r, dict) else True)
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

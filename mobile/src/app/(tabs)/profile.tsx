@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Share, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
@@ -9,6 +9,9 @@ import { Avatar } from '@/components/avatar';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
+import { colones } from '@/lib/artistas';
+import { useIniciarOnboarding, useMisServicios, useOnboarding } from '@/lib/catalogo';
+import { haptics } from '@/lib/haptics';
 import { aPerfilDeLaApp, hacerseArtista } from '@/lib/perfiles';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -52,6 +55,95 @@ function Pin({ color }: { color: string }) {
         }}
       />
     </View>
+  );
+}
+
+const ESTADO_COBROS = {
+  no_iniciado: { titulo: 'Cobros sin habilitar', texto: 'Para recibir pagos protegidos tenés que verificar tu cuenta con la pasarela. Una vez.' },
+  pendiente: { titulo: 'Verificación en curso', texto: 'La pasarela está revisando tus datos. Si la dejaste a medias, podés seguirla.' },
+  rechazado: { titulo: 'Verificación rechazada', texto: 'La pasarela no aprobó tu cuenta. Revisá los datos e intentá de nuevo.' },
+  completado: { titulo: 'Cobros habilitados', texto: 'Ya podés recibir anticipos y saldos con el pago protegido.' },
+} as const;
+
+// Con una cuenta real de artista: el estado de cobros y sus servicios, en vez
+// de la ficha de prueba
+function CobrosYServicios({ pinColor }: { pinColor: string }) {
+  const onboarding = useOnboarding(true);
+  const iniciar = useIniciarOnboarding();
+  const servicios = useMisServicios(true);
+  const estado = onboarding.data ? ESTADO_COBROS[onboarding.data.estado] : null;
+  const activos = (servicios.data ?? []).filter((s) => s.activo);
+
+  return (
+    <>
+      <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
+        <Pin color={pinColor} />
+        <View className="gap-3 rounded-xl bg-sand-50 p-4">
+          {onboarding.isPending || !estado ? (
+            <ActivityIndicator color={colors.accent.DEFAULT} />
+          ) : (
+            <>
+              <View className="flex-row items-center gap-2">
+                <Ionicons
+                  name={onboarding.data?.puede_cobrar ? 'shield-checkmark' : 'shield-outline'}
+                  size={18}
+                  color={onboarding.data?.puede_cobrar ? colors.sage : colors.accent.DEFAULT}
+                />
+                <Text className="text-sm font-semibold text-ink">{estado.titulo}</Text>
+              </View>
+              <Text className="text-sm text-stone-800">{estado.texto}</Text>
+              {!onboarding.data?.puede_cobrar && (
+                <Pressable
+                  onPress={() =>
+                    iniciar.mutate(undefined, {
+                      onSuccess: (r) => (r.puede_cobrar ? haptics.success() : undefined),
+                      onError: (cause) => Alert.alert('No se pudo abrir la verificación', cause.message),
+                    })
+                  }
+                  disabled={iniciar.isPending}
+                  className="items-center rounded-full bg-accent py-3">
+                  {iniciar.isPending ? (
+                    <ActivityIndicator color={colors.sand[50]} />
+                  ) : (
+                    <Text className="text-sm font-semibold text-sand-50">
+                      {onboarding.data?.estado === 'no_iniciado' ? 'Habilitar cobros' : 'Seguir la verificación'}
+                    </Text>
+                  )}
+                </Pressable>
+              )}
+            </>
+          )}
+        </View>
+      </View>
+
+      <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
+        <Pin color={pinColor} />
+        <View className="gap-3 rounded-xl bg-sand-50 p-4">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-semibold text-ink">Tus servicios</Text>
+            <View
+              className="rounded-full px-2.5 py-1"
+              style={{ backgroundColor: activos.length > 0 ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)' }}>
+              <Text className="text-[11px] font-semibold uppercase" style={{ color: activos.length > 0 ? colors.sage : colors.stone[900] }}>
+                {activos.length > 0 ? 'Abierto' : 'Sin servicios'}
+              </Text>
+            </View>
+          </View>
+          {activos.slice(0, 3).map((s) => (
+            <Text key={s.id} className="text-sm text-stone-800">
+              {s.titulo} · desde {colones(s.precio_base)}
+            </Text>
+          ))}
+          {activos.length === 0 && !servicios.isPending && (
+            <Text className="text-sm text-stone-800">Publicá un servicio para que te puedan solicitar encargos.</Text>
+          )}
+          <Pressable onPress={() => router.push('/mis-servicios')} className="items-center rounded-full bg-sand-200 py-3">
+            <Text className="text-sm font-semibold text-ink">Administrar servicios</Text>
+          </Pressable>
+          <Text className="text-xs italic text-stone-600">Así te ven los clientes en tu perfil.</Text>
+        </View>
+      </View>
+    </>
   );
 }
 
@@ -182,7 +274,9 @@ export default function PerfilScreen() {
           </View>
         </View>
 
-        {profile.isArtist ? (
+        {profile.isArtist && !isDemo ? (
+          <CobrosYServicios pinColor={ownColor.fg} />
+        ) : profile.isArtist ? (
           <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
             <Pin color={ownColor.fg} />
             <View className="gap-3 rounded-xl bg-sand-50 p-4">
