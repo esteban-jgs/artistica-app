@@ -64,6 +64,7 @@ export default function AjustesScreen() {
   const profile = useProfileStore((state) => state.profile);
   const savedCount = useLibraryStore((state) => state.saved.length);
   const likedCount = useLibraryStore((state) => state.liked.length);
+  const isDemo = useProfileStore((state) => state.isDemo);
 
   const signOut = () =>
     Alert.alert('Cerrar sesión', `¿Salir de @${profile.handle}?`, [
@@ -98,9 +99,12 @@ export default function AjustesScreen() {
             icon="star-outline"
             label="Me gusta"
             detail={String(likedCount)}
-            last
+            last={!(profile.isArtist && !isDemo)}
             onPress={() => router.push({ pathname: '/biblioteca', params: { lista: 'me-gusta' } })}
           />
+          {profile.isArtist && !isDemo && (
+            <Row icon="stats-chart-outline" label="Métricas" last onPress={() => router.push('/metricas')} />
+          )}
         </Section>
 
         <Section title="Cuenta">

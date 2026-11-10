@@ -616,7 +616,32 @@ def flujo_f09():
     paso("ya no esta en la lista", False, sid in [x["id"] for x in r.get("items", [])] if isinstance(r, dict) else True)
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15}
+def flujo_metricas():
+    print("Metricas: vistas y panel (lote 10)")
+    pub = estado["publicacion"]
+    s, antes = api("GET", "/metricas/panel", "artista")
+    paso("panel del artista", 200, s, antes)
+    s, r = api("POST", "/metricas/vistas", "cliente", {"publicaciones": [pub]})
+    paso("el cliente registra la vista de una publicacion", 204, s, r)
+    s, r = api("POST", "/metricas/vistas", "cliente", {"publicaciones": [pub] * 51})
+    paso("mas de 50 ids en una tanda da 422", 422, s, r)
+    s, r = api("POST", "/metricas/vistas", "cliente", {"publicaciones": []})
+    paso("una tanda vacia da 422 (la app no la manda)", 422, s, r)
+    s, despues = api("GET", "/metricas/panel", "artista")
+    paso("panel despues de la vista", 200, s, despues)
+    if isinstance(antes, dict) and isinstance(despues, dict):
+        print(f"        vistas {antes.get('vistas')} -> {despues.get('vistas')}, personas {antes.get('personas')} -> {despues.get('personas')}")
+        print(f"        plan={despues.get('plan')} limitado={despues.get('limitado_por_plan')} conversion={despues.get('conversion')!r} dias={len(despues.get('por_dia', []))}")
+        print(f"        campos de Estudio: por_hora={despues.get('consultas_por_hora') is not None} provincias={despues.get('provincias') is not None}")
+        paso("conversion es texto o null", True, despues.get("conversion") is None or isinstance(despues.get("conversion"), str))
+    s, r = api("GET", "/metricas/panel?desde=2026-11-04&hasta=2026-11-10", "artista")
+    paso("panel con desde y hasta (lo que manda la app)", 200, s, r)
+    paso("trae un dia por fecha del periodo", 7, len(r.get("por_dia", [])) if isinstance(r, dict) else None)
+    s, r = api("GET", "/metricas/panel", "cliente")
+    paso("un cliente no tiene panel: 403", 403, s, r)
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15, "metricas": flujo_metricas}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

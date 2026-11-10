@@ -13,6 +13,7 @@ import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { type FeedTab, useFeed, useMeGusta } from '@/lib/feed';
 import { haptics } from '@/lib/haptics';
+import { useVistasEnPantalla } from '@/lib/metricas';
 import { aHandle, aPost } from '@/lib/publicaciones';
 import { navBarVisibility } from '@/lib/nav-visibility';
 import { useCommissionsStore } from '@/stores/commissions-store';
@@ -378,6 +379,8 @@ export default function InicioScreen() {
   const feed = useFeed(tab, !isDemo);
   const remotePosts = useMemo(() => feed.data?.pages.flatMap((page) => page.items.map(aPost)) ?? [], [feed.data]);
   const posts = isDemo ? demoPosts : remotePosts;
+  // Cada publicacion que se ve cuenta para las metricas del artista (lote 10)
+  const vistas = useVistasEnPantalla();
   const loadMore = () => {
     if (!isDemo && feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
   };
@@ -464,6 +467,8 @@ export default function InicioScreen() {
         data={posts}
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => <PostCard post={item} />}
+        viewabilityConfig={vistas.viewabilityConfig}
+        onViewableItemsChanged={vistas.onViewableItemsChanged}
         ItemSeparatorComponent={PostSeparator}
         contentContainerStyle={{
           paddingTop: FLOATING_HEADER_HEIGHT,

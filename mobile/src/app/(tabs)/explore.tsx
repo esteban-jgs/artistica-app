@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { CATEGORIAS } from '@/lib/categorias';
 import { useExplorar } from '@/lib/feed';
+import { useVistasEnPantalla } from '@/lib/metricas';
 import { aPost } from '@/lib/publicaciones';
 import { useDebounced } from '@/lib/use-debounced';
 import { type Post, usePostsStore } from '@/stores/posts-store';
@@ -97,6 +98,7 @@ export default function ExplorarScreen() {
     [feed.data, onlyOpen],
   );
   const artworks = isDemo ? demoArtworks : remoteArtworks;
+  const vistas = useVistasEnPantalla();
 
   const emptyState = (() => {
     if (!isDemo && feed.isPending) {
@@ -129,6 +131,8 @@ export default function ExplorarScreen() {
         scrollEventThrottle={16}
         data={artworks}
         numColumns={2}
+        viewabilityConfig={vistas.viewabilityConfig}
+        onViewableItemsChanged={vistas.onViewableItemsChanged}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabBarSpace }}
         ListHeaderComponent={<View style={{ height: headerHeight }} />}

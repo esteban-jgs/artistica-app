@@ -143,6 +143,18 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
           <Text className="text-xs italic text-stone-600">Así te ven los clientes en tu perfil.</Text>
         </View>
       </View>
+
+      <Pressable
+        onPress={() => router.push('/metricas')}
+        className="mt-6 flex-row items-center gap-3 rounded-xl bg-sand-50 p-4 active:bg-sand-200"
+        style={NOTE_SHADOW}>
+        <Ionicons name="stats-chart-outline" size={20} color={colors.accent.DEFAULT} />
+        <View className="flex-1">
+          <Text className="text-sm font-semibold text-ink">Tus métricas</Text>
+          <Text className="text-xs text-stone-700">Vistas, personas y consultas de tu obra</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.stone[600]} />
+      </Pressable>
     </>
   );
 }

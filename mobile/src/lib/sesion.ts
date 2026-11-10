@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api';
 import { aPerfilDeLaApp, hacerseArtista, obtenerMiPerfil, registrarPerfil } from '@/lib/perfiles';
+import { reiniciarVistas } from '@/lib/metricas';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
@@ -74,5 +75,6 @@ export async function datosPendientes(): Promise<DatosPendientes | null> {
 export async function cerrarSesion() {
   if (supabase) await supabase.auth.signOut();
   queryClient.clear();
+  reiniciarVistas();
   useProfileStore.getState().signIn();
 }
