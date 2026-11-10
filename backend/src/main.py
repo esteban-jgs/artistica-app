@@ -23,6 +23,7 @@ from src.payments.errores import ErrorPasarela, PasarelaNoDisponible
 from src.payments.fabrica import obtener_pasarela
 from src.storage import AlmacenamientoNoDisponible, ErrorAlmacenamiento
 from src.tareas.barrido import ciclo
+from src.workers.main import worker_loop
 
 logger = logging.getLogger(__name__)
 
@@ -51,11 +52,16 @@ async def lifespan(_app: FastAPI):
                 reloj=_ahora,
             )
         )
+    # Render no da workers gratuitos: con JOBS_EN_PROCESO el loop corre aca
+    jobs: asyncio.Task | None = None
+    if settings.JOBS_EN_PROCESO:
+        jobs = asyncio.create_task(worker_loop())
     yield
-    if barrido is not None:
-        barrido.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await barrido
+    for tarea in (barrido, jobs):
+        if tarea is not None:
+            tarea.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await tarea
 
 
 app = FastAPI(
