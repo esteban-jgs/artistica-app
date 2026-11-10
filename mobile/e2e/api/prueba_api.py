@@ -340,6 +340,23 @@ def flujo_f11():
     textos = [m["texto"] for m in r.get("items", [])] if isinstance(r, dict) else []
     paso("trae el mensaje del artista", True, any("SINPE" in t for t in textos))
 
+    # Lo que hace "Solicitar" en un servicio del perfil del artista
+    s, r = api("GET", f"/artistas/{estado['artista']['handle']}/servicios")
+    servicios = [x for x in r.get("items", []) if x.get("activo")] if isinstance(r, dict) else []
+    if servicios:
+        s, r = api("POST", "/consultas", "cliente", {"artista_id": artista_id, "servicio_id": servicios[0]["id"], "texto": "Me interesa este servicio"})
+        paso("consulta sobre un servicio", 201, s, r)
+        sobre = r.get("id") if isinstance(r, dict) else None
+        paso("es otra consulta, distinta de la general", True, sobre is not None and sobre != c)
+        paso("lleva el servicio_id", servicios[0]["id"], r.get("servicio_id") if isinstance(r, dict) else None)
+        s, r = api("POST", f"/consultas/{sobre}/descartar", "artista")
+        paso("el artista la descarta", 200, s, r)
+        paso("queda descartada", "descartada", r.get("estado") if isinstance(r, dict) else None)
+        s, r = api("POST", f"/consultas/{sobre}/mensajes", "cliente", {"texto": "hola?"})
+        paso("una consulta descartada no acepta mensajes", (409, 422), s, r)
+        s, r = api("POST", f"/consultas/{sobre}/descartar", "cliente")
+        paso("descartar dos veces da 409", 409, s, r)
+
 
 def subir_entregable(pedido):
     datos = imagen_jpeg()

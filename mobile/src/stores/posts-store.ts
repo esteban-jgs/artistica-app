@@ -18,7 +18,7 @@ export type Post = {
   shares: number;
   acceptsCommissions: boolean;
   // Solo en publicaciones que vienen de la API (lib/publicaciones.ts)
-  remote?: { handle: string; artistId: string; liked: boolean; newTalent: boolean };
+  remote?: { handle: string; artistId: string; liked: boolean; newTalent: boolean; obraId: string | null };
 };
 
 const INITIAL_POSTS: Post[] = [

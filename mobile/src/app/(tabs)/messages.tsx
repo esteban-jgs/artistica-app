@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
@@ -15,6 +15,10 @@ import {
   relativeTime,
   useCommissionsStore,
 } from '@/stores/commissions-store';
+import { contraparte, type Consulta, useBandeja, useNoLeidos } from '@/lib/consultas';
+import { colorDe } from '@/lib/publicaciones';
+import { haceCuanto } from '@/lib/tiempo';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
 
 type Tab = 'chats' | 'comisiones' | 'notificaciones';
@@ -49,6 +53,86 @@ function EmptyState({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text
   );
 }
 
+const ESTADO_CONSULTA: Record<Consulta['estado'], string> = {
+  abierta: 'Consulta',
+  cotizada: 'Cotizada',
+  convertida: 'Encargo',
+  descartada: 'Descartada',
+};
+
+// La bandeja de la API (GET /consultas), ordenada por el ultimo mensaje
+function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
+  const bandeja = useBandeja(true);
+  const consultas = (bandeja.data?.pages.flatMap((page) => page.items) ?? []).filter((c) =>
+    matches(contraparte(c).nombre, c.ultimo_mensaje?.texto ?? ''),
+  );
+
+  if (bandeja.isPending) {
+    return (
+      <View className="items-center py-12">
+        <ActivityIndicator color={colors.sand[50]} />
+      </View>
+    );
+  }
+  if (bandeja.isError) {
+    return (
+      <Pressable onPress={() => bandeja.refetch()}>
+        <EmptyState icon="cloud-offline-outline" text="No pudimos cargar tus chats. Tocá para reintentar." />
+      </Pressable>
+    );
+  }
+  if (consultas.length === 0) {
+    return <EmptyState icon="chatbubbles-outline" text="Tus conversaciones aparecen acá cuando consultás a un artista." />;
+  }
+  return (
+    <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
+      {consultas.map((consulta, index) => {
+        const otro = contraparte(consulta);
+        const last = consulta.ultimo_mensaje;
+        const unread = consulta.no_leidos > 0;
+        return (
+          <Pressable
+            key={consulta.id}
+            onPress={() => router.push({ pathname: '/chat/[id]', params: { id: consulta.id } })}
+            className={
+              index < consultas.length - 1
+                ? 'flex-row items-center gap-3 border-b border-sand-300 py-3'
+                : 'flex-row items-center gap-3 py-3'
+            }>
+            <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
+            <View className="flex-1 gap-1">
+              <View className="flex-row items-center gap-2">
+                <Text className="font-semibold text-ink">{otro.nombre}</Text>
+                <Text className="text-[11px] font-semibold uppercase text-stone-700">
+                  {ESTADO_CONSULTA[consulta.estado]}
+                </Text>
+              </View>
+              <Text className={unread ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'} numberOfLines={1}>
+                {last ? `${last.es_mio ? 'Vos: ' : ''}${last.texto}` : ''}
+              </Text>
+            </View>
+            <View className="items-end gap-1.5">
+              <Text className="text-xs text-stone-600">{haceCuanto(consulta.ultimo_mensaje_at)}</Text>
+              {unread && (
+                <View className="min-w-5 items-center rounded-full bg-accent px-1.5">
+                  <Text className="text-[11px] font-semibold text-sand-50">{consulta.no_leidos}</Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        );
+      })}
+      {bandeja.hasNextPage && (
+        <Pressable onPress={() => bandeja.fetchNextPage()} className="items-center py-3">
+          <Text className="text-sm font-semibold text-stone-700">
+            {bandeja.isFetchingNextPage ? 'Cargando…' : 'Ver más conversaciones'}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export default function MensajesScreen() {
   const { scrollY, onScroll } = useCorkScroll();
   // Alto real del encabezado flotante: cambia al abrir la busqueda.
@@ -79,7 +163,12 @@ export default function MensajesScreen() {
     .filter((item) => matches(item.counterpart.name, item.title));
   const notificationList = notifications.filter((item) => matches(item.who.name, item.text));
 
-  const unreadChats = conversations.filter((chat) => chat.unread > 0).length;
+  // Con una cuenta real, los chats salen de la API; comisiones y notis siguen con la demo
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const noLeidos = useNoLeidos(!isDemo);
+  const unreadChats = isDemo
+    ? conversations.filter((chat) => chat.unread > 0).length
+    : (noLeidos.data?.consultas ?? 0);
   const pendingCommissions = commissions.filter((item) => nextStepOf(item).mine).length;
   const unreadNotifications = notifications.filter((item) => !item.read).length;
 
@@ -103,7 +192,10 @@ export default function MensajesScreen() {
         contentContainerStyle={{ paddingTop: headerHeight }}
         contentContainerClassName="px-5 pb-32"
         keyboardShouldPersistTaps="handled">
+        {tab === 'chats' && !isDemo && <ChatsApi matches={matches} />}
+
         {tab === 'chats' &&
+          isDemo &&
           (chatList.length === 0 ? (
             <EmptyState
               icon="chatbubbles-outline"

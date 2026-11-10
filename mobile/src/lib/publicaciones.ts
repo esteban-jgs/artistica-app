@@ -91,6 +91,8 @@ export function aPost(publicacion: Publicacion): Post {
       liked: publicacion.mi_me_gusta ?? false,
       // Solo Explorar lo informa: un artista con pocos seguidores
       newTalent: publicacion.nuevo_talento ?? false,
+      // Si la publicacion muestra una obra, la consulta la referencia (pendientes, D2)
+      obraId: publicacion.obra?.id ?? null,
     },
   };
 }

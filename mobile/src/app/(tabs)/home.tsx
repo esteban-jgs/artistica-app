@@ -256,7 +256,13 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
                 onPress={() =>
                   router.push({
                     pathname: '/solicitar-comision',
-                    params: { artistName: post.name, postImage: post.image, postCaption: post.caption },
+                    params: {
+                    artistName: post.name,
+                    postImage: post.image,
+                    postCaption: post.caption,
+                    artistId: post.remote?.artistId ?? '',
+                    obraId: post.remote?.obraId ?? '',
+                  },
                   })
                 }
                 accessibilityRole="button"
