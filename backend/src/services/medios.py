@@ -9,27 +9,42 @@ catalogo y el feed. Quien asigna bloquea antes su obra o su publicacion, y
 despues los medios.
 """
 
+import asyncio
 import logging
+import posixpath
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from io import BytesIO
 
+from PIL import Image, ImageOps
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
 
 from src.core.config import settings
+from src.core.database import AsyncSessionLocal
 from src.core.exceptions import ReglaDeNegocioViolada, ResourceNotFound
 from src.domain import medios as dominio
 from src.models import Entregable, EstadoMedia, Job, MediaAsset, Profile
-from src.storage import Almacenamiento, ErrorAlmacenamiento, SubidaFirmada
+from src.storage import (
+    Almacenamiento,
+    ErrorAlmacenamiento,
+    SubidaFirmada,
+    obtener_almacenamiento,
+)
 
 logger = logging.getLogger(__name__)
 
 TRABAJO_MINIATURA = "generate_thumbnail"
 TRABAJO_MODERAR_MEDIO = "moderar_medio"
+
+LADO_MINIATURA = 480
+CALIDAD_MINIATURA = 80
+CONTENT_TYPE_MINIATURA = "image/jpeg"
+SUFIJO_MINIATURA = "_min.jpg"
 
 MOTIVO_MEDIO_INVALIDO = (
     "Algun medio no sirve: tiene que ser tuyo, confirmado, sin borrar, "
@@ -148,15 +163,16 @@ async def confirmar_subida(
     medio.subido_en = ahora
     medio.tamano_bytes = info.tamano_bytes
     # estado sigue en pendiente: habla del procesamiento, no de la subida
-    session.add(
-        Job(
-            type=TRABAJO_MINIATURA,
-            payload={"medio_id": str(medio.id)},
-            run_after=ahora,
-        )
-    )
-    # Solo la galeria publica va a la IA: un entregable es privado y se paga antes
+    # Solo la galeria publica tiene miniatura y va a la IA: un entregable es
+    # privado y se paga antes (DT27)
     if medio.bucket == settings.BUCKET_MEDIOS:
+        session.add(
+            Job(
+                type=TRABAJO_MINIATURA,
+                payload={"medio_id": str(medio.id)},
+                run_after=ahora,
+            )
+        )
         session.add(
             Job(
                 type=TRABAJO_MODERAR_MEDIO,
@@ -352,3 +368,84 @@ async def medios_de_publicaciones(
 ) -> dict[uuid.UUID, list[MediaAsset]]:
     """Los medios de varias publicaciones en una sola consulta, ya ordenados."""
     return await _medios_por(session, MediaAsset.publicacion_id, publicacion_ids)
+
+
+# Miniaturas
+
+
+class ImagenIlegible(ValueError):
+    """Pillow no pudo abrir el archivo. El job reintenta y termina en `dead`."""
+
+
+def ruta_de_miniatura(storage_path: str) -> str:
+    """La ruta del original sin extension, mas `_min.jpg`."""
+    return posixpath.splitext(storage_path)[0] + SUFIJO_MINIATURA
+
+
+def _reducir_sync(contenido: bytes) -> bytes:
+    try:
+        with Image.open(BytesIO(contenido)) as abierta:
+            imagen = ImageOps.exif_transpose(abierta)
+            if imagen.mode in ("RGBA", "LA", "P"):
+                # Los fondos transparentes quedan blancos, no negros
+                con_alfa = imagen.convert("RGBA")
+                imagen = Image.new("RGB", con_alfa.size, "white")
+                imagen.paste(con_alfa, mask=con_alfa.getchannel("A"))
+            else:
+                imagen = imagen.convert("RGB")
+            imagen.thumbnail((LADO_MINIATURA, LADO_MINIATURA))
+            salida = BytesIO()
+            imagen.save(salida, format="JPEG", quality=CALIDAD_MINIATURA)
+            return salida.getvalue()
+    except (OSError, Image.DecompressionBombError) as exc:
+        raise ImagenIlegible("No se pudo abrir la imagen") from exc
+
+
+async def generar_miniatura(
+    medio_id: uuid.UUID,
+    *,
+    sesiones: async_sessionmaker[AsyncSession] = AsyncSessionLocal,
+    almacenamiento: Almacenamiento | None = None,
+) -> None:
+    """Genera la miniatura de una imagen del bucket publico y guarda su ruta.
+
+    Corre sin transaccion abierta: lee en una sesion corta, descarga y sube sin
+    sesion, y escribe en otra. Pillow va en un hilo para no frenar al worker,
+    que en la demo comparte el proceso con la API. Un archivo del bucket
+    privado nunca tiene miniatura. Si no se puede abrir, el error sube.
+    """
+    async with sesiones() as session:
+        medio = await session.get(MediaAsset, medio_id)
+        if (
+            medio is None
+            or medio.deleted_at is not None
+            or medio.bucket != settings.BUCKET_MEDIOS
+            or medio.thumbnail_path
+        ):
+            return
+        bucket, ruta = medio.bucket, medio.storage_path
+
+    almacenamiento = almacenamiento or obtener_almacenamiento()
+    contenido = await almacenamiento.descargar(bucket, ruta)
+    miniatura = await asyncio.to_thread(_reducir_sync, contenido)
+    ruta_min = ruta_de_miniatura(ruta)
+    await almacenamiento.subir(bucket, ruta_min, miniatura, CONTENT_TYPE_MINIATURA)
+
+    async with sesiones.begin() as session:
+        medio = await session.get(MediaAsset, medio_id)
+        if medio is not None and medio.deleted_at is None:
+            medio.thumbnail_path = ruta_min
+            return
+    # El medio se borro mientras tanto: la miniatura quedaria huerfana
+    await _borrar_objetos_sueltos(almacenamiento, bucket, ruta_min)
+
+
+async def _borrar_objetos_sueltos(
+    almacenamiento: Almacenamiento, bucket: str, ruta: str
+) -> None:
+    try:
+        await almacenamiento.borrar(bucket, [ruta])
+    except ErrorAlmacenamiento as exc:
+        logger.warning(
+            "No se pudo borrar la miniatura huerfana: %s", type(exc).__name__
+        )
