@@ -20,9 +20,9 @@ Cada flujo sigue un proceso completo de punta a punta, de lo que toca la persona
 | F01 | Crear cuenta, ingresar y recuperar contraseña | Listo | Conectado | API: sí |
 | F02 | Editar perfil y activar perfil de artista | Listo | Conectado | API: sí |
 | F03 | Subir imagen y publicar | Listo | Conectado, sin probar | API: sí |
-| F04 | Ver Seguidos y Explorar | Listo | Inicio conectado, sin probar; Explorar con datos de prueba | No |
+| F04 | Ver Seguidos y Explorar | Listo | Conectado, sin ver en la app | API: sí |
 | F05 | Me gusta y guardados | Me gusta listo; guardados no existe | Local | API: sí |
-| F06 | Comentar, responder y borrar comentarios | Listo | Datos de prueba | API: sí |
+| F06 | Comentar, responder y borrar comentarios | Listo | Conectado, sin ver en la app | API: sí |
 | F07 | Seguir a un artista y ver seguidores | Listo | Local | API: sí |
 | F08 | Ver el perfil de un artista: obras, servicios y publicaciones | Listo | Datos de prueba | No |
 | F09 | El artista crea servicios y obras | Listo | No existe | No |
@@ -122,9 +122,9 @@ Detallados por ahora: F03, F06, F11 y F12. El resto se completa con el mismo for
 | Etiqueta al responder. El backend guarda a quién se respondía (el autor del comentario respondido, que ya tiene cargado al validar `respuesta_a`) en una columna anulable, y la respuesta suma `respondiendo_a: { handle, nombre }`. Así la etiqueta sobrevive a un cambio de handle y sirve para notificar más adelante. Mientras tanto, la app escribe `@handle` al principio del texto | Esteban; la app, Brian |
 | ~~Un handle podía contener un teléfono~~. Resuelto en el lote 12: `normalizar_handle` lo rechaza | Hecho |
 | La respuesta no dice si quien mira puede borrar cada comentario. La app lo puede deducir comparando su `handle` con el del autor y con el del artista de la publicación, pero un campo `puedo_borrar` evita duplicar la regla | Esteban, opcional |
-| La pantalla de comentarios muestra los mismos comentarios en todas las publicaciones, porque no recibe el id de la publicación | Brian |
-| La app no permite borrar, ni dar me gusta a un comentario, ni ver más respuestas, ni cargar más comentarios | Brian |
-| El contador de comentarios de la tarjeta no se actualiza al comentar | Brian |
+| ~~La pantalla mostraba los mismos comentarios en todas las publicaciones~~. Ahora recibe el id | Hecho en la app |
+| ~~La app no permitía borrar, dar me gusta, ver más respuestas ni cargar más comentarios~~. Ahora sí; borrar aparece para el autor y para el artista de la publicación, y avisa cuántas respuestas se van con el comentario | Hecho en la app |
+| ~~El contador de la tarjeta no se actualizaba~~. Ahora suma y resta en los feeds cargados | Hecho en la app |
 | Moderación no puede borrar comentarios hasta el lote 11 | Esteban |
 | No hay edición de comentarios. Propuesta: fuera del MVP | Decidir |
 
