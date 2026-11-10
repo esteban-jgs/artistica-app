@@ -4,6 +4,8 @@ Las de ONVO usan httpx.MockTransport: nunca hay red.
 """
 
 import json
+import secrets
+import string
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -378,9 +380,9 @@ async def test_10_un_commit_fallido_no_deja_dos_cuentas(sesion_api, pasarela_fal
         )
     )
     perfil_id = uuid.uuid4()
-    perfil = await servicio.registrar(
-        sesion_api, perfil_id, f"u{uuid.uuid4().hex[:12]}", "Ana"
-    )
+    # Solo letras: una secuencia de digitos puede parecer un telefono
+    handle = "u" + "".join(secrets.choice(string.ascii_lowercase) for _ in range(12))
+    perfil = await servicio.registrar(sesion_api, perfil_id, handle, "Ana")
     await servicio.hacerse_artista(sesion_api, perfil)
 
     # Primer intento: la pasarela crea la cuenta y el commit falla

@@ -1,23 +1,9 @@
-from io import BytesIO
+import uuid
 
-from PIL import Image
+from src.services.medios import generar_miniatura
 
 
-async def handle_generate_thumbnail(_payload: dict):
-    """
-    Genera un thumbnail usando Pillow.
-    payload esperado: {"storage_path": "...", "asset_id": "..."}
-    """
-    # TODO: Descargar el archivo original desde Supabase Storage con la
-    # storage_path del payload. Mientras tanto se redimensiona un canvas en
-    # blanco, para demostrar que la logica base y Pillow funcionan.
-    img = Image.new("RGB", (1000, 1000), color="black")
-
-    # Crear miniatura (mantiene aspect ratio)
-    img.thumbnail((300, 300))
-
-    out = BytesIO()
-    img.save(out, format="JPEG")
-
-    # TODO: Subir el buffer comprimido (out.getvalue()) de vuelta a Storage
-    # TODO: Actualizar la DB indicando que el thumbnail_path ya existe
+async def handle_generate_thumbnail(payload: dict):
+    """Genera la miniatura de una imagen publica con Pillow.
+    payload esperado: {"medio_id": "..."}"""
+    await generar_miniatura(uuid.UUID(payload["medio_id"]))
