@@ -28,10 +28,10 @@ Cada flujo sigue un proceso completo de punta a punta, de lo que toca la persona
 | F09 | El artista crea servicios y obras | Listo | No existe | No |
 | F10 | Onboarding de cobro del artista | Listo; en la demo se completa con una página de la API (lote 12) | No existe | API: sí |
 | F11 | Consulta y chat | Listo | Conectado, sin ver en la app | API: sí |
-| F12 | Encargo: cotizar, anticipo, vista previa, saldo, aprobar y entrega final | Listo y probado contra la API | Datos de prueba | API: sí |
+| F12 | Encargo: cotizar, anticipo, vista previa, saldo, aprobar y entrega final | Listo y probado contra la API | Conectado, sin ver en la app | API: sí |
 | F13 | Evento: reservar fecha, anticipo y saldo | Listo | No existe | No |
 | F14 | Obra disponible: "La quiero" y despacho | Listo | No existe | No |
-| F15 | Cancelar un pedido y abrir disputa | Listo | Solo texto | No |
+| F15 | Cancelar un pedido y abrir disputa | Listo | Conectado, sin ver en la app | API: sí |
 | F16 | Reseña al terminar un pedido | Falta el endpoint | Datos de prueba | No |
 | F17 | Reportar contenido | Lote 11 | Botón sin acción | No |
 | F18 | Cerrar sesión y borrar cuenta | Borrar cuenta no existe | Cerrar sesión conectado | No |
@@ -204,7 +204,7 @@ Detallados por ahora: F03, F06, F11 y F12. El resto se completa con el mismo for
 
 | Regla | Respuesta |
 |---|---|
-| El anticipo va de 0 a 50 % (`ANTICIPO_PORCENTAJE_MAXIMO`) | 422 |
+| El anticipo va de 30 a 50 % (`ANTICIPO_PORCENTAJE_MINIMO` y `_MAXIMO`), y el pedido mínimo es de ₡2 500 | 422 |
 | El artista tiene que poder cobrar antes del primer cobro | 409, `CobroNoHabilitado` |
 | Cada paso solo lo hace su rol: el cliente paga y aprueba, el artista cotiza, inicia y entrega | 403 |
 | Un paso fuera de orden | 409, `InvalidStateTransition` |
