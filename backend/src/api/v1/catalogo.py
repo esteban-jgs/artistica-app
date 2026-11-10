@@ -6,8 +6,9 @@ La galeria y la vitrina de un artista son publicas: no piden token.
 """
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Query, Response, status
 
 from src.api.deps import AlmacenamientoDeMedios, Artista, Sesion
 from src.api.paginacion import Pagina, Paginacion
@@ -22,6 +23,7 @@ from src.schemas.catalogo import (
     ServicioNuevo,
     ServicioRespuesta,
 )
+from src.services import analisis
 from src.services import catalogo as servicio
 
 router = APIRouter(tags=["catalogo"])
@@ -60,6 +62,17 @@ async def obtener_obra(
 ) -> ObraRespuesta:
     detalle = await servicio.obtener_obra(session, obra_id)
     return ObraRespuesta.desde(detalle, almacenamiento)
+
+
+@router.get("/obras/{obra_id}/similares")
+async def obras_similares(
+    obra_id: uuid.UUID,
+    session: Sesion,
+    almacenamiento: AlmacenamientoDeMedios,
+    limite: Annotated[int, Query(ge=1, le=20)] = 6,
+) -> list[ObraRespuesta]:
+    detalles = await analisis.obras_similares(session, obra_id, limite)
+    return [ObraRespuesta.desde(d, almacenamiento) for d in detalles]
 
 
 @router.patch("/obras/{obra_id}")
