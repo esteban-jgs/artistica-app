@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     # Paginacion por cursor de los listados
     PAGINA_TAMANO_DEFECTO: int = Field(default=20, ge=1)
     PAGINA_TAMANO_MAXIMO: int = Field(default=50, ge=1)
+    # Metricas: dias que alcanza el panel del plan Taller y rango por defecto
+    METRICAS_DIAS_TALLER: int = Field(default=30, ge=1)
     # Consultas: una cuenta con menos de estos dias abre pocas por cada 24 horas
     DIAS_CUENTA_RECIENTE: int = Field(default=7, ge=1)
     CONSULTAS_POR_DIA_CUENTA_RECIENTE: int = Field(default=5, ge=1)
