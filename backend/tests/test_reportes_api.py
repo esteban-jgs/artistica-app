@@ -1,0 +1,502 @@
+"""Reportes de personas y cola de moderacion contra una base migrada. Cada
+prueba termina en rollback."""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import func, select
+
+from src.core.config import settings
+from src.domain import moderacion as dominio
+from src.models import (
+    AccionModeracion,
+    Comentario,
+    EstadoReporte,
+    MediaAsset,
+    Obra,
+    Profile,
+    Publicacion,
+    Reporte,
+    RolPerfil,
+    Servicio,
+    TipoServicio,
+)
+
+API = settings.API_V1_STR
+REPORTES = f"{API}/reportes"
+COLA = f"{API}/moderacion/reportes"
+INICIO = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+@pytest.fixture
+def cliente(async_client, sesion_api):  # noqa: ARG001  por su efecto
+    return async_client
+
+
+# Ayudas
+
+
+async def _perfil(sesion_api, rol=RolPerfil.PUBLICO) -> Profile:
+    perfil = Profile(
+        id=uuid.uuid4(), handle=f"u{uuid.uuid4().hex[:12]}", nombre="Ana", rol=rol
+    )
+    sesion_api.add(perfil)
+    await sesion_api.flush()
+    return perfil
+
+
+async def _agregar(sesion_api, fila):
+    sesion_api.add(fila)
+    await sesion_api.flush()
+    return fila
+
+
+async def _contenido(sesion_api, autor: Profile) -> dict[str, uuid.UUID]:
+    """Un objetivo de cada tipo, por nombre de tipo."""
+    publicacion = await _agregar(
+        sesion_api, Publicacion(id=uuid.uuid4(), artista_id=autor.id, texto="Hola")
+    )
+    comentario = await _agregar(
+        sesion_api,
+        Comentario(
+            id=uuid.uuid4(),
+            publicacion_id=publicacion.id,
+            profile_id=autor.id,
+            texto="Comentario",
+        ),
+    )
+    obra = await _agregar(
+        sesion_api, Obra(id=uuid.uuid4(), artista_id=autor.id, titulo="Colibri")
+    )
+    servicio = await _agregar(
+        sesion_api,
+        Servicio(
+            id=uuid.uuid4(),
+            artista_id=autor.id,
+            titulo="Retrato",
+            precio_base=Decimal("10000"),
+            tipo=TipoServicio.ENCARGO,
+        ),
+    )
+    medio = await _agregar(
+        sesion_api,
+        MediaAsset(
+            id=uuid.uuid4(),
+            propietario_id=autor.id,
+            tipo="imagen",
+            storage_path=f"{autor.id}/m.webp",
+            bucket=settings.BUCKET_MEDIOS,
+            subido_en=INICIO,
+        ),
+    )
+    return {
+        "publicacion": publicacion.id,
+        "comentario": comentario.id,
+        "obra": obra.id,
+        "servicio": servicio.id,
+        "perfil": autor.id,
+        "medio": medio.id,
+    }
+
+
+def _reportar(cliente, tipo, objetivo_id, motivo="spam", **extra):
+    return cliente.post(
+        REPORTES,
+        json={
+            "objetivo_tipo": tipo,
+            "objetivo_id": str(objetivo_id),
+            "motivo": motivo,
+            **extra,
+        },
+    )
+
+
+async def _pendiente(
+    sesion_api, tipo, objetivo_id, *, reportante=None, minutos=0
+) -> Reporte:
+    return await _agregar(
+        sesion_api,
+        Reporte(
+            reportante_id=None if reportante is None else reportante.id,
+            objetivo_tipo=tipo,
+            objetivo_id=objetivo_id,
+            motivo="spam",
+            created_at=INICIO + timedelta(minutes=minutos),
+        ),
+    )
+
+
+async def _admin(sesion_api, autenticar_como) -> Profile:
+    admin = await _perfil(sesion_api, RolPerfil.ADMIN)
+    autenticar_como(admin.id)
+    return admin
+
+
+async def _recargar(sesion_api, modelo, id_):
+    return await sesion_api.get(modelo, id_, populate_existing=True)
+
+
+def _resolver(cliente, reporte_id, decision, **extra):
+    return cliente.post(
+        f"{COLA}/{reporte_id}/resolver", json={"decision": decision, **extra}
+    )
+
+
+async def _acciones(sesion_api, objetivo_id) -> list[AccionModeracion]:
+    stmt = select(AccionModeracion).where(AccionModeracion.objetivo_id == objetivo_id)
+    return list((await sesion_api.execute(stmt)).scalars())
+
+
+# Dominio
+
+
+def test_01_motivo_completo():
+    assert dominio.motivo_completo("spam", None) == "spam"
+    assert dominio.motivo_completo("spam", "vende cosas") == "spam: vende cosas"
+    assert "perfil" not in dominio.TIPOS_RETIRABLES
+    assert set(dominio.TIPOS_RETIRABLES) < set(dominio.TIPOS_OBJETIVO)
+
+
+# Reportar
+
+
+async def test_02_reportar_cada_tipo(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    autenticar_como(persona.id)
+
+    assert set(objetivos) == set(dominio.TIPOS_OBJETIVO)
+    for tipo, objetivo_id in objetivos.items():
+        r = await _reportar(cliente, tipo, objetivo_id)
+        assert r.status_code == 201, (tipo, r.text)
+        datos = r.json()
+        assert datos["origen"] == "usuario"
+        assert datos["estado"] == "pendiente"
+        assert datos["objetivo_tipo"] == tipo
+        assert datos["objetivo_id"] == str(objetivo_id)
+        assert datos["motivo"] == "spam"
+        assert datos["created_at"]
+
+
+async def test_03_el_detalle_se_recorta_y_se_une_al_motivo(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    autenticar_como((await _perfil(sesion_api)).id)
+
+    r = await _reportar(
+        cliente, "obra", objetivos["obra"], "plagio", detalle="  copia de otra  "
+    )
+    assert r.status_code == 201
+    assert r.json()["motivo"] == "plagio: copia de otra"
+
+
+async def test_04_repetir_devuelve_el_mismo(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    autenticar_como(persona.id)
+
+    primero = await _reportar(cliente, "obra", objetivos["obra"])
+    segundo = await _reportar(cliente, "obra", objetivos["obra"], "acoso")
+    assert primero.status_code == 201
+    assert segundo.status_code == 200
+    assert segundo.json()["id"] == primero.json()["id"]
+    stmt = select(func.count(Reporte.id)).where(
+        Reporte.objetivo_id == objetivos["obra"]
+    )
+    assert (await sesion_api.execute(stmt)).scalar_one() == 1
+
+    # Otra persona si crea el suyo
+    autenticar_como((await _perfil(sesion_api)).id)
+    otro = await _reportar(cliente, "obra", objetivos["obra"])
+    assert otro.status_code == 201
+    assert otro.json()["id"] != primero.json()["id"]
+
+
+async def test_05_un_reporte_resuelto_no_bloquea_otro(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    autenticar_como(persona.id)
+    primero = await _reportar(cliente, "servicio", objetivos["servicio"])
+
+    reporte = await _recargar(sesion_api, Reporte, uuid.UUID(primero.json()["id"]))
+    reporte.estado = EstadoReporte.DESCARTADO
+    await sesion_api.flush()
+
+    segundo = await _reportar(cliente, "servicio", objetivos["servicio"])
+    assert segundo.status_code == 201
+    assert segundo.json()["id"] != primero.json()["id"]
+
+
+async def test_06_objetivo_inexistente_o_borrado_da_404(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    autenticar_como((await _perfil(sesion_api)).id)
+
+    for tipo in dominio.TIPOS_OBJETIVO:
+        r = await _reportar(cliente, tipo, uuid.uuid4())
+        assert r.status_code == 404, tipo
+
+    publicacion = await _recargar(sesion_api, Publicacion, objetivos["publicacion"])
+    publicacion.deleted_at = INICIO
+    await sesion_api.flush()
+    assert (
+        await _reportar(cliente, "publicacion", objetivos["publicacion"])
+    ).status_code == 404
+
+
+async def test_07_un_medio_del_bucket_privado_no_se_reporta(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    medio = await _recargar(sesion_api, MediaAsset, objetivos["medio"])
+    medio.bucket = settings.BUCKET_ENTREGABLES
+    await sesion_api.flush()
+    autenticar_como((await _perfil(sesion_api)).id)
+
+    assert (await _reportar(cliente, "medio", medio.id)).status_code == 404
+
+
+async def test_08_cuerpo_invalido_da_422(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    autenticar_como((await _perfil(sesion_api)).id)
+    obra = objetivos["obra"]
+
+    assert (await _reportar(cliente, "obra", obra, "no_existe")).status_code == 422
+    assert (await _reportar(cliente, "pedido", obra)).status_code == 422
+    assert (await _reportar(cliente, "obra", obra, detalle="")).status_code == 422
+    assert (
+        await _reportar(cliente, "obra", obra, detalle="x" * 501)
+    ).status_code == 422
+    assert (await _reportar(cliente, "obra", obra, extra="no")).status_code == 422
+
+
+async def test_09_sin_token_da_401(cliente, sesion_api):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    assert (await _reportar(cliente, "obra", objetivos["obra"])).status_code == 401
+
+
+# Cola
+
+
+async def test_10_la_cola_solo_la_ve_un_admin(cliente, sesion_api, autenticar_como):
+    autenticar_como((await _perfil(sesion_api)).id)
+    assert (await cliente.get(COLA)).status_code == 403
+    r = await _resolver(cliente, uuid.uuid4(), "descartar")
+    assert r.status_code == 403
+
+
+async def test_11_la_cola_va_del_mas_viejo_al_mas_nuevo(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    # Insertados desordenados: el orden sale de la fecha
+    nuevo = await _pendiente(
+        sesion_api, "obra", objetivos["obra"], reportante=persona, minutos=30
+    )
+    viejo_ia = await _pendiente(sesion_api, "medio", objetivos["medio"], minutos=1)
+    medio = await _pendiente(
+        sesion_api, "servicio", objetivos["servicio"], reportante=persona, minutos=10
+    )
+    resuelto = await _pendiente(sesion_api, "perfil", autor.id, minutos=0)
+    resuelto.estado = EstadoReporte.REVISADO
+    await sesion_api.flush()
+    await _admin(sesion_api, autenticar_como)
+
+    r = await cliente.get(COLA)
+    assert r.status_code == 200
+    items = r.json()["items"]
+    mios = [
+        i for i in items if i["id"] in {str(x.id) for x in (nuevo, viejo_ia, medio)}
+    ]
+    assert [i["id"] for i in mios] == [str(viejo_ia.id), str(medio.id), str(nuevo.id)]
+    assert [i["origen"] for i in mios] == ["ia", "usuario", "usuario"]
+    assert str(resuelto.id) not in {i["id"] for i in items}
+
+    revisados = await cliente.get(COLA, params={"estado": "revisado"})
+    assert str(resuelto.id) in {i["id"] for i in revisados.json()["items"]}
+
+
+async def test_12_la_cola_pagina_por_cursor(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    pendientes = [
+        await _pendiente(sesion_api, "perfil", autor.id, minutos=m) for m in range(3)
+    ]
+    ids = [p.id for p in pendientes]
+    await _admin(sesion_api, autenticar_como)
+    # La base de prueba puede traer otros pendientes: se recorre hasta el final
+    vistos: list[str] = []
+    cursor = None
+    while True:
+        params = {"tamano": 2, **({"cursor": cursor} if cursor else {})}
+        datos = (await cliente.get(COLA, params=params)).json()
+        assert len(datos["items"]) <= 2
+        vistos += [i["id"] for i in datos["items"]]
+        cursor = datos["siguiente_cursor"]
+        if cursor is None:
+            break
+    assert len(vistos) == len(set(vistos))
+    assert [str(i) for i in ids] == [v for v in vistos if v in {str(i) for i in ids}]
+
+
+# Resolver
+
+
+async def test_13_descartar_deja_el_contenido_intacto(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    reporte = await _pendiente(
+        sesion_api, "publicacion", objetivos["publicacion"], reportante=persona
+    )
+    otro = await _pendiente(
+        sesion_api, "publicacion", objetivos["publicacion"], minutos=5
+    )
+    admin = await _admin(sesion_api, autenticar_como)
+
+    r = await _resolver(cliente, reporte.id, "descartar", nota="No es spam")
+    assert r.status_code == 200
+    assert r.json()["estado"] == "descartado"
+
+    publicacion = await _recargar(sesion_api, Publicacion, objetivos["publicacion"])
+    assert publicacion.deleted_at is None
+    # Descartar solo cierra este reporte
+    assert (await _recargar(sesion_api, Reporte, otro.id)).estado == (
+        EstadoReporte.PENDIENTE
+    )
+    acciones = await _acciones(sesion_api, objetivos["publicacion"])
+    assert len(acciones) == 1
+    assert acciones[0].moderador_id == admin.id
+    assert acciones[0].accion == "descartar"
+    assert acciones[0].nota == "No es spam"
+    assert acciones[0].objetivo_tipo == "publicacion"
+
+
+async def test_14_retirar_fija_deleted_at_y_revisa_todos_los_pendientes(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    uno = await _pendiente(
+        sesion_api, "publicacion", objetivos["publicacion"], reportante=persona
+    )
+    dos = await _pendiente(
+        sesion_api, "publicacion", objetivos["publicacion"], minutos=5
+    )
+    ya_descartado = await _pendiente(
+        sesion_api, "publicacion", objetivos["publicacion"], minutos=6
+    )
+    ya_descartado.estado = EstadoReporte.DESCARTADO
+    ajeno = await _pendiente(sesion_api, "obra", objetivos["obra"], minutos=7)
+    await sesion_api.flush()
+    admin = await _admin(sesion_api, autenticar_como)
+
+    r = await _resolver(cliente, uno.id, "retirar", nota="Es spam")
+    assert r.status_code == 200
+    assert r.json()["estado"] == "revisado"
+
+    publicacion = await _recargar(sesion_api, Publicacion, objetivos["publicacion"])
+    assert publicacion.deleted_at is not None
+    assert (await _recargar(sesion_api, Reporte, dos.id)).estado == (
+        EstadoReporte.REVISADO
+    )
+    assert (await _recargar(sesion_api, Reporte, ya_descartado.id)).estado == (
+        EstadoReporte.DESCARTADO
+    )
+    assert (await _recargar(sesion_api, Reporte, ajeno.id)).estado == (
+        EstadoReporte.PENDIENTE
+    )
+    # La fila sigue ahi: retirar nunca borra
+    assert await sesion_api.get(Publicacion, objetivos["publicacion"]) is not None
+    acciones = await _acciones(sesion_api, objetivos["publicacion"])
+    assert [(a.accion, a.moderador_id) for a in acciones] == [("retirar", admin.id)]
+
+
+async def test_15_retirar_conserva_el_deleted_at_previo(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    comentario = await _recargar(sesion_api, Comentario, objetivos["comentario"])
+    comentario.deleted_at = INICIO
+    reporte = await _pendiente(sesion_api, "comentario", comentario.id)
+    await _admin(sesion_api, autenticar_como)
+
+    assert (await _resolver(cliente, reporte.id, "retirar")).status_code == 200
+    comentario = await _recargar(sesion_api, Comentario, objetivos["comentario"])
+    assert comentario.deleted_at == INICIO
+
+
+@pytest.mark.parametrize(
+    ("tipo", "modelo"),
+    [
+        ("comentario", Comentario),
+        ("obra", Obra),
+        ("servicio", Servicio),
+        ("medio", MediaAsset),
+    ],
+)
+async def test_16_retirar_cada_tipo_retirable(
+    cliente, sesion_api, autenticar_como, tipo, modelo
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    reporte = await _pendiente(sesion_api, tipo, objetivos[tipo])
+    await _admin(sesion_api, autenticar_como)
+
+    assert (await _resolver(cliente, reporte.id, "retirar")).status_code == 200
+    assert (await _recargar(sesion_api, modelo, objetivos[tipo])).deleted_at is not None
+
+
+async def test_17_retirar_un_perfil_da_422(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    reporte = await _pendiente(sesion_api, "perfil", autor.id)
+    await _admin(sesion_api, autenticar_como)
+
+    assert (await _resolver(cliente, reporte.id, "retirar")).status_code == 422
+    # Sigue pendiente y sin accion: se puede descartar
+    assert (await _recargar(sesion_api, Reporte, reporte.id)).estado == (
+        EstadoReporte.PENDIENTE
+    )
+    assert await _acciones(sesion_api, autor.id) == []
+    assert (await _resolver(cliente, reporte.id, "descartar")).status_code == 200
+
+
+async def test_18_resolver_dos_veces_da_409(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    reporte = await _pendiente(sesion_api, "obra", objetivos["obra"])
+    await _admin(sesion_api, autenticar_como)
+
+    assert (await _resolver(cliente, reporte.id, "descartar")).status_code == 200
+    assert (await _resolver(cliente, reporte.id, "retirar")).status_code == 409
+    assert (await _resolver(cliente, reporte.id, "descartar")).status_code == 409
+    assert len(await _acciones(sesion_api, objetivos["obra"])) == 1
+    obra = await _recargar(sesion_api, Obra, objetivos["obra"])
+    assert obra.deleted_at is None
+
+
+async def test_19_resolver_inexistente_o_invalido(cliente, sesion_api, autenticar_como):
+    await _admin(sesion_api, autenticar_como)
+    assert (await _resolver(cliente, uuid.uuid4(), "descartar")).status_code == 404
+    assert (await _resolver(cliente, uuid.uuid4(), "borrar")).status_code == 422
+    r = await _resolver(cliente, uuid.uuid4(), "descartar", nota="x" * 501)
+    assert r.status_code == 422
