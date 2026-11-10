@@ -1,14 +1,15 @@
-from .handlers.embeddings import handle_generate_embedding
-from .handlers.moderation import handle_moderate_image
-from .handlers.styles import handle_classify_style
+from src.services.catalogo import TRABAJO_ANALIZAR_OBRA
+from src.services.medios import TRABAJO_MINIATURA, TRABAJO_MODERAR_MEDIO
+
+from .handlers.embeddings import handle_analizar_obra
+from .handlers.moderation import handle_moderar_medio
 from .handlers.thumbnails import handle_generate_thumbnail
 
 # Registro central de los jobs permitidos y sus handlers
 HANDLERS = {
-    "generate_thumbnail": handle_generate_thumbnail,
-    "generate_embedding": handle_generate_embedding,
-    "classify_style": handle_classify_style,
-    "moderate_image": handle_moderate_image,
+    TRABAJO_MINIATURA: handle_generate_thumbnail,
+    TRABAJO_MODERAR_MEDIO: handle_moderar_medio,
+    TRABAJO_ANALIZAR_OBRA: handle_analizar_obra,
 }
 
 

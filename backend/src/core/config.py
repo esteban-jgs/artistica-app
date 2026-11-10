@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import AnyHttpUrl, Field, PostgresDsn, model_validator
+from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Valores de ENVIRONMENT que activan las reglas de produccion
@@ -54,6 +54,16 @@ class Settings(BaseSettings):
     MEDIO_TAMANO_MAXIMO_BYTES: int = 5 * 1024 * 1024
     MEDIOS_PENDIENTES_MAXIMOS: int = 20
 
+    # IA que marca contenido para revision humana (D37). Texto libre: lo valida
+    # src.ia.fabrica. Los modelos gemini-2.5-* dan 404 a las cuentas nuevas.
+    IA_PROVEEDOR: str = "falsa"
+    GEMINI_API_KEY: SecretStr | None = None
+    GEMINI_MODELO: str = "gemini-flash-lite-latest"
+    GEMINI_MODELO_EMBEDDINGS: str = "gemini-embedding-001"
+    IA_TIMEOUT_SEGUNDOS: int = 30
+    # Lado mayor de la imagen que se manda a analizar
+    IMAGEN_ANALISIS_LADO_MAXIMO: int = 1024
+
     # Politicas de pedido (D5). Unico lugar donde viven sus valores por defecto.
     ANTICIPO_PORCENTAJE_MINIMO: Decimal = Decimal("30")
     ANTICIPO_PORCENTAJE_MAXIMO: Decimal = Decimal("50")
@@ -77,6 +87,8 @@ class Settings(BaseSettings):
     # Paginacion por cursor de los listados
     PAGINA_TAMANO_DEFECTO: int = Field(default=20, ge=1)
     PAGINA_TAMANO_MAXIMO: int = Field(default=50, ge=1)
+    # Metricas: dias que alcanza el panel del plan Taller y rango por defecto
+    METRICAS_DIAS_TALLER: int = Field(default=30, ge=1)
     # Consultas: una cuenta con menos de estos dias abre pocas por cada 24 horas
     DIAS_CUENTA_RECIENTE: int = Field(default=7, ge=1)
     CONSULTAS_POR_DIA_CUENTA_RECIENTE: int = Field(default=5, ge=1)

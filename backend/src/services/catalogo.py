@@ -26,6 +26,7 @@ from src.domain.catalogo import LimitesPlan
 from src.domain.pedidos import ESTADOS_TERMINALES
 from src.models import (
     EstadoObra,
+    Job,
     MediaAsset,
     Obra,
     Pedido,
@@ -43,6 +44,8 @@ from src.services.medios import (
 from src.services.paginacion import ParametrosPagina, traer_pagina
 from src.services.perfiles import bloquear_perfil
 from src.storage import Almacenamiento
+
+TRABAJO_ANALIZAR_OBRA = "analizar_obra"
 
 MOTIVO_PEDIDO_ACTIVO = "La obra tiene un pedido en curso"
 MOTIVO_VENDIDA = "La obra ya se vendio: solo se puede editar su ficha"
@@ -256,6 +259,16 @@ async def crear_obra(
     session.add(obra)
     await session.flush()
     medios = await asignar_medios(session, elegidos, obra_id=obra.id)
+    if medios:
+        # Hash perceptual y vector de estilo. El worker lo ve al confirmar la transaccion
+        session.add(
+            Job(
+                type=TRABAJO_ANALIZAR_OBRA,
+                payload={"obra_id": str(obra.id)},
+                run_after=_ahora(),
+            )
+        )
+        await session.flush()
     return ObraDetalle(obra=obra, artista_handle=artista.handle, medios=medios)
 
 

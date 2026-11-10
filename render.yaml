@@ -16,6 +16,10 @@ services:
         value: falsa
       - key: ALMACENAMIENTO
         value: supabase
+      - key: IA_PROVEEDOR
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
       - key: WORKERS
         value: "1"
       - key: JOBS_EN_PROCESO
