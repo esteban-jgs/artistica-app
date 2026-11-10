@@ -449,7 +449,58 @@ def flujo_f04():
     paso("buscar con 1 letra da 422 (la app espera 2)", 422, s)
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12}
+def flujo_f08():
+    print("F08 perfil de un artista")
+    h = estado["artista"]["handle"]
+    s, r = api("GET", f"/perfiles/{h}")
+    paso("perfil publico sin sesion", 200, s, r)
+    paso("trae el id del artista para abrir una consulta", estado["artista"]["id"], r.get("id") if isinstance(r, dict) else None)
+    print(f"        categorias={r.get('categorias')} provincia={r.get('provincia')}")
+    s, r = api("GET", "/perfiles/no_existe_este_handle")
+    paso("un handle que no existe da 404", 404, s, r)
+    s, r = api("GET", f"/artistas/{h}/servicios")
+    paso("servicios del artista", 200, s, r)
+    if isinstance(r, dict) and not r.get("items"):
+        s, r = api(
+            "POST",
+            "/servicios",
+            "artista",
+            {"titulo": "Retrato digital", "descripcion": "Una mascota o persona, fondo liso", "precio_base": "35000", "tipo": "encargo"},
+        )
+        paso("crear un servicio de prueba (F09, para ver la lista)", 201, s, r)
+        s, r = api("GET", f"/artistas/{h}/servicios")
+    items = r.get("items", []) if isinstance(r, dict) else []
+    paso("la lista trae titulo, tipo, precio_base y activo", True, bool(items) and all(k in items[0] for k in ("titulo", "tipo", "precio_base", "activo")))
+    s, r = api("GET", f"/artistas/{h}/obras")
+    paso("obras del artista", 200, s, r)
+    s, r = api("GET", f"/artistas/{h}/publicaciones")
+    paso("publicaciones del artista", 200, s, r)
+
+    def social():
+        return api("GET", f"/perfiles/{h}/social", "cliente")[1]
+
+    antes = social()
+    if antes.get("lo_sigo"):
+        api("DELETE", f"/artistas/{h}/seguir", "cliente")
+        antes = social()
+    s, r = api("POST", f"/artistas/{h}/seguir", "cliente")
+    paso("seguir", 204, s, r)
+    despues = social()
+    paso("lo_sigo pasa a verdadero", True, despues.get("lo_sigo"))
+    paso("suma un seguidor", antes["seguidores"] + 1, despues.get("seguidores"))
+    s, r = api("GET", f"/perfiles/{h}/seguidores")
+    handles = [p["handle"] for p in r.get("items", [])] if isinstance(r, dict) else []
+    paso("el cliente aparece entre los seguidores", True, estado["cliente"]["handle"] in handles)
+    s, r = api("GET", f"/perfiles/{estado['cliente']['handle']}/siguiendo")
+    handles = [p["handle"] for p in r.get("items", [])] if isinstance(r, dict) else []
+    paso("el artista aparece en los seguidos del cliente", True, h in handles)
+    s, r = api("GET", f"/perfiles/{h}/social")
+    paso("sin sesion lo_sigo es null", None, r.get("lo_sigo") if isinstance(r, dict) else "x")
+    s, r = api("GET", f"/perfiles/{h}/social", "artista")
+    paso("en el propio perfil lo_sigo es falso", False, r.get("lo_sigo") if isinstance(r, dict) else None)
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)
