@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import AnyHttpUrl, Field, PostgresDsn, model_validator
+from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Valores de ENVIRONMENT que activan las reglas de produccion
@@ -53,6 +53,16 @@ class Settings(BaseSettings):
     DESCARGA_FIRMADA_SEGUNDOS: int = Field(default=600, ge=60, le=3600)
     MEDIO_TAMANO_MAXIMO_BYTES: int = 5 * 1024 * 1024
     MEDIOS_PENDIENTES_MAXIMOS: int = 20
+
+    # IA que marca contenido para revision humana (D37). Texto libre: lo valida
+    # src.ia.fabrica. Los modelos gemini-2.5-* dan 404 a las cuentas nuevas.
+    IA_PROVEEDOR: str = "falsa"
+    GEMINI_API_KEY: SecretStr | None = None
+    GEMINI_MODELO: str = "gemini-flash-lite-latest"
+    GEMINI_MODELO_EMBEDDINGS: str = "gemini-embedding-001"
+    IA_TIMEOUT_SEGUNDOS: int = 30
+    # Lado mayor de la imagen que se manda a analizar
+    IMAGEN_ANALISIS_LADO_MAXIMO: int = 1024
 
     # Politicas de pedido (D5). Unico lugar donde viven sus valores por defecto.
     ANTICIPO_PORCENTAJE_MINIMO: Decimal = Decimal("30")
