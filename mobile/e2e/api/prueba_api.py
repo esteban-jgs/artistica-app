@@ -641,7 +641,34 @@ def flujo_metricas():
     paso("un cliente no tiene panel: 403", 403, s, r)
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15, "metricas": flujo_metricas}
+def flujo_similares():
+    print("Obras y similares (lote 11b)")
+    if "obra" not in estado:
+        medio = subir("artista")
+        if not medio:
+            return
+        s, r = api(
+            "POST",
+            "/obras",
+            "artista",
+            {"titulo": "Atardecer en Heredia", "descripcion": "Acuarela", "categorias": ["Pintores"], "estado": "disponible", "precio": "25000", "medios": [medio]},
+        )
+        if not paso("crear una obra disponible con su imagen", 201, s, r):
+            return
+        estado["obra"] = r["id"]
+        guardar()
+    obra = estado["obra"]
+    s, r = api("GET", f"/obras/{obra}/similares?limite=6")
+    paso("GET /obras/{id}/similares", 200, s, r)
+    paso("responde una lista simple (no paginada)", True, isinstance(r, list))
+    print(f"        {len(r) if isinstance(r, list) else '?'} similares por ahora (dependen de que el worker calcule los embeddings)")
+    s, r = api("GET", f"/obras/{obra}/similares?limite=21")
+    paso("limite mayor que 20 da 422", 422, s, r)
+    s, r = api("GET", "/obras/00000000-0000-0000-0000-000000000000/similares")
+    paso("una obra que no existe da 404", 404, s, r)
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

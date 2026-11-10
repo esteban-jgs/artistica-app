@@ -59,6 +59,7 @@ function openArtwork(post: Post) {
       authorRole: post.role,
       authorColor: post.color,
       acceptsCommissions: post.acceptsCommissions ? '1' : '0',
+      ...(post.remote ? { authorHandle: post.remote.handle, ...(post.remote.obraId ? { obraId: post.remote.obraId } : {}) } : {}),
     },
   });
 }

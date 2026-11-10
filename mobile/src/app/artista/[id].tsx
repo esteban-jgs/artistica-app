@@ -329,14 +329,28 @@ function ArtistaApi({ handle }: { handle: string }) {
     () => (publicaciones.data?.pages.flatMap((page) => page.items.map(aPost)) ?? []).filter((p) => p.image !== ''),
     [publicaciones.data],
   );
-  const portfolio = posts.map((post) => ({ id: post.id, image: post.image, caption: post.caption }));
+  const portfolio = posts.map((post) => ({
+    id: post.id,
+    image: post.image,
+    caption: post.caption,
+    obraId: post.remote?.obraId ?? undefined,
+  }));
   const featured = portfolio.slice(0, FEATURED_COUNT);
   const listaObras = obras.data?.pages.flatMap((page) => page.items) ?? [];
   const activos = (servicios.data?.pages.flatMap((page) => page.items) ?? []).filter((s) => s.activo);
   const loSigo = social.data?.lo_sigo ?? false;
 
-  const openObra = (item: { image: string; caption?: string }) =>
-    router.push({ pathname: '/ver-obra', params: { image: item.image, caption: item.caption, authorName: datos?.nombre } });
+  const openObra = (item: { image: string; caption?: string; obraId?: string }) =>
+    router.push({
+      pathname: '/ver-obra',
+      params: {
+        image: item.image,
+        caption: item.caption,
+        authorName: datos?.nombre,
+        authorHandle: handle,
+        ...(item.obraId ? { obraId: item.obraId } : {}),
+      },
+    });
 
   // Abre la consulta (F11): sobre un servicio, o en general si no se elige ninguno
   const solicitar = (servicio?: Servicio) =>
@@ -552,7 +566,7 @@ function ArtistaApi({ handle }: { handle: string }) {
                 return (
                   <Pressable
                     key={obra.id}
-                    onPress={() => uri && openObra({ image: uri, caption: obra.titulo })}
+                    onPress={() => uri && openObra({ image: uri, caption: obra.titulo, obraId: obra.id })}
                     className="flex-row gap-3 rounded-xl bg-sand-50 p-3"
                     style={NOTE_SHADOW}>
                     {uri ? (
