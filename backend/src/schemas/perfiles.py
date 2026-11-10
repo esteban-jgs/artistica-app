@@ -1,5 +1,6 @@
 """Esquemas de perfiles. Las validaciones de forma llaman al dominio y dan 422."""
 
+import uuid
 from decimal import Decimal
 from typing import Annotated, Self
 
@@ -99,6 +100,8 @@ class CambioPlan(BaseModel):
 
 
 class PerfilPublico(BaseModel):
+    # Id del artista: la app lo necesita para abrir una consulta
+    id: uuid.UUID
     handle: str
     nombre: str
     bio: str | None
@@ -149,6 +152,7 @@ class EstadoOnboardingRespuesta(BaseModel):
 
 def _campos_publicos(perfil: Profile) -> dict:
     return {
+        "id": perfil.id,
         "handle": perfil.handle,
         "nombre": perfil.nombre,
         "bio": perfil.bio,

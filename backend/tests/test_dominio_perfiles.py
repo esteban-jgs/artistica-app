@@ -58,3 +58,9 @@ def test_08_tarifa_fija_de_cuenta():
     assert (
         tarifa_fija_de_cuenta(PlanArtista.ESTUDIO, [estudio, taller], POLITICAS) is None
     )
+
+
+def test_05_handle_sin_telefono():
+    with pytest.raises(ValueError, match="telefono"):
+        normalizar_handle("ana_88881234")
+    assert normalizar_handle("ana_2024") == "ana_2024"

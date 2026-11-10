@@ -144,6 +144,7 @@ async def test_04_publicar_con_imagenes_y_obra(
         "disponible": True,
     }
     assert cuerpo["artista"] == {
+        "id": str(artista.id),
         "handle": artista.handle,
         "nombre": "Ana",
         "verificado": False,
