@@ -1,0 +1,10 @@
+# Entra con la cuenta de la demo, que viene precargada y no usa red
+appId: com.artistica.mobile
+---
+- runFlow: abrir-app.yaml
+- tapOn: Ya tengo cuenta
+- assertVisible: Qué bueno verte
+- tapOn: Ingresar
+- extendedWaitUntil:
+    visible: Seguidos
+    timeout: 15000

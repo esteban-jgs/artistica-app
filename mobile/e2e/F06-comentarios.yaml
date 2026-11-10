@@ -1,0 +1,27 @@
+# F06 Comentar y responder en una publicación (hoy con datos de prueba)
+appId: com.artistica.mobile
+name: F06 Comentarios
+---
+- runFlow: subflujos/ingresar-demo.yaml
+- scrollUntilVisible:
+    element: Comentarios.*
+    direction: DOWN
+- tapOn:
+    text: Comentarios.*
+    index: 0
+- assertVisible: Agregá un comentario…
+- takeScreenshot: capturas/F06-01-comentarios
+- tapOn: Agregá un comentario…
+- inputText: Qué lindos colores
+- tapOn: Enviar comentario
+- assertVisible: Qué lindos colores
+- takeScreenshot: capturas/F06-02-comentado
+- tapOn:
+    text: Responder
+    index: 0
+- assertVisible: Respondiendo a .*
+- inputText: Gracias
+- tapOn: Enviar comentario
+- assertVisible: Gracias
+- takeScreenshot: capturas/F06-03-respondido
+- tapOn: Cerrar comentarios

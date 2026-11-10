@@ -1,0 +1,440 @@
+"""Recorre los flujos contra la API de la demo con las mismas llamadas que la app.
+
+Uso: python3 prueba_api.py <ruta a mobile/.env> <ruta a backend/.env> [flujos...]
+Guarda el estado (cuentas, ids) en estado.json, ignorado por git, para seguir donde quedo.
+No imprime llaves ni tokens.
+"""
+
+import io
+import json
+import secrets
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+AQUI = Path(__file__).parent
+ESTADO = AQUI / "estado.json"
+
+
+def leer_env(ruta):
+    datos = {}
+    for linea in Path(ruta).read_text().splitlines():
+        if "=" in linea and not linea.lstrip().startswith("#"):
+            clave, valor = linea.split("=", 1)
+            datos[clave.strip()] = valor.strip()
+    return datos
+
+
+app = leer_env(sys.argv[1])
+back = leer_env(sys.argv[2])
+SUPA = app["EXPO_PUBLIC_SUPABASE_URL"].rstrip("/")
+ANON = app["EXPO_PUBLIC_SUPABASE_ANON_KEY"]
+API = app["EXPO_PUBLIC_API_URL"].rstrip("/") + "/api/v1"
+SERVICIO = back["SUPABASE_SERVICE_KEY"]
+
+estado = json.loads(ESTADO.read_text()) if ESTADO.exists() else {}
+
+
+def guardar():
+    ESTADO.write_text(json.dumps(estado, indent=2))
+
+
+def pedir(metodo, url, cuerpo=None, cabeceras=None, crudo=None):
+    cab = {"Accept": "application/json", **(cabeceras or {})}
+    datos = None
+    if crudo is not None:
+        datos = crudo
+    elif cuerpo is not None:
+        datos = json.dumps(cuerpo).encode()
+        cab["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=datos, method=metodo, headers=cab)
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            bruto = r.read()
+            try:
+                texto = bruto.decode() or "null"
+            except UnicodeDecodeError:
+                # Un archivo, como la imagen publica
+                return r.status, bruto
+            try:
+                return r.status, json.loads(texto)
+            except json.JSONDecodeError:
+                return r.status, texto
+    except urllib.error.HTTPError as e:
+        texto = e.read().decode()
+        try:
+            return e.code, json.loads(texto)
+        except json.JSONDecodeError:
+            return e.code, texto
+
+
+fallas = []
+
+
+def paso(nombre, esperado, status, cuerpo=None):
+    ok = status in (esperado if isinstance(esperado, tuple) else (esperado,))
+    marca = "OK " if ok else "FALLA"
+    detalle = ""
+    if not ok:
+        detalle = f" -> {status} {json.dumps(cuerpo, ensure_ascii=False)[:300]}"
+        fallas.append(nombre)
+    print(f"  [{marca}] {nombre}{detalle}")
+    return ok
+
+
+def api(metodo, ruta, quien=None, cuerpo=None):
+    cab = {}
+    if quien:
+        cab["Authorization"] = f"Bearer {estado[quien]['token']}"
+    return pedir(metodo, API + ruta, cuerpo, cab)
+
+
+# Cuentas
+
+
+def crear_cuenta(rol):
+    if rol in estado:
+        return
+    sufijo = secrets.token_hex(3)
+    correo = f"prueba.{rol}.{sufijo}@artistica.test"
+    clave = secrets.token_urlsafe(16)
+    s, r = pedir(
+        "POST",
+        f"{SUPA}/auth/v1/admin/users",
+        {"email": correo, "password": clave, "email_confirm": True},
+        {"apikey": SERVICIO, "Authorization": f"Bearer {SERVICIO}"},
+    )
+    paso(f"crear cuenta confirmada de {rol} (admin de Supabase)", (200, 201), s, r)
+    estado[rol] = {"correo": correo, "clave": clave, "handle": f"prueba_{rol}_{sufijo}"}
+    guardar()
+
+
+def ingresar(rol):
+    c = estado[rol]
+    s, r = pedir(
+        "POST",
+        f"{SUPA}/auth/v1/token?grant_type=password",
+        {"email": c["correo"], "password": c["clave"]},
+        {"apikey": ANON},
+    )
+    paso(f"{rol} ingresa con correo y clave (anon key, como la app)", 200, s, r)
+    c["token"] = r["access_token"]
+
+
+def flujo_f01_f02():
+    print("F01/F02 cuenta y perfil")
+    for rol in ("artista", "cliente"):
+        crear_cuenta(rol)
+        ingresar(rol)
+        s, r = api("GET", "/perfiles/yo", rol)
+        if s == 404:
+            paso(f"{rol}: GET /perfiles/yo sin perfil da 404 (la app manda al registro)", 404, s, r)
+            nombre = "Artista de Prueba" if rol == "artista" else "Cliente de Prueba"
+            s, r = api("POST", "/perfiles", rol, {"handle": estado[rol]["handle"], "nombre": nombre})
+            paso(f"{rol}: POST /perfiles", 201, s, r)
+        else:
+            paso(f"{rol}: GET /perfiles/yo", 200, s, r)
+        estado[rol]["id"] = r.get("id")
+    s, r = api("POST", "/perfiles/yo/artista", "artista")
+    paso("artista: POST /perfiles/yo/artista", 200, s, r)
+    paso("artista: es_artista quedo en verdadero", True, r.get("es_artista") if isinstance(r, dict) else None)
+    s, r = api(
+        "PATCH",
+        "/perfiles/yo",
+        "artista",
+        {"bio": "Ilustro escenas suaves.", "provincia": "Heredia", "categorias": ["Ilustradora"]},
+    )
+    paso("artista: PATCH /perfiles/yo con bio, provincia y categorias (lo que manda editar-perfil)", 200, s, r)
+    s, r = api("PATCH", "/perfiles/yo", "artista", {"bio": "Llamame al 8888 1234"})
+    paso("artista: bio con telefono da 422", 422, s, r)
+    s, r = api("POST", "/perfiles", "cliente", {"handle": "ana_88881234", "nombre": "X"})
+    paso("handle con telefono rechazado por el esquema: 422", 422, s, r)
+    guardar()
+
+
+def imagen_jpeg():
+    from PIL import Image
+
+    img = Image.new("RGB", (800, 1000), (194, 101, 59))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=80)
+    return buf.getvalue()
+
+
+def subir(rol):
+    datos = imagen_jpeg()
+    s, r = api("POST", "/medios", rol, {"content_type": "image/jpeg", "tamano_bytes": len(datos)})
+    if not paso(f"{rol}: POST /medios pide la URL firmada", 201, s, r):
+        return None
+    medio = r["medio_id"]
+    s2, r2 = pedir("PUT", r["url_subida"], crudo=datos, cabeceras={"Content-Type": "image/jpeg"})
+    if not paso(f"{rol}: PUT del archivo a Storage con url_subida (como subirImagen)", (200, 201), s2, r2):
+        return None
+    s3, r3 = api("POST", f"/medios/{medio}/confirmar", rol)
+    paso(f"{rol}: POST /medios/{{id}}/confirmar", 200, s3, r3)
+    return medio
+
+
+def flujo_f03():
+    print("F03 subir imagen y publicar")
+    s, r = api("POST", "/publicaciones", "cliente", {"texto": "hola", "medios": []})
+    paso("cliente (no artista) no puede publicar: 403", 403, s, r)
+    s, r = api("POST", "/publicaciones", "artista", {"texto": "", "medios": []})
+    paso("publicar sin texto da 422", 422, s, r)
+    s, r = api("POST", "/medios", "artista", {"content_type": "image/heic", "tamano_bytes": 1000})
+    paso("tipo de imagen no permitido da 422", 422, s, r)
+    s, r = api("POST", "/medios", "artista", {"content_type": "image/jpeg", "tamano_bytes": 6 * 1024 * 1024})
+    paso("imagen de mas de 5 MB da 422", 422, s, r)
+    if "publicacion" in estado:
+        s, r = api("GET", f"/publicaciones/{estado['publicacion']}", "artista")
+        paso("reusa la publicacion de prueba ya creada", 200, s, r)
+        s = 201
+    else:
+        medio = subir("artista")
+        if not medio:
+            return
+        s, r = api("POST", "/publicaciones", "artista", {"texto": "Primera obra de prueba", "medios": [medio]})
+    if paso("artista: POST /publicaciones con la imagen", 201, s, r):
+        estado["publicacion"] = r["id"]
+        img = r["medios"][0] if r.get("medios") else {}
+        paso("la publicacion trae url de la imagen", True, bool(img.get("url")))
+        paso("la publicacion trae el id del artista (lote 12)", estado["artista"]["id"], r["artista"].get("id"))
+        if img.get("url"):
+            s4, _ = pedir("GET", img["url"])
+            paso("la imagen publica se puede descargar", 200, s4)
+    s, r = api("GET", "/feed/explorar?tamano=10")
+    ids = [p["id"] for p in r.get("items", [])] if isinstance(r, dict) else []
+    paso("la publicacion aparece en Explorar sin token", True, estado.get("publicacion") in ids)
+    s, r = api("GET", "/feed/seguidos", "artista")
+    ids = [p["id"] for p in r.get("items", [])] if isinstance(r, dict) else []
+    paso("GET /feed/seguidos del propio artista", 200, s, r)
+    print(f"        (la propia publicacion {'si' if estado.get('publicacion') in ids else 'NO'} aparece en sus Seguidos)")
+    guardar()
+
+
+def flujo_f05_f07():
+    print("F05/F07 me gusta y seguir")
+    pub = estado["publicacion"]
+    s, r = api("PUT", f"/publicaciones/{pub}/me-gusta", "cliente")
+    paso("cliente: PUT me gusta", 204, s, r)
+    s, r = api("PUT", f"/publicaciones/{pub}/me-gusta", "cliente")
+    paso("me gusta repetido es idempotente", 204, s, r)
+    s, r = api("GET", f"/publicaciones/{pub}", "cliente")
+    paso("mi_me_gusta verdadero y total 1", ((True, 1),), (r.get("mi_me_gusta"), r.get("me_gusta_total")))
+    s, r = api("DELETE", f"/publicaciones/{pub}/me-gusta", "cliente")
+    paso("cliente: DELETE me gusta", 204, s, r)
+    h = estado["artista"]["handle"]
+    s, r = api("POST", f"/artistas/{h}/seguir", "cliente")
+    paso("cliente sigue al artista", 204, s, r)
+    s, r = api("GET", "/feed/seguidos", "cliente")
+    ids = [p["id"] for p in r.get("items", [])] if isinstance(r, dict) else []
+    paso("la publicacion aparece en Seguidos del cliente", True, pub in ids)
+    s, r = api("GET", f"/perfiles/{h}/social", "cliente")
+    paso("GET /perfiles/{handle}/social", 200, s, r)
+    print(f"        {json.dumps(r, ensure_ascii=False)[:200]}")
+
+
+def flujo_f06():
+    print("F06 comentarios")
+    pub = estado["publicacion"]
+    s, r = api("POST", f"/publicaciones/{pub}/comentarios", "cliente", {"texto": "Que lindos colores"})
+    if not paso("cliente comenta", 201, s, r):
+        return
+    c1 = r["id"]
+    s, r = api("POST", f"/publicaciones/{pub}/comentarios", "artista", {"texto": "Gracias!", "respuesta_a": c1})
+    paso("artista responde", 201, s, r)
+    r1 = r.get("id") if isinstance(r, dict) else None
+    s, r = api("POST", f"/publicaciones/{pub}/comentarios", "cliente", {"texto": "De nada", "respuesta_a": r1})
+    paso("responder a una respuesta", 201, s, r)
+    s, r = api("GET", f"/publicaciones/{pub}/comentarios")
+    paso("listar comentarios", 200, s, r)
+    item = r["items"][0] if isinstance(r, dict) and r.get("items") else {}
+    paso("la respuesta a una respuesta cuelga del primer nivel (2 respuestas)", 2, item.get("respuestas_total"))
+    s, r = api("POST", f"/publicaciones/{pub}/comentarios", "cliente", {"texto": "escribime al 8888 1234"})
+    paso("comentario con telefono da 422", 422, s, r)
+    s, r = api("POST", f"/publicaciones/{pub}/comentarios", "cliente", {"texto": "Otro comentario"})
+    c2 = r.get("id") if isinstance(r, dict) else None
+    s, r = api("DELETE", f"/comentarios/{c2}", "artista")
+    paso("el artista dueno de la publicacion borra el comentario de otro", 204, s, r)
+    s, r = api("DELETE", f"/comentarios/{r1}", "cliente")
+    paso("el cliente NO puede borrar la respuesta del artista: 403", 403, s, r)
+    s, r = api("PUT", f"/comentarios/{c1}/me-gusta", "artista")
+    paso("me gusta en un comentario", 204, s, r)
+    s, r = api("GET", f"/publicaciones/{pub}")
+    paso("comentarios_total de la publicacion", 3, r.get("comentarios_total"))
+
+
+class _SinRedireccion(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def formulario_3ds(url, decision):
+    """Lo que hace la persona al tocar Aprobar o Rechazar en la pagina del banco simulado."""
+    abridor = urllib.request.build_opener(_SinRedireccion)
+    req = urllib.request.Request(
+        url,
+        data=f"decision={decision}".encode(),
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        with abridor.open(req, timeout=90) as r:
+            return r.status, r.headers.get("Location")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Location")
+
+
+def flujo_f10():
+    print("F10 onboarding de cobro")
+    s, r = api("POST", "/perfiles/yo/onboarding", "artista")
+    if not paso("artista: POST /perfiles/yo/onboarding", 200, s, r):
+        return
+    url = r.get("url_onboarding")
+    paso("url_onboarding apunta a la pagina de demo de la API", True, bool(url) and "/demo/pasarela/onboarding/" in url)
+    s, pagina = pedir("GET", url)
+    paso("abrir url_onboarding (lo que hace expo-web-browser)", 200, s, str(pagina)[:200])
+    s, r = api("GET", "/perfiles/yo/onboarding", "artista")
+    paso("GET /perfiles/yo/onboarding despues de volver", 200, s, r)
+    paso("puede_cobrar quedo en verdadero", True, r.get("puede_cobrar") if isinstance(r, dict) else None)
+
+
+def flujo_f11():
+    print("F11 consulta y chat")
+    artista_id = estado["artista"]["id"]
+    s, r = api("POST", "/consultas", "artista", {"artista_id": artista_id, "texto": "hola"})
+    paso("consultarse a uno mismo se rechaza", (404, 409), s, r)
+    s, r = api(
+        "POST",
+        "/consultas",
+        "cliente",
+        {"artista_id": artista_id, "texto": "Quiero un retrato de mi perrita", "presupuesto": "40000"},
+    )
+    if not paso("cliente: POST /consultas con el id del artista", 201, s, r):
+        return
+    estado["consulta"] = r["id"]
+    guardar()
+    s, r2 = api("POST", "/consultas", "cliente", {"artista_id": artista_id, "texto": "Es una salchicha"})
+    paso("repetir la consulta en curso agrega el mensaje a la misma", estado["consulta"], r2.get("id") if isinstance(r2, dict) else None)
+    s, r = api("GET", "/consultas/no-leidos", "artista")
+    paso("artista: GET /consultas/no-leidos", 200, s, r)
+    print(f"        {json.dumps(r, ensure_ascii=False)}")
+    s, r = api("GET", "/consultas", "artista")
+    paso("artista ve la consulta en su bandeja", True, any(c["id"] == estado["consulta"] for c in r.get("items", [])))
+    c = estado["consulta"]
+    s, r = api("GET", f"/consultas/{c}/mensajes", "artista")
+    paso("artista: historial de mensajes", 200, s, r)
+    items = r.get("items", []) if isinstance(r, dict) else []
+    cursor = items[0]["cursor"] if items else None
+    print(f"        {len(items)} mensajes; orden del historial: {'mas nuevo primero' if len(items) > 1 and items[0]['created_at'] >= items[-1]['created_at'] else 'mas viejo primero'}")
+    s, r = api("PUT", f"/consultas/{c}/leido", "artista")
+    paso("artista marca leido", 204, s, r)
+    s, r = api("POST", f"/consultas/{c}/mensajes", "artista", {"texto": "Pasame un SINPE y lo hacemos"})
+    paso("mensaje con SINPE no se bloquea", 201, s, r)
+    paso("y lleva aviso_contacto", True, r.get("aviso_contacto") if isinstance(r, dict) else None)
+    print(f"        aviso: {r.get('aviso') if isinstance(r, dict) else None}")
+    s, r = api("GET", f"/consultas/{c}/mensajes/nuevos" + (f"?cursor={urllib.parse.quote(cursor)}" if cursor else ""), "cliente")
+    paso("cliente: mensajes nuevos desde un cursor (consulta periodica)", 200, s, r)
+    textos = [m["texto"] for m in r.get("items", [])] if isinstance(r, dict) else []
+    paso("trae el mensaje del artista", True, any("SINPE" in t for t in textos))
+
+
+def subir_entregable(pedido):
+    datos = imagen_jpeg()
+    s, r = api("POST", f"/pedidos/{pedido}/entregables/subida", "artista", {"content_type": "image/jpeg", "tamano_bytes": len(datos)})
+    if not paso("artista: pide la URL para el archivo final (bucket privado)", 201, s, r):
+        return None
+    s2, r2 = pedir("PUT", r["url_subida"], crudo=datos, cabeceras={"Content-Type": "image/jpeg"})
+    paso("artista: sube el archivo final a Storage", (200, 201), s2, r2)
+    s3, r3 = api("POST", f"/medios/{r['medio_id']}/confirmar", "artista")
+    paso("artista confirma el archivo final", 200, s3, r3)
+    return r["medio_id"]
+
+
+def flujo_f12():
+    print("F12 encargo completo")
+    c = estado["consulta"]
+    s, r = api(
+        "POST",
+        f"/consultas/{c}/cotizacion",
+        "artista",
+        {
+            "tipo": "encargo",
+            "descripcion": "Retrato digital de la perrita, fondo liso",
+            "monto_total": "45000",
+            "anticipo_porcentaje": "30",
+            "fecha_entrega_estimada": "2026-11-30T18:00:00-06:00",
+        },
+    )
+    if not paso("artista cotiza", 201, s, r):
+        return
+    pedido = r["id"]
+    estado["pedido"] = pedido
+    guardar()
+    paso("pedido en cotizado", "cotizado", r.get("estado"))
+    s, r = api("POST", f"/pedidos/{pedido}/anticipo", "artista", {"metodo_pago_id": "medio_falso_ok"})
+    paso("el artista no puede pagar el anticipo: 403", 403, s, r)
+
+    s, r = api("POST", f"/pedidos/{pedido}/anticipo", "cliente", {"metodo_pago_id": "medio_falso_rechazado"})
+    paso("anticipo con tarjeta rechazada responde", 200, s, r)
+    print(f"        resultado={r.get('resultado')} mensaje={r.get('mensaje')}")
+    paso("resultado rechazado", "rechazado", r.get("resultado"))
+
+    s, r = api("POST", f"/pedidos/{pedido}/anticipo", "cliente", {"metodo_pago_id": "medio_falso_3ds"})
+    paso("anticipo con 3DS", 200, s, r)
+    paso("resultado requiere_accion con url_autenticacion", (("requiere_accion", True),), (r.get("resultado"), bool(r.get("url_autenticacion"))) if isinstance(r, dict) else None)
+    if r.get("resultado") != "requiere_accion":
+        return
+    cobro = r["cobro"]["id"]
+    url = r["url_autenticacion"]
+    s, pagina = pedir("GET", url)
+    paso("abrir la pagina del banco simulado", 200, s, str(pagina)[:200])
+    s, destino = formulario_3ds(url, "aprobar")
+    paso("tocar Aprobar redirige a la app", (302, 303), s)
+    print(f"        vuelve a: {destino}")
+    s, r = api("POST", f"/cobros/{cobro}/verificar", "cliente")
+    paso("la app verifica el cobro al volver", 200, s, r)
+    print(f"        resultado={r.get('resultado')} pedido={((r.get('pedido') or {}).get('estado'))}")
+    paso("pedido en anticipo_pagado", "anticipo_pagado", (r.get("pedido") or {}).get("estado"))
+
+    s, r = api("POST", f"/pedidos/{pedido}/iniciar", "artista")
+    paso("artista inicia el trabajo", 200, s, r)
+    medio = subir("artista")
+    s, r = api("POST", f"/pedidos/{pedido}/vistas-previas", "artista", {"medio_id": medio, "nota": "Primera version"})
+    paso("artista entrega la vista previa", 201, s, r)
+    s, r = api("POST", f"/pedidos/{pedido}/saldo", "cliente", {"metodo_pago_id": "medio_falso_ok"})
+    paso("cliente autoriza el saldo", 200, s, r)
+    print(f"        resultado={r.get('resultado')} pedido={((r.get('pedido') or {}).get('estado'))}")
+    s, r = api("POST", f"/pedidos/{pedido}/aprobar", "cliente")
+    paso("cliente aprueba: se captura el saldo", 200, s, r)
+    print(f"        pedido={r.get('estado') if isinstance(r, dict) else r}")
+    final = subir_entregable(pedido)
+    if final:
+        s, r = api("POST", f"/pedidos/{pedido}/entregables/final", "artista", {"medio_id": final})
+        paso("artista registra el archivo final", 201, s, r)
+        # Devuelve el pedido entero: el archivo esta en `finales`
+        entregable = r["finales"][-1]["id"] if isinstance(r, dict) and r.get("finales") else None
+        s, r = api("GET", f"/pedidos/{pedido}/entregables/{entregable}/descarga", "cliente")
+        paso("cliente obtiene el enlace de descarga firmado", 200, s, r)
+        if isinstance(r, dict) and r.get("url"):
+            s, _ = pedir("GET", r["url"])
+            paso("el archivo final se descarga", 200, s)
+    s, r = api("GET", f"/pedidos/{pedido}", "cliente")
+    print(f"        estado final={r.get('estado')} disputable_hasta={r.get('disputable_hasta')} cobros={[ (c['tipo'], c['estado']) for c in r.get('cobros', [])]}")
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f05": flujo_f05_f07, "f06": flujo_f06, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12}
+
+if __name__ == "__main__":
+    pedidos = sys.argv[3:] or list(FLUJOS)
+    # Los tokens vencen: siempre se vuelve a ingresar
+    for rol in ("artista", "cliente"):
+        if rol in estado:
+            ingresar(rol)
+    for nombre in pedidos:
+        FLUJOS[nombre]()
+    print(f"\nFallas: {len(fallas)}")
+    for f in fallas:
+        print(f"  - {f}")

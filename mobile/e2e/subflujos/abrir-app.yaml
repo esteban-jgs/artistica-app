@@ -1,0 +1,11 @@
+# Abre el cliente de desarrollo limpio y lo conecta al Metro de la compu.
+# Con adb reverse, el emulador ve el puerto 8081 de la compu como propio.
+appId: com.artistica.mobile
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+- openLink: exp+artistica-mobile://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+- extendedWaitUntil:
+    visible: Crear mi cuenta
+    timeout: 90000
