@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -6,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { haptics } from '@/lib/haptics';
 import { colones } from '@/lib/artistas';
-import { METODOS_DEMO, type Pedido, type ResultadoPago, useAccionesPedido, usePedido } from '@/lib/pedidos';
+import { laQuiero, METODOS_DEMO, type Pedido, type ResultadoPago, useAccionesPedido, usePedido } from '@/lib/pedidos';
 import { useProfileStore } from '@/stores/profile-store';
 import { balanceOf, depositOf, formatColones, useCommissionsStore } from '@/stores/commissions-store';
 import { colors } from '@/theme';
@@ -279,8 +280,113 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
   );
 }
 
+// "La quiero": reserva una obra disponible autorizando su precio. Se cobra
+// cuando el artista la despacha; si la pasarela rechaza, no queda pedido
+function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio: string; titulo?: string; artista?: string }) {
+  const queryClient = useQueryClient();
+  const [metodo, setMetodo] = useState<string>(METODOS_DEMO[0].id);
+  const [resultado, setResultado] = useState<ResultadoPago | null>(null);
+  const compra = useMutation({ mutationFn: () => laQuiero(obraId, metodo) });
+
+  const comprar = () => {
+    setResultado(null);
+    compra.mutate(undefined, {
+      onSuccess: (r) => {
+        setResultado(r);
+        queryClient.invalidateQueries({ queryKey: ['pedidos'] });
+        queryClient.invalidateQueries({ queryKey: ['artista'] });
+        if (r.resultado === 'completado' && r.pedido) {
+          haptics.success();
+          router.replace({ pathname: '/comision/[id]', params: { id: r.pedido.id } });
+        } else if (r.resultado === 'requiere_accion' && r.pedido) {
+          // El 3DS quedo sin confirmar: el pedido existe y se verifica desde ahi
+          router.replace({ pathname: '/comision/[id]', params: { id: r.pedido.id } });
+        } else {
+          haptics.error();
+        }
+      },
+      onError: () => haptics.error(),
+    });
+  };
+
+  return (
+    <View className="flex-1 bg-sand-100">
+      <SafeAreaView className="flex-1">
+        <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
+          <Pressable onPress={() => router.back()} disabled={compra.isPending}>
+            <Text className="text-base text-stone-800">Cancelar</Text>
+          </Pressable>
+          <Text className="text-base font-semibold text-ink">La quiero</Text>
+          <View style={{ width: 60 }} />
+        </View>
+
+        <ScrollView contentContainerClassName="gap-5 p-5">
+          <View className="items-center gap-1 rounded-2xl bg-sand-50 p-5">
+            <Text className="text-xs font-semibold uppercase text-stone-700">{titulo ?? 'Obra'}</Text>
+            <Text className="font-serif text-4xl italic text-ink">{colones(precio)}</Text>
+            {artista && <Text className="text-xs text-stone-700">De {artista}</Text>}
+          </View>
+          <Text className="text-sm text-stone-800">
+            El monto queda reservado en tu tarjeta y se cobra recién cuando el artista envía la obra. Si no la envía, la reserva se libera.
+          </Text>
+
+          <View className="gap-2">
+            <Text className="text-xs font-semibold uppercase text-stone-700">Tarjeta de la demo</Text>
+            {METODOS_DEMO.map((item) => (
+              <Pressable
+                key={item.id}
+                onPress={() => setMetodo(item.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: metodo === item.id }}
+                className={metodo === item.id ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4' : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'}>
+                <Ionicons name="card-outline" size={20} color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]} />
+                <View className="flex-1">
+                  <Text className="text-sm font-semibold text-ink">{item.label}</Text>
+                  <Text className="text-xs text-stone-700">{item.detalle}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+
+          {(resultado?.resultado === 'rechazado' || compra.error) && (
+            <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
+              <Ionicons name="close-circle-outline" size={18} color={colors.accent.DEFAULT} />
+              <Text className="flex-1 text-sm text-accent">
+                {resultado?.mensaje ?? compra.error?.message ?? 'No se pudo completar la compra.'}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+
+        <View className="border-t border-sand-300 p-5">
+          <Pressable
+            onPress={comprar}
+            disabled={compra.isPending}
+            className={compra.isPending ? 'items-center rounded-full bg-accent/60 py-3.5' : 'items-center rounded-full bg-accent py-3.5'}>
+            {compra.isPending ? (
+              <ActivityIndicator color={colors.sand[50]} />
+            ) : (
+              <Text className="text-base font-semibold text-sand-50">Reservar por {colones(precio)}</Text>
+            )}
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
 export default function PagarScreen() {
-  const { id, cobro } = useLocalSearchParams<{ id: string; cobro?: string }>();
+  const { id, cobro, obraId, precio, titulo, artista } = useLocalSearchParams<{
+    id: string;
+    cobro?: string;
+    // "La quiero" de una obra disponible
+    obraId?: string;
+    precio?: string;
+    titulo?: string;
+    artista?: string;
+  }>();
   const isDemo = useProfileStore((state) => state.isDemo);
-  return isDemo ? <PagarDemo /> : <PagarApi id={id} cobro={cobro === 'saldo' ? 'saldo' : 'anticipo'} />;
+  if (isDemo) return <PagarDemo />;
+  if (obraId && precio) return <PagarObra obraId={obraId} precio={precio} titulo={titulo} artista={artista} />;
+  return <PagarApi id={id} cobro={cobro === 'saldo' ? 'saldo' : 'anticipo'} />;
 }

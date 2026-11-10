@@ -84,6 +84,14 @@ export function useListaSocial(handle: string, lista: ListaSocial) {
   return usePaginado<PerfilResumido>(['artista', handle, lista], `/perfiles/${handle}/${lista}`, true);
 }
 
+export function useObra(obraId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['obras', obraId],
+    queryFn: () => api<Obra>(`/obras/${obraId}`),
+    enabled: enabled && Boolean(obraId),
+  });
+}
+
 // Obras con un estilo parecido (lote 11b, similitud por embeddings). Lista
 // simple, no paginada; vacia si la obra todavia no tiene su embedding
 export function useSimilares(obraId: string | undefined, enabled: boolean) {

@@ -119,20 +119,38 @@ export const cotizar = (consultaId: string, datos: DatosCotizacion) =>
 export const contraofertar = (pedidoId: string, datos: DatosCotizacion) =>
   api<Pedido>(`/pedidos/${pedidoId}/cotizacion`, { method: 'PUT', body: datos });
 
-// Paga el anticipo o autoriza el saldo. Si el banco pide 3DS, abre su pagina,
-// espera la vuelta a artistica://pago y le pide a la API el estado real del cobro
-export async function pagar(pedidoId: string, cobro: 'anticipo' | 'saldo', metodoPagoId: string) {
-  const primero = await api<ResultadoPago>(`/pedidos/${pedidoId}/${cobro}`, {
-    method: 'POST',
-    body: { metodo_pago_id: metodoPagoId },
-  });
+// Si el banco pide 3DS: abre su pagina, espera la vuelta a artistica://pago
+// y le pide a la API el estado real del cobro
+async function completarTresDS(primero: ResultadoPago) {
   if (primero.resultado !== 'requiere_accion') return primero;
   if (!primero.url_autenticacion || !primero.cobro) {
     throw new ApiError(0, 'El banco pidió una verificación pero no llegó la página. Intentá de nuevo.');
   }
   await WebBrowser.openAuthSessionAsync(primero.url_autenticacion, RETORNO_PAGO);
   // Se verifica igual si la persona cerro la pagina: la API consulta a la pasarela
-  return api<ResultadoPago>(`/cobros/${primero.cobro.id}/verificar`, { method: 'POST' });
+  return verificarCobro(primero.cobro.id);
+}
+
+export const verificarCobro = (cobroId: string) =>
+  api<ResultadoPago>(`/cobros/${cobroId}/verificar`, { method: 'POST' });
+
+// Paga el anticipo o autoriza el saldo de un encargo o un evento
+export async function pagar(pedidoId: string, cobro: 'anticipo' | 'saldo', metodoPagoId: string) {
+  const primero = await api<ResultadoPago>(`/pedidos/${pedidoId}/${cobro}`, {
+    method: 'POST',
+    body: { metodo_pago_id: metodoPagoId },
+  });
+  return completarTresDS(primero);
+}
+
+// "La quiero": reserva una obra disponible autorizando su precio total. Se
+// cobra cuando el artista la despacha. Si la pasarela rechaza, no queda pedido
+export async function laQuiero(obraId: string, metodoPagoId: string) {
+  const primero = await api<ResultadoPago>(`/obras/${obraId}/la-quiero`, {
+    method: 'POST',
+    body: { metodo_pago_id: metodoPagoId },
+  });
+  return completarTresDS(primero);
 }
 
 // El archivo final va al bucket privado: pedir URL, subir, confirmar y registrar
@@ -187,12 +205,19 @@ export function useAccionesPedido(pedidoId: string) {
     return post('vistas-previas', nota ? { medio_id: medio, nota } : { medio_id: medio });
   });
   const final = useAccionPedido<Foto>(pedidoId, (foto) => entregarFinal(pedidoId, foto));
+  // Obra disponible: el artista la envia con su numero de guia y ahi se cobra
+  const despachar = useAccionPedido<string>(pedidoId, (guia) => post('despacho', { guia_envio: guia }));
+  // Un 3DS que quedo a medias: la API consulta a la pasarela como termino
+  const verificar = useMutation({
+    mutationFn: (cobroId: string) => verificarCobro(cobroId),
+    onSuccess: (resultado) => guardar(resultado.pedido),
+  });
   const pago = useMutation({
     mutationFn: ({ cobro, metodo }: { cobro: 'anticipo' | 'saldo'; metodo: string }) => pagar(pedidoId, cobro, metodo),
     onSuccess: (resultado) => guardar(resultado.pedido),
   });
 
-  return { rechazar, iniciar, aprobar, cancelar, disputa, contraoferta, vistaPrevia, final, pago };
+  return { rechazar, iniciar, aprobar, cancelar, disputa, contraoferta, vistaPrevia, final, despachar, verificar, pago };
 }
 
 export async function descargarFinal(pedidoId: string, entregableId: string) {
@@ -205,6 +230,10 @@ export async function descargarFinal(pedidoId: string, entregableId: string) {
 // Lo que ve cada parte en cada estado: el texto del proximo paso y si le toca a quien mira
 export function proximoPaso(pedido: Pedido): { texto: string; mio: boolean } {
   const cliente = pedido.soy === 'cliente';
+  if (pedido.tipo === 'obra_disponible') return pasoObra(pedido, cliente);
+  if (pedido.tipo === 'evento' && (pedido.estado === 'anticipo_pagado' || pedido.estado === 'saldo_pagado')) {
+    return pasoEvento(pedido, cliente);
+  }
   switch (pedido.estado) {
     case 'cotizado':
       return cliente
@@ -235,4 +264,42 @@ export function proximoPaso(pedido: Pedido): { texto: string; mio: boolean } {
     case 'en_disputa':
       return { texto: 'En disputa: moderación lo está revisando', mio: false };
   }
+}
+
+// Obra disponible: se reserva con el total autorizado y se cobra al despacharla
+function pasoObra(pedido: Pedido, cliente: boolean): { texto: string; mio: boolean } {
+  switch (pedido.estado) {
+    case 'cotizado':
+      return cliente
+        ? { texto: 'Te toca: completar la verificación del banco', mio: true }
+        : { texto: 'Esperando que el banco confirme el pago', mio: false };
+    case 'en_proceso':
+      return cliente
+        ? { texto: 'Pago reservado: el artista va a enviar la obra', mio: false }
+        : { texto: 'Te toca: enviar la obra y cargar la guía', mio: true };
+    case 'saldo_pagado':
+      return cliente
+        ? { texto: `Obra enviada${pedido.guia_envio ? `: guía ${pedido.guia_envio}` : ''}`, mio: false }
+        : { texto: 'Enviada: se completa sola si no hay disputa', mio: false };
+    case 'completado':
+      return { texto: 'Compra completada', mio: false };
+    case 'cancelado':
+      return { texto: 'Compra cancelada: la reserva se liberó', mio: false };
+    case 'rechazado':
+      return { texto: 'El pago no se completó', mio: false };
+    case 'en_disputa':
+      return { texto: 'En disputa: moderación lo está revisando', mio: false };
+    default:
+      return { texto: '', mio: false };
+  }
+}
+
+// Evento: con el anticipo se reserva la fecha y el saldo se paga antes del evento
+function pasoEvento(pedido: Pedido, cliente: boolean): { texto: string; mio: boolean } {
+  if (pedido.estado === 'anticipo_pagado') {
+    return cliente
+      ? { texto: 'Te toca: pagar el saldo antes del evento', mio: true }
+      : { texto: 'Fecha reservada: falta que el cliente pague el saldo', mio: false };
+  }
+  return { texto: 'Todo pagado: se completa después del evento si no hay disputa', mio: false };
 }

@@ -137,9 +137,14 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
           {activos.length === 0 && !servicios.isPending && (
             <Text className="text-sm text-stone-800">Publicá un servicio para que te puedan solicitar encargos.</Text>
           )}
-          <Pressable onPress={() => router.push('/mis-servicios')} className="items-center rounded-full bg-sand-200 py-3">
-            <Text className="text-sm font-semibold text-ink">Administrar servicios</Text>
-          </Pressable>
+          <View className="flex-row gap-2">
+            <Pressable onPress={() => router.push('/mis-servicios')} className="flex-1 items-center rounded-full bg-sand-200 py-3">
+              <Text className="text-sm font-semibold text-ink">Servicios</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/mis-obras')} className="flex-1 items-center rounded-full bg-sand-200 py-3">
+              <Text className="text-sm font-semibold text-ink">Obras a la venta</Text>
+            </Pressable>
+          </View>
           <Text className="text-xs italic text-stone-600">Así te ven los clientes en tu perfil.</Text>
         </View>
       </View>

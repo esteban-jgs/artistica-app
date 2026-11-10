@@ -705,7 +705,58 @@ def flujo_reportes():
         api("DELETE", f"/medios/{medio}", "artista")
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares, "reportes": flujo_reportes}
+def flujo_f14():
+    print("F14 obra disponible: La quiero y despacho")
+    obra = estado.get("obra")
+    s, r = api("GET", f"/obras/{obra}")
+    paso("GET /obras/{id} (lo que pide el visor)", 200, s, r)
+    if not isinstance(r, dict) or r.get("estado") != "disponible":
+        print(f"        la obra de prueba ya no esta disponible (estado={r.get('estado') if isinstance(r, dict) else '?'}): se crea otra")
+        medio = subir("artista")
+        s, r = api("POST", "/obras", "artista", {"titulo": "Colibri en tinta", "categorias": ["Dibujantes"], "estado": "disponible", "precio": "18000", "medios": [medio]})
+        paso("crear otra obra disponible", 201, s, r)
+        obra = r["id"]
+        estado["obra"] = obra
+        guardar()
+    s, r = api("POST", f"/obras/{obra}/la-quiero", "artista", {"metodo_pago_id": "medio_falso_ok"})
+    paso("el artista no compra su propia obra (403 o 409)", (403, 409), s, r)
+    s, r = api("POST", f"/obras/{obra}/la-quiero", "cliente", {"metodo_pago_id": "medio_falso_ok"})
+    paso("el cliente toca La quiero", (200, 201), s, r)
+    pedido = (r.get("pedido") or {}).get("id") if isinstance(r, dict) else None
+    print(f"        resultado={r.get('resultado') if isinstance(r, dict) else r} pedido={(r.get('pedido') or {}).get('estado') if isinstance(r, dict) else '?'}")
+    if not pedido:
+        return
+    estado["pedido_obra"] = pedido
+    guardar()
+    s, r = api("GET", f"/pedidos/{pedido}", "cliente")
+    paso("pedido en_proceso", "en_proceso", r.get("estado") if isinstance(r, dict) else None)
+    total = next((c for c in r.get("cobros", []) if c["tipo"] == "total"), None) if isinstance(r, dict) else None
+    paso("cobro total autorizado", "autorizado", total["estado"] if total else None)
+    s, r = api("POST", f"/obras/{obra}/la-quiero", "cliente", {"metodo_pago_id": "medio_falso_ok"})
+    paso("una obra reservada no se vuelve a comprar (409)", 409, s, r)
+    s, r = api("POST", f"/pedidos/{pedido}/despacho", "cliente", {"guia_envio": "CR123"})
+    paso("el cliente no despacha (403)", 403, s, r)
+    s, r = api("POST", f"/pedidos/{pedido}/despacho", "artista", {"guia_envio": ""})
+    paso("despacho sin guia da 422", 422, s, r)
+    s, r = api("POST", f"/pedidos/{pedido}/despacho", "artista", {"guia_envio": "CR123456789"})
+    paso("el artista despacha con la guia", 200, s, r)
+    if isinstance(r, dict):
+        total = next((c for c in r.get("cobros", []) if c["tipo"] == "total"), None)
+        paso("pedido saldo_pagado", "saldo_pagado", r.get("estado"))
+        paso("guarda la guia", "CR123456789", r.get("guia_envio"))
+        paso("el total queda cobrado", "capturado", total["estado"] if total else None)
+    s, r = api("GET", f"/obras/{obra}")
+    paso("la obra queda vendida", "vendida", r.get("estado") if isinstance(r, dict) else None)
+
+    # 3DS en La quiero, sobre otra obra: diagnostico de E9
+    medio = subir("artista")
+    s, r = api("POST", "/obras", "artista", {"titulo": "Prueba 3DS", "categorias": ["Dibujantes"], "estado": "disponible", "precio": "5000", "medios": [medio]})
+    if paso("crear una obra para probar el 3DS", 201, s, r):
+        s, r = api("POST", f"/obras/{r['id']}/la-quiero", "cliente", {"metodo_pago_id": "medio_falso_3ds"})
+        print(f"        La quiero con 3DS responde {s} {r.get('resultado') if isinstance(r, dict) else r}")
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f08": flujo_f08, "f09": flujo_f09, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12, "f14": flujo_f14, "f15": flujo_f15, "metricas": flujo_metricas, "similares": flujo_similares, "reportes": flujo_reportes}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

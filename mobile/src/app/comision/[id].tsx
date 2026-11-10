@@ -400,8 +400,29 @@ const COBRO_ESTADO: Record<string, string> = {
   reembolsado: 'Reembolsado',
 };
 
-// Estados en los que un encargo todavia se puede cancelar (tabla del lote 2)
-const CANCELABLES: EstadoPedido[] = ['anticipo_pagado', 'en_proceso', 'vista_previa_entregada'];
+// Los hitos de una obra disponible y de un evento, que no pasan por vista previa
+const HITOS_POR_TIPO: Record<Pedido['tipo'], { estado: EstadoPedido; label: string }[]> = {
+  encargo: HITOS,
+  obra_disponible: [
+    { estado: 'cotizado', label: 'Verificación del pago' },
+    { estado: 'en_proceso', label: 'Pago reservado' },
+    { estado: 'saldo_pagado', label: 'Enviada y cobrada' },
+    { estado: 'completado', label: 'Completada' },
+  ],
+  evento: [
+    { estado: 'cotizado', label: 'Cotización' },
+    { estado: 'anticipo_pagado', label: 'Fecha reservada' },
+    { estado: 'saldo_pagado', label: 'Saldo pagado' },
+    { estado: 'completado', label: 'Completado' },
+  ],
+};
+
+// Estados en los que cada tipo de pedido todavia se puede cancelar (tabla del lote 2)
+const CANCELABLES: Record<Pedido['tipo'], EstadoPedido[]> = {
+  encargo: ['anticipo_pagado', 'en_proceso', 'vista_previa_entregada'],
+  evento: ['anticipo_pagado', 'saldo_pagado'],
+  obra_disponible: ['en_proceso'],
+};
 
 function fechaCorta(fecha: string | null) {
   if (!fecha) return '';
@@ -443,6 +464,7 @@ function ComisionApi({ id }: { id: string }) {
   const pedido = usePedido(id);
   const acciones = useAccionesPedido(id);
   const [motivo, setMotivo] = useState('');
+  const [guia, setGuia] = useState('');
   const [disputando, setDisputando] = useState(false);
   const datos: Pedido | undefined = pedido.data;
 
@@ -515,7 +537,12 @@ function ComisionApi({ id }: { id: string }) {
   const otro = cliente ? datos.artista : datos.cliente;
   const estado = ESTADO_PEDIDO[datos.estado];
   const paso = proximoPaso(datos);
-  const indiceActual = HITOS.findIndex((h) => h.estado === datos.estado);
+  const hitos = HITOS_POR_TIPO[datos.tipo];
+  const indiceActual = hitos.findIndex((h) => h.estado === datos.estado);
+  const esEncargo = datos.tipo === 'encargo';
+  const esObra = datos.tipo === 'obra_disponible';
+  const esEvento = datos.tipo === 'evento';
+  const cobroTotal = datos.cobros.find((c) => c.tipo === 'total');
   const hayVistaPrevia = datos.vistas_previas.length > 0;
   const total = Number(datos.monto_total);
   const anticipo = Math.round((total * Number(datos.anticipo_porcentaje ?? 0)) / 100);
@@ -566,14 +593,38 @@ function ComisionApi({ id }: { id: string }) {
               <Text className="text-sm text-stone-700">Total</Text>
               <Text className="text-sm font-semibold text-ink">{colones(datos.monto_total)}</Text>
             </View>
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-stone-700">Anticipo ({Math.round(Number(datos.anticipo_porcentaje ?? 0))}%)</Text>
-              <Text className="text-sm text-ink">{colones(String(anticipo))}</Text>
-            </View>
-            <View className="flex-row justify-between">
-              <Text className="text-sm text-stone-700">Saldo al aprobar</Text>
-              <Text className="text-sm text-ink">{colones(String(total - anticipo))}</Text>
-            </View>
+            {esObra ? (
+              <Text className="text-xs text-stone-700">El total queda reservado y se cobra cuando el artista envía la obra.</Text>
+            ) : (
+              <>
+                <View className="flex-row justify-between">
+                  <Text className="text-sm text-stone-700">Anticipo ({Math.round(Number(datos.anticipo_porcentaje ?? 0))}%)</Text>
+                  <Text className="text-sm text-ink">{colones(String(anticipo))}</Text>
+                </View>
+                <View className="flex-row justify-between">
+                  <Text className="text-sm text-stone-700">{esEvento ? 'Saldo antes del evento' : 'Saldo al aprobar'}</Text>
+                  <Text className="text-sm text-ink">{colones(String(total - anticipo))}</Text>
+                </View>
+              </>
+            )}
+            {datos.fecha_evento && (
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-stone-700">Fecha del evento</Text>
+                <Text className="text-sm text-ink">{fechaCorta(datos.fecha_evento)}</Text>
+              </View>
+            )}
+            {datos.lugar_evento && (
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-stone-700">Lugar</Text>
+                <Text className="text-sm text-ink">{datos.lugar_evento}</Text>
+              </View>
+            )}
+            {datos.guia_envio && (
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-stone-700">Guía de envío</Text>
+                <Text className="text-sm font-semibold text-ink">{datos.guia_envio}</Text>
+              </View>
+            )}
             {datos.fecha_entrega_estimada && (
               <View className="flex-row justify-between">
                 <Text className="text-sm text-stone-700">Entrega estimada</Text>
@@ -595,7 +646,7 @@ function ComisionApi({ id }: { id: string }) {
 
         {indiceActual >= 0 && (
           <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-            {HITOS.map((hito, index) => (
+            {hitos.map((hito, index) => (
               <View key={hito.estado} className="flex-row items-center gap-3">
                 <Ionicons
                   name={index < indiceActual ? 'checkmark-circle' : index === indiceActual ? 'radio-button-on' : 'ellipse-outline'}
@@ -648,7 +699,7 @@ function ComisionApi({ id }: { id: string }) {
         )}
 
         <View className="gap-3">
-          {cliente && datos.estado === 'cotizado' && (
+          {cliente && datos.estado === 'cotizado' && !esObra && (
             <>
               <Boton label={`Pagar anticipo de ${colones(String(anticipo))}`} onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'anticipo' } })} />
               <Boton
@@ -663,20 +714,20 @@ function ComisionApi({ id }: { id: string }) {
               />
             </>
           )}
-          {!cliente && datos.estado === 'cotizado' && (
+          {!cliente && datos.estado === 'cotizado' && !esObra && (
             <Boton label="Corregir cotización" tono="secundario" onPress={() => router.push({ pathname: '/cotizar', params: { pedidoId: id } })} />
           )}
-          {!cliente && datos.estado === 'anticipo_pagado' && (
+          {!cliente && datos.estado === 'anticipo_pagado' && esEncargo && (
             <Boton
               label="Empezar a trabajar"
               cargando={acciones.iniciar.isPending}
               onPress={() => acciones.iniciar.mutate(undefined, { onSuccess: () => haptics.success(), onError: fallo('No se pudo iniciar') })}
             />
           )}
-          {!cliente && datos.estado === 'en_proceso' && !hayVistaPrevia && (
+          {!cliente && datos.estado === 'en_proceso' && esEncargo && !hayVistaPrevia && (
             <Boton label="Subir vista previa" cargando={acciones.vistaPrevia.isPending} onPress={subirVistaPrevia} />
           )}
-          {cliente && datos.estado === 'en_proceso' && hayVistaPrevia && (
+          {cliente && datos.estado === 'en_proceso' && esEncargo && hayVistaPrevia && (
             <Boton label={`Autorizar saldo de ${colones(String(total - anticipo))}`} onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'saldo' } })} />
           )}
           {cliente && datos.estado === 'vista_previa_entregada' && (
@@ -690,8 +741,56 @@ function ComisionApi({ id }: { id: string }) {
               }
             />
           )}
-          {!cliente && datos.estado === 'saldo_pagado' && datos.finales.length === 0 && (
+          {!cliente && datos.estado === 'saldo_pagado' && esEncargo && datos.finales.length === 0 && (
             <Boton label="Subir archivo final" cargando={acciones.final.isPending} onPress={subirFinal} />
+          )}
+
+          {/* Evento: el saldo se paga antes de la fecha */}
+          {cliente && esEvento && datos.estado === 'anticipo_pagado' && (
+            <Boton
+              label={`Pagar el saldo de ${colones(String(total - anticipo))}`}
+              onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'saldo' } })}
+            />
+          )}
+
+          {/* Obra disponible: un 3DS sin confirmar se verifica; el artista la envia con su guia */}
+          {cliente && esObra && datos.estado === 'cotizado' && cobroTotal && (
+            <Boton
+              label="Verificar el pago"
+              cargando={acciones.verificar.isPending}
+              onPress={() =>
+                acciones.verificar.mutate(cobroTotal.id, {
+                  onSuccess: (r) =>
+                    r.resultado === 'completado'
+                      ? haptics.success()
+                      : Alert.alert('Todavía sin confirmar', r.mensaje ?? 'El banco no confirmó el pago. Si no lo completaste, la reserva se libera sola.'),
+                  onError: fallo('No se pudo verificar'),
+                })
+              }
+            />
+          )}
+          {!cliente && esObra && datos.estado === 'en_proceso' && (
+            <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+              <Text className="text-sm font-semibold text-ink">Enviar la obra</Text>
+              <Text className="text-xs text-stone-700">Cargá el número de guía del envío: al guardarlo se cobra lo reservado.</Text>
+              <TextInput
+                value={guia}
+                onChangeText={setGuia}
+                placeholder="Número de guía"
+                placeholderTextColor={colors.stone[700]}
+                maxLength={100}
+                autoCapitalize="characters"
+                className="rounded-xl bg-sand-100 px-3 py-3 text-sm text-ink"
+              />
+              <Boton
+                label="Marcar como enviada"
+                cargando={acciones.despachar.isPending}
+                onPress={() => {
+                  if (!guia.trim()) return;
+                  acciones.despachar.mutate(guia.trim(), { onSuccess: () => haptics.success(), onError: fallo('No se pudo registrar el envío') });
+                }}
+              />
+            </View>
           )}
           {datos.finales.map((final, index) => (
             <Boton
@@ -737,7 +836,7 @@ function ComisionApi({ id }: { id: string }) {
             </View>
           )}
 
-          {CANCELABLES.includes(datos.estado) && (
+          {CANCELABLES[datos.tipo].includes(datos.estado) && (
             <Pressable
               onPress={() =>
                 confirmar(
