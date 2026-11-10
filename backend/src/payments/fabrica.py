@@ -18,6 +18,13 @@ def construir_pasarela(
     """Construye la pasarela indicada. Falla con un mensaje claro si falta algo."""
     normalizado = nombre.strip().lower()
     if normalizado == "falsa":
+        if settings.ENVIRONMENT.strip().lower() == "demo":
+            # La demo vive en un servicio que se reinicia: ver PasarelaFalsa
+            url = settings.URL_PUBLICA_API
+            return PasarelaFalsa(
+                url_base=str(url) if url is not None else None,
+                recuperar_cuentas=True,
+            )
         return PasarelaFalsa()
     if normalizado == "onvo":
         config = config_onvo if config_onvo is not None else ConfigOnvo()

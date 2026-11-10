@@ -148,6 +148,7 @@ class ServicioActualizacion(BaseModel):
 
 class ObraRespuesta(BaseModel):
     id: uuid.UUID
+    artista_id: uuid.UUID
     artista_handle: str
     titulo: str
     descripcion: str | None
@@ -164,6 +165,7 @@ class ObraRespuesta(BaseModel):
         disponible = obra.estado == EstadoObra.DISPONIBLE
         return cls(
             id=obra.id,
+            artista_id=obra.artista_id,
             artista_handle=detalle.artista_handle,
             titulo=obra.titulo,
             descripcion=obra.descripcion,
@@ -177,6 +179,7 @@ class ObraRespuesta(BaseModel):
 
 class ServicioRespuesta(BaseModel):
     id: uuid.UUID
+    artista_id: uuid.UUID
     artista_handle: str
     titulo: str
     descripcion: str | None
@@ -189,6 +192,7 @@ class ServicioRespuesta(BaseModel):
         servicio = detalle.servicio
         return cls(
             id=servicio.id,
+            artista_id=servicio.artista_id,
             artista_handle=detalle.artista_handle,
             titulo=servicio.titulo,
             descripcion=servicio.descripcion,

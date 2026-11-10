@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     SENTRY_TRACES_SAMPLE_RATE: float = Field(default=0.1, ge=0, le=1)
     # Procesos de uvicorn. Los adaptadores falsos guardan estado por proceso.
     WORKERS: int = Field(default=1, ge=1)
+    # URL con la que el telefono llega a la API, por ejemplo
+    # https://artistica-api.onrender.com. La usan las paginas de la demo
+    URL_PUBLICA_API: AnyHttpUrl | None = None
+    # Corre el loop de jobs dentro de la API (Render no da workers gratuitos)
+    JOBS_EN_PROCESO: bool = False
     # Pasarse a Estudio sin cobro. Solo para la demo: apagado en produccion.
     ESTUDIO_AUTOSERVICIO: bool = True
 
@@ -116,6 +121,9 @@ class Settings(BaseSettings):
                 "WORKERS mayor que 1 no se permite con PASARELA=falsa "
                 "o ALMACENAMIENTO=falso"
             )
+        if self.JOBS_EN_PROCESO and self.WORKERS > 1:
+            # Cada proceso de uvicorn correria su propio loop de jobs
+            errores.append("JOBS_EN_PROCESO no se permite con WORKERS mayor que 1")
         # DT21: con paginas mas chicas que N, la cuota de nuevos talentos da 0
         errores.extend(
             f"EXPLORAR_CADA_N ({self.EXPLORAR_CADA_N}) no puede ser mayor "

@@ -134,7 +134,15 @@ class PasarelaFalsa:
         reloj: Callable[[], datetime] = _reloj_utc,
         capacidades: Capacidades = CAPACIDADES_POR_DEFECTO,
         secreto_webhook: str = "secreto_webhook_falso",
+        url_base: str | None = None,
+        recuperar_cuentas: bool = False,
     ) -> None:
+        # Con url_base, las URLs de onboarding y 3DS apuntan a las paginas de
+        # la demo de la propia API. Sin ella quedan las URLs que no cargan
+        self._url_base = url_base.rstrip("/") if url_base else None
+        # Tras un reinicio la falsa pierde las cuentas que la base conoce: en
+        # la demo toda cuenta conocida ya paso por el onboarding
+        self._recuperar_cuentas = recuperar_cuentas
         self._reloj = reloj
         self._capacidades = capacidades
         self._secreto = SecretStr(secreto_webhook)
@@ -274,7 +282,7 @@ class PasarelaFalsa:
         cuenta = CuentaConectada(
             id=cuenta_id,
             estado=EstadoCuenta.PENDIENTE,
-            url_onboarding=f"https://pasarela-falsa.invalid/onboarding/{cuenta_id}",
+            url_onboarding=self._url("onboarding", cuenta_id),
         )
         return self._recordar(clave_idempotencia, huella, cuenta)
 
@@ -441,6 +449,8 @@ class PasarelaFalsa:
             return previo
 
         cuenta = self._cuentas.get(solicitud.cuenta_conectada_id)
+        if cuenta is None and self._recuperar_cuentas:
+            cuenta = self._recrear_cuenta(solicitud.cuenta_conectada_id)
         if cuenta is None or cuenta.estado is not EstadoCuenta.COMPLETADA:
             raise SolicitudInvalida("La cuenta conectada no puede recibir cobros")
         if solicitud.medio_pago_id == MEDIO_PAGO_RECHAZADO:
@@ -449,7 +459,7 @@ class PasarelaFalsa:
         ahora = self._ahora()
         referencia = self._nuevo_id("cobro")
         if solicitud.medio_pago_id == MEDIO_PAGO_3DS:
-            url = f"https://pasarela-falsa.invalid/3ds/{referencia}"
+            url = self._url("3ds", referencia)
             self._cobros[referencia] = _Cobro(
                 cuenta_id=solicitud.cuenta_conectada_id,
                 autorizado=solicitud.monto,
@@ -550,9 +560,25 @@ class PasarelaFalsa:
 
     def _cuenta(self, cuenta_id: str) -> _Cuenta:
         cuenta = self._cuentas.get(cuenta_id)
+        if cuenta is None and self._recuperar_cuentas:
+            cuenta = self._recrear_cuenta(cuenta_id)
         if cuenta is None:
             raise SolicitudInvalida("Cuenta conectada inexistente")
         return cuenta
+
+    def _recrear_cuenta(self, cuenta_id: str) -> _Cuenta | None:
+        if not isinstance(cuenta_id, str) or not cuenta_id.strip():
+            return None
+        cuenta = _Cuenta(
+            nombre=cuenta_id, estado=EstadoCuenta.COMPLETADA, tarifa=Decimal("0")
+        )
+        self._cuentas[cuenta_id] = cuenta
+        return cuenta
+
+    def _url(self, pagina: str, identificador: str) -> str:
+        if self._url_base is None:
+            return f"https://pasarela-falsa.invalid/{pagina}/{identificador}"
+        return f"{self._url_base}/api/v1/demo/pasarela/{pagina}/{identificador}"
 
     def _cobro(self, referencia: str) -> _Cobro:
         cobro = self._cobros.get(referencia)

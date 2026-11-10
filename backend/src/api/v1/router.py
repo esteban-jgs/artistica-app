@@ -5,6 +5,7 @@ from src.api.v1 import (
     catalogo,
     comentarios,
     consultas,
+    demo,
     medios,
     moderacion,
     pagos,
@@ -13,6 +14,7 @@ from src.api.v1 import (
     publicaciones,
     social,
 )
+from src.core.config import settings
 
 api_router = APIRouter()
 api_router.include_router(perfiles.router)
@@ -26,3 +28,6 @@ api_router.include_router(consultas.router)
 api_router.include_router(pedidos.router)
 api_router.include_router(moderacion.router)
 api_router.include_router(pagos.router)
+# Paginas para completar onboarding y 3DS con la pasarela falsa
+if demo.demo_habilitada(settings):
+    api_router.include_router(demo.router)

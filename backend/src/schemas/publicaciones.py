@@ -74,6 +74,7 @@ class EdicionPublicacion(BaseModel):
 
 
 class ArtistaDePublicacion(BaseModel):
+    id: uuid.UUID
     handle: str
     nombre: str
     verificado: bool
@@ -81,7 +82,10 @@ class ArtistaDePublicacion(BaseModel):
     @classmethod
     def desde(cls, perfil: Profile) -> Self:
         return cls(
-            handle=perfil.handle, nombre=perfil.nombre, verificado=perfil.is_verified
+            id=perfil.id,
+            handle=perfil.handle,
+            nombre=perfil.nombre,
+            verificado=perfil.is_verified,
         )
 
 
