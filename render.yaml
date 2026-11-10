@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: artistica-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    branch: develop
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: demo
+      - key: PASARELA
+        value: falsa
+      - key: ALMACENAMIENTO
+        value: supabase
+      - key: WORKERS
+        value: "1"
+      - key: JOBS_EN_PROCESO
+        value: "true"
+      - key: MIGRAR_AL_ARRANCAR
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: ALEMBIC_DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: URL_PUBLICA_API
+        sync: false
