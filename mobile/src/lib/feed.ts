@@ -7,7 +7,16 @@ import {
 } from '@tanstack/react-query';
 
 import { haptics } from '@/lib/haptics';
-import { darMeGusta, feedExplorar, feedSeguidos, type Pagina, type Publicacion, quitarMeGusta } from '@/lib/publicaciones';
+import {
+  buscarPublicaciones,
+  darMeGusta,
+  feedExplorar,
+  feedSeguidos,
+  type Pagina,
+  type Publicacion,
+  quitarMeGusta,
+  TERMINO_MINIMO,
+} from '@/lib/publicaciones';
 
 export type FeedTab = 'seguidos' | 'para-ti';
 
@@ -19,6 +28,22 @@ export function useFeed(tab: FeedTab, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: feedKey(tab),
     queryFn: ({ pageParam }) => (tab === 'seguidos' ? feedSeguidos(pageParam) : feedExplorar(pageParam)),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.siguiente_cursor ?? undefined,
+    enabled,
+  });
+}
+
+// Explorar: con un termino de 2 letras o mas busca; si no, el feed curado,
+// filtrado por categoria. Va bajo ['feed'] para que el me gusta lo alcance
+export function useExplorar(categoria: string | null, termino: string, enabled: boolean) {
+  const busqueda = termino.trim().length >= TERMINO_MINIMO ? termino.trim() : '';
+  return useInfiniteQuery({
+    queryKey: ['feed', 'explorar', categoria, busqueda] as const,
+    queryFn: ({ pageParam }) =>
+      busqueda
+        ? buscarPublicaciones(busqueda, pageParam)
+        : feedExplorar(pageParam, categoria ? [categoria] : undefined),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.siguiente_cursor ?? undefined,
     enabled,

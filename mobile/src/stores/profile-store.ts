@@ -38,6 +38,8 @@ export type OwnProfile = {
   verified: boolean;
   photo: string | null;
   role: string;
+  // Una de lib/categorias.ts: es por la que filtra Explorar
+  category: string;
   bio: string;
   about: string;
   place: string;
@@ -62,6 +64,7 @@ const DEMO_PROFILE: OwnProfile = {
   verified: true,
   photo: 'https://picsum.photos/seed/luna-atelier-avatar/300/300',
   role: 'Ilustradora digital',
+  category: 'Dibujantes',
   bio: 'Creo mundos suaves para quienes todavía creen en la magia cotidiana.',
   about:
     'Ilustradora digital especializada en escenas íntimas y paletas suaves. Trabajo por comisión desde 2019: retratos, portadas editoriales y personajes.',
@@ -103,6 +106,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
         verified: false,
         photo: null,
         role: '',
+        category: '',
         bio: '',
         about: '',
         place: 'San José',

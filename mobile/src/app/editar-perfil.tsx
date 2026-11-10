@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CATEGORIAS, unirCategorias } from '@/lib/categorias';
 import { actualizarMiPerfil, aPerfilDeLaApp } from '@/lib/perfiles';
 import { hasForbiddenContact, PROVINCES, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -27,6 +28,7 @@ export default function EditarPerfilScreen() {
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [role, setRole] = useState(profile.role);
+  const [category, setCategory] = useState(profile.category);
   const [bio, setBio] = useState(profile.bio);
   const [about, setAbout] = useState(profile.about);
   const [place, setPlace] = useState(profile.place);
@@ -38,6 +40,7 @@ export default function EditarPerfilScreen() {
   const low = Number(priceLow);
   const high = Number(priceHigh);
   const error = (() => {
+    if (profile.isArtist && category === '') return 'Elegí una categoría para aparecer en Explorar.';
     if (profile.isArtist && role.trim() === '') return 'Contá qué tipo de arte hacés.';
     if (hasForbiddenContact(`${bio} ${about}`))
       return 'No se permiten teléfonos ni WhatsApp: el contacto va por la plataforma.';
@@ -52,6 +55,7 @@ export default function EditarPerfilScreen() {
     if (error || saving) return;
     const changes = {
       role: role.trim(),
+      category,
       bio: bio.trim(),
       about: about.trim(),
       place,
@@ -68,7 +72,7 @@ export default function EditarPerfilScreen() {
         const saved = await actualizarMiPerfil({
           bio: changes.bio,
           provincia: PROVINCES.includes(place) ? place : null,
-          ...(profile.isArtist ? { categorias: changes.role ? [changes.role] : [] } : {}),
+          ...(profile.isArtist ? { categorias: unirCategorias(changes.category, changes.role) } : {}),
         });
         setProfile(aPerfilDeLaApp(saved, { ...profile, ...changes }));
         router.back();
@@ -105,6 +109,25 @@ export default function EditarPerfilScreen() {
             contentContainerClassName="gap-5 p-5"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
+            {profile.isArtist && (
+              <Field label="Categoría">
+                <View className="flex-row flex-wrap gap-2">
+                  {CATEGORIAS.map((item) => (
+                    <Pressable
+                      key={item}
+                      onPress={() => setCategory(item)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: item === category }}
+                      className={item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
+                      <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                        {item}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Field>
+            )}
+
             {profile.isArtist && (
               <Field label="Qué hacés">
                 <TextInput

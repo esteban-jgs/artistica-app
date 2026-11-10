@@ -2,20 +2,28 @@ import { Ionicons } from '@expo/vector-icons';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { GlassBackdrop } from '@/components/glass-header';
+import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Image } from '@/components/image';
+import { Skeleton } from '@/components/skeleton';
+import { useTabBarSpace } from '@/components/tab-bar';
+import { CATEGORIAS } from '@/lib/categorias';
+import { useExplorar } from '@/lib/feed';
+import { aPost } from '@/lib/publicaciones';
+import { useDebounced } from '@/lib/use-debounced';
 import { type Post, usePostsStore } from '@/stores/posts-store';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
 
 // FlashList expone getScrollableNode, asi que Reanimated le engancha el
 // scroll en el hilo de UI igual que a un ScrollView y el corcho no se atrasa.
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Post>);
 
-const CATEGORIES = ['Todos', 'Dibujantes', 'Pintores', 'Artesanos', 'Escultores', 'Fotógrafos', 'Músicos'];
+const CATEGORIES = ['Todos', ...CATEGORIAS];
 
 // De qué categoría es cada oficio de los artistas de la demo
 const ROLE_CATEGORY: Record<string, string> = {
@@ -32,7 +40,7 @@ const ROLE_CATEGORY: Record<string, string> = {
   Fotógrafa: 'Fotógrafos',
 };
 
-// Artistas con pocos seguidores: Explorar les reserva lugar (ver feed.py en el backend)
+// Artistas con pocos seguidores en la demo. Con la API lo dice `nuevo_talento` (feed.py)
 const NEW_TALENT = ['Rita Telar', 'Nico Escultor', 'Taller Norte'];
 
 function categoryOf(post: Post) {
@@ -64,7 +72,7 @@ export default function ExplorarScreen() {
   const [query, setQuery] = useState('');
   const [onlyOpen, setOnlyOpen] = useState(false);
 
-  const artworks = useMemo(() => {
+  const demoArtworks = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return posts.filter((post) => {
       const matchesCategory = category === 'Todos' || categoryOf(post) === category;
@@ -75,6 +83,44 @@ export default function ExplorarScreen() {
     });
   }, [category, onlyOpen, posts, query]);
 
+  // Con una cuenta real: feed curado por categoria, o busqueda por texto
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const tabBarSpace = useTabBarSpace();
+  const debouncedQuery = useDebounced(query);
+  const feed = useExplorar(category === 'Todos' ? null : category, debouncedQuery, !isDemo);
+  const remoteArtworks = useMemo(
+    () =>
+      (feed.data?.pages.flatMap((page) => page.items.map(aPost)) ?? []).filter(
+        // "Abiertos a comisiones" hoy es la obra disponible de la publicacion (pendientes, D1)
+        (post) => post.image !== '' && (!onlyOpen || post.acceptsCommissions),
+      ),
+    [feed.data, onlyOpen],
+  );
+  const artworks = isDemo ? demoArtworks : remoteArtworks;
+
+  const emptyState = (() => {
+    if (!isDemo && feed.isPending) {
+      return (
+        <View className="flex-row flex-wrap">
+          {[0, 1, 2, 3].map((key) => (
+            <View key={key} className="w-1/2 p-1" style={{ aspectRatio: 1 }}>
+              <Skeleton height="100%" radius={16} />
+            </View>
+          ))}
+        </View>
+      );
+    }
+    if (!isDemo && feed.isError) return <ErrorState onRetry={() => feed.refetch()} />;
+    if (!isDemo && query.trim() === '' && category === 'Todos' && !onlyOpen) {
+      return <EmptyState icon="images-outline" title="Todavía no hay obras" message="Volvé en un rato." />;
+    }
+    return (
+      <View className="mx-1 mt-2 items-center rounded-2xl bg-sand-50 py-12" style={NOTE_SHADOW}>
+        <Text className="text-sm text-stone-700">No encontramos nada con esos filtros.</Text>
+      </View>
+    );
+  })();
+
   return (
     <View className="flex-1 bg-sand-100">
       <AppBackground scrollY={scrollY} />
@@ -84,12 +130,30 @@ export default function ExplorarScreen() {
         data={artworks}
         numColumns={2}
         keyExtractor={(item) => item.id}
-        contentContainerClassName="px-4 pb-32"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabBarSpace }}
         ListHeaderComponent={<View style={{ height: headerHeight }} />}
-        ListEmptyComponent={
-          <View className="mx-1 mt-2 items-center rounded-2xl bg-sand-50 py-12" style={NOTE_SHADOW}>
-            <Text className="text-sm text-stone-700">No encontramos nada con esos filtros.</Text>
-          </View>
+        ListEmptyComponent={emptyState}
+        onEndReached={() => {
+          if (!isDemo && feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={
+          feed.isFetchingNextPage ? (
+            <View className="items-center py-6">
+              <ActivityIndicator color={colors.sand[50]} />
+            </View>
+          ) : null
+        }
+        refreshControl={
+          isDemo ? undefined : (
+            <RefreshControl
+              refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+              onRefresh={() => feed.refetch()}
+              progressViewOffset={headerHeight}
+              tintColor={colors.sand[50]}
+              colors={[colors.accent.DEFAULT]}
+            />
+          )
         }
         renderItem={({ item }) => (
           <Pressable
@@ -97,7 +161,7 @@ export default function ExplorarScreen() {
             accessibilityLabel={`Obra de ${item.name}`}
             className="m-1 flex-1 overflow-hidden rounded-2xl">
             <Image source={{ uri: item.image }} className="aspect-square w-full" recyclingKey={item.id} />
-            {NEW_TALENT.includes(item.name) && (
+            {(item.remote ? item.remote.newTalent : NEW_TALENT.includes(item.name)) && (
               <View className="absolute left-2 top-2 rounded-full bg-sand-50/90 px-2 py-0.5">
                 <Text className="text-[10px] font-semibold text-sage">Nuevo talento</Text>
               </View>

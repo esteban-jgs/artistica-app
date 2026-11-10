@@ -425,7 +425,31 @@ def flujo_f12():
     print(f"        estado final={r.get('estado')} disputable_hasta={r.get('disputable_hasta')} cobros={[ (c['tipo'], c['estado']) for c in r.get('cobros', [])]}")
 
 
-FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f05": flujo_f05_f07, "f06": flujo_f06, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12}
+def flujo_f04():
+    print("F04 Explorar y busqueda")
+    pub = estado["publicacion"]
+    # Lo que guarda Editar perfil: una categoria de la lista fija mas el oficio libre
+    s, r = api("PATCH", "/perfiles/yo", "artista", {"categorias": ["Dibujantes", "Ilustradora"]})
+    paso("artista guarda categoria y oficio", 200, s, r)
+
+    def ids(ruta):
+        s, r = api("GET", ruta)
+        return s, [p["id"] for p in r.get("items", [])] if isinstance(r, dict) else []
+
+    s, lista = ids("/feed/explorar")
+    paso("Explorar sin filtro con el tamano por defecto", 200, s)
+    paso("incluye la publicacion", True, pub in lista)
+    s, lista = ids("/feed/explorar?categorias=Dibujantes")
+    paso("filtrar por la categoria del artista la incluye", True, pub in lista)
+    s, lista = ids("/feed/explorar?categorias=" + urllib.parse.quote("Fotógrafos"))
+    paso("filtrar por otra categoria no la incluye", False, pub in lista)
+    s, lista = ids("/buscar/publicaciones?q=Primera")
+    paso("buscar por texto la encuentra", True, pub in lista)
+    s, _ = ids("/buscar/publicaciones?q=P")
+    paso("buscar con 1 letra da 422 (la app espera 2)", 422, s)
+
+
+FLUJOS = {"f01": flujo_f01_f02, "f03": flujo_f03, "f04": flujo_f04, "f05": flujo_f05_f07, "f06": flujo_f06, "f10": flujo_f10, "f11": flujo_f11, "f12": flujo_f12}
 
 if __name__ == "__main__":
     pedidos = sys.argv[3:] or list(FLUJOS)

@@ -36,6 +36,12 @@ export const feedSeguidos = (cursor?: string) =>
 export const feedExplorar = (cursor?: string, categorias?: string[]) =>
   api<Pagina<Publicacion>>(`/feed/explorar${query({ cursor, categorias })}`);
 
+// Busca en el texto de las publicaciones (GET /buscar/publicaciones), de 2 a 100 caracteres
+export const TERMINO_MINIMO = 2;
+
+export const buscarPublicaciones = (termino: string, cursor?: string) =>
+  api<Pagina<Publicacion>>(`/buscar/publicaciones${query({ q: termino, cursor })}`);
+
 export const darMeGusta = (id: string) => api<void>(`/publicaciones/${id}/me-gusta`, { method: 'PUT' });
 
 export const quitarMeGusta = (id: string) => api<void>(`/publicaciones/${id}/me-gusta`, { method: 'DELETE' });
@@ -83,6 +89,8 @@ export function aPost(publicacion: Publicacion): Post {
       handle: publicacion.artista.handle,
       artistId: publicacion.artista.id,
       liked: publicacion.mi_me_gusta ?? false,
+      // Solo Explorar lo informa: un artista con pocos seguidores
+      newTalent: publicacion.nuevo_talento ?? false,
     },
   };
 }

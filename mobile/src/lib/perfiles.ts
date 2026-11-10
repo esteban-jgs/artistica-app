@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { separarCategorias } from '@/lib/categorias';
 import type { OwnProfile } from '@/stores/profile-store';
 
 // Respuesta de GET /perfiles/yo (backend/src/schemas/perfiles.py)
@@ -48,7 +49,7 @@ export function aPerfilDeLaApp(perfil: PerfilPropio, previo?: OwnProfile): OwnPr
     isArtist: perfil.es_artista,
     verified: perfil.verificado,
     photo: previo?.photo ?? null,
-    role: perfil.categorias[0] ?? '',
+    ...separarCategorias(perfil.categorias),
     bio: perfil.bio ?? '',
     about: previo?.about ?? '',
     place: perfil.provincia ?? 'Costa Rica',
