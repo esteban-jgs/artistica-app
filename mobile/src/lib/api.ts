@@ -1,7 +1,10 @@
 import { supabase } from '@/lib/supabase';
+import { useRedStore } from '@/stores/red-store';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '');
 const API_PREFIX = '/api/v1';
+// Pasado este tiempo sin respuesta se muestra el aviso de servidor despertando
+const LENTA_MS = 7000;
 
 export const isBackendConfigured = Boolean(API_URL && supabase);
 
@@ -47,6 +50,11 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
   if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
 
   let response: Response;
+  let lenta = false;
+  const aviso = setTimeout(() => {
+    lenta = true;
+    useRedStore.getState().sumar();
+  }, LENTA_MS);
   try {
     response = await fetch(`${API_URL}${API_PREFIX}${path}`, {
       method,
@@ -56,6 +64,9 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
     });
   } catch {
     throw new ApiError(0, 'No pudimos conectar con el servidor. Revisá tu conexión.');
+  } finally {
+    clearTimeout(aviso);
+    if (lenta) useRedStore.getState().restar();
   }
 
   if (response.status === 204) return undefined as T;

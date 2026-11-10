@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AvisoServidor } from '@/components/aviso-servidor';
 import { queryClient } from '@/lib/query-client';
 import { listenToAuth } from '@/stores/auth-store';
 
@@ -70,6 +71,7 @@ export default function RootLayout() {
           />
           <Stack.Screen name="ver-obra" options={{ presentation: 'fullScreenModal' }} />
         </Stack>
+        <AvisoServidor />
       </QueryClientProvider>
     </GestureHandlerRootView>
   );
