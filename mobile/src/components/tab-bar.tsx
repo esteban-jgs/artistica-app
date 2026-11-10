@@ -1,6 +1,5 @@
 /* eslint-disable react-hooks/immutability -- this React-Compiler-oriented rule doesn't understand Reanimated's mutable shared values, which are intentionally mutated from gesture worklets below (and passed as props to share them between components). This project doesn't run the React Compiler, so the rule's assumption doesn't apply. */
 import { Ionicons } from '@expo/vector-icons';
-import { LiquidGlassView } from '@sbaiahmed1/react-native-blur';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect } from 'react';
@@ -8,6 +7,8 @@ import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GlassSurface } from '@/components/glass-surface';
+import { haptics } from '@/lib/haptics';
 import { navBarVisibility } from '@/lib/nav-visibility';
 import { colors, PILL_SHADOW } from '@/theme';
 import Animated, {
@@ -35,14 +36,7 @@ const TAB_LABELS: Record<string, string> = {
   profile: 'Perfil',
 };
 
-// Flip to try the real glass effect again. On devices without native
-// Liquid Glass (iOS < 26, Android < 13) it falls back to a BlurView
-// that recomputes every frame and visibly chugs, especially with the
-// feed scrolling behind it — that's why it's off by default.
-const USE_LIQUID_GLASS = true;
-
 const ACCENT = colors.accent.DEFAULT;
-const INK = colors.ink.DEFAULT;
 const CREAM = colors.sand[50];
 
 const ITEM_SIZE = 56;
@@ -56,6 +50,13 @@ const PLUS_REST_TOP = -60;
 // how far you then need to drag it upward to arm it for release.
 const HOLD_DELAY = 300;
 const DRAG_TRIGGER = 46;
+
+// Espacio que una lista tiene que dejar abajo para que su ultimo elemento
+// no quede detras de la barra flotante
+export function useTabBarSpace() {
+  const { bottom } = useSafeAreaInsets();
+  return ITEM_SIZE + PILL_PADDING * 2 + BOTTOM_MARGIN + bottom + 24;
+}
 
 type Route = BottomTabBarProps['state']['routes'][number];
 
@@ -81,6 +82,7 @@ function HomeTabButton({
 
   const openCreate = () => {
     resetPlus();
+    haptics.tap();
     router.push('/create');
   };
 
@@ -146,6 +148,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const goTo = (route: Route) => {
     const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (state.routes[state.index].key !== route.key && !event.defaultPrevented) {
+      haptics.select();
       navigation.navigate(route.name);
     }
   };
@@ -194,8 +197,6 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   }));
 
   const pillStyle = {
-    borderRadius: 32,
-    overflow: 'hidden' as const,
     flexDirection: 'row' as const,
     gap: ITEM_GAP,
     padding: PILL_PADDING,
@@ -296,20 +297,9 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           </View>
         </Animated.View>
 
-        {USE_LIQUID_GLASS ? (
-          <LiquidGlassView
-            glassType="clear"
-            glassTintColor={INK}
-            glassOpacity={0.92}
-            isInteractive={false}
-            style={pillStyle}>
-            {pillContent}
-          </LiquidGlassView>
-        ) : (
-          <View style={[pillStyle, { backgroundColor: 'rgba(32,29,26,0.92)' }]}>
-            {pillContent}
-          </View>
-        )}
+        <GlassSurface radius={32} style={pillStyle}>
+          {pillContent}
+        </GlassSurface>
       </View>
     </Animated.View>
   );

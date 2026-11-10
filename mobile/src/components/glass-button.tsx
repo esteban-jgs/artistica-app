@@ -1,7 +1,7 @@
-import { LiquidGlassView } from '@sbaiahmed1/react-native-blur';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { GlassSurface } from '@/components/glass-surface';
 import { colors } from '@/theme';
 
 type GlassButtonVariant = 'primary' | 'glass' | 'ghost';
@@ -36,17 +36,12 @@ export function GlassButton({
     return (
       <Pressable onPress={onPress} style={[styles.glassWrap, style]}>
         {({ pressed }) => (
-          <LiquidGlassView
-            glassType="clear"
-            glassTintColor="#ffffff"
-            glassOpacity={0.7}
-            isInteractive={false}
-            style={[styles.glass, pressed && styles.glassPressed]}>
+          <GlassSurface tone="light" radius={17} style={pressed && styles.glassPressed}>
             <View style={styles.glassContent}>
               {icon}
               <Text style={styles.glassLabel}>{label}</Text>
             </View>
-          </LiquidGlassView>
+          </GlassSurface>
         )}
       </Pressable>
     );
@@ -92,12 +87,6 @@ const styles = StyleSheet.create({
   },
   glassWrap: {
     flex: 1,
-  },
-  glass: {
-    overflow: 'hidden',
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
   },
   glassPressed: {
     opacity: 0.85,

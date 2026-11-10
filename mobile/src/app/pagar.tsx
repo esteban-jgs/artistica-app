@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { haptics } from '@/lib/haptics';
 import { balanceOf, depositOf, formatColones, useCommissionsStore } from '@/stores/commissions-store';
 import { colors } from '@/theme';
 
@@ -42,6 +43,7 @@ export default function PagarScreen() {
     setPhase('processing');
     timer.current = setTimeout(() => {
       payDeposit(commission.id, method === 'sinpe' ? 'SINPE Móvil' : 'tarjeta');
+      haptics.success();
       setPhase('done');
     }, PROCESSING_MS);
   };

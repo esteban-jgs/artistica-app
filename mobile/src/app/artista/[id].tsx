@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
+import { haptics } from '@/lib/haptics';
 import { usePostsStore } from '@/stores/posts-store';
 import { colors, NOTE_SHADOW, roleColors } from '@/theme';
 
@@ -188,7 +190,10 @@ export default function PerfilArtistaScreen() {
             Responde en {stats.responseDays}d · {stats.delivered} entregadas · {stats.followers} seguidores
           </Text>
           <Pressable
-            onPress={() => toggleFollow(displayName)}
+            onPress={() => {
+              haptics.tap();
+              toggleFollow(displayName);
+            }}
             className={isFollowing ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'}>
             <Text className={isFollowing ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
               {isFollowing ? 'Siguiendo' : 'Seguir'}

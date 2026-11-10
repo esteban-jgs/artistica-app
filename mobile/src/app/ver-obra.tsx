@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Image } from '@/components/image';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -43,7 +44,7 @@ export default function VerObraScreen() {
         </View>
 
         <View className="flex-1 items-center justify-center">
-          <Image source={{ uri: image }} className="h-full w-full" resizeMode="contain" />
+          <Image source={{ uri: image }} className="h-full w-full" contentFit="contain" style={{ backgroundColor: 'transparent' }} />
         </View>
 
         {(caption || showArtist) && (

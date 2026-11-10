@@ -279,7 +279,7 @@ export default function ComentariosScreen() {
               <Text className="text-base font-semibold text-ink">
                 Comentarios · {totalCount}
               </Text>
-              <Pressable onPress={handleClose}>
+              <Pressable onPress={handleClose} accessibilityRole="button" accessibilityLabel="Cerrar comentarios">
                 <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
               </Pressable>
             </View>
@@ -346,7 +346,12 @@ export default function ComentariosScreen() {
                 placeholderTextColor={colors.stone[700]}
                 className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-sm text-ink"
               />
-              <Pressable onPress={handleSend} disabled={!draft.trim()} hitSlop={8}>
+              <Pressable
+                onPress={handleSend}
+                disabled={!draft.trim()}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Enviar comentario">
                 <Ionicons name="send" size={20} color={draft.trim() ? colors.accent.DEFAULT : '#c9beb2'} />
               </Pressable>
             </View>

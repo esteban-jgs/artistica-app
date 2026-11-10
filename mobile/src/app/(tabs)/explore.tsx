@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { GlassBackdrop } from '@/components/glass-header';
+import { Image } from '@/components/image';
 import { type Post, usePostsStore } from '@/stores/posts-store';
 import { colors, NOTE_SHADOW } from '@/theme';
 
@@ -95,7 +96,7 @@ export default function ExplorarScreen() {
             onPress={() => openArtwork(item)}
             accessibilityLabel={`Obra de ${item.name}`}
             className="m-1 flex-1 overflow-hidden rounded-2xl">
-            <Image source={{ uri: item.image }} className="aspect-square w-full" />
+            <Image source={{ uri: item.image }} className="aspect-square w-full" recyclingKey={item.id} />
             {NEW_TALENT.includes(item.name) && (
               <View className="absolute left-2 top-2 rounded-full bg-sand-50/90 px-2 py-0.5">
                 <Text className="text-[10px] font-semibold text-sage">Nuevo talento</Text>

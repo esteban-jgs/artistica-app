@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
+import { Image } from '@/components/image';
 import { StatusBadge } from '@/components/status-badge';
 import { clockTime, type Message, nextStepOf, useCommissionsStore } from '@/stores/commissions-store';
 import { mentionsOffPlatformPayment } from '@/stores/profile-store';
