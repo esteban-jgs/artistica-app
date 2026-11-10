@@ -3,6 +3,7 @@ services:
     name: artistica-api
     runtime: docker
     plan: free
+    region: virginia
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
