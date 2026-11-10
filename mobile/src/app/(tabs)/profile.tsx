@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Pressable, Share, Text, View } from 'react-native';
+import { Alert, Pressable, Share, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
 import { aPerfilDeLaApp, hacerseArtista } from '@/lib/perfiles';
-import { cerrarSesion } from '@/lib/sesion';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW, roleColors } from '@/theme';
@@ -89,18 +89,6 @@ export default function PerfilScreen() {
 
   const shareProfile = () =>
     Share.share({ message: `Mirá el perfil de ${profile.name} (@${profile.handle}) en Artística` });
-
-  const openAccountMenu = () =>
-    Alert.alert('Tu cuenta', `@${profile.handle}`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Cerrar sesión',
-        style: 'destructive',
-        onPress: () => {
-          cerrarSesion().finally(() => router.replace('/'));
-        },
-      },
-    ]);
 
   const activateArtist = async () => {
     if (!isDemo) {
@@ -291,13 +279,22 @@ export default function PerfilScreen() {
         {(color) => (
           <>
             <Text className="text-base font-semibold" style={{ color }}>@{profile.handle}</Text>
-            <Pressable
-              onPress={openAccountMenu}
-              accessibilityRole="button"
-              accessibilityLabel="Ajustes de la cuenta"
-              hitSlop={8}>
-              <Ionicons name="settings-outline" size={22} color={color} />
-            </Pressable>
+            <View className="flex-row items-center gap-5">
+              <Pressable
+                onPress={() => router.push('/biblioteca')}
+                accessibilityRole="button"
+                accessibilityLabel="Guardados"
+                hitSlop={8}>
+                <Ionicons name="bookmark-outline" size={22} color={color} />
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/ajustes')}
+                accessibilityRole="button"
+                accessibilityLabel="Ajustes"
+                hitSlop={8}>
+                <Ionicons name="settings-outline" size={22} color={color} />
+              </Pressable>
+            </View>
           </>
         )}
       </GlassHeader>
