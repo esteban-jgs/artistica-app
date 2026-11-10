@@ -1,0 +1,23 @@
+# F01 Ingresar con la cuenta de la demo y recorrer las pestañas
+appId: com.artistica.mobile
+name: F01 Ingresar con la demo
+---
+- runFlow: subflujos/abrir-app.yaml
+- takeScreenshot: capturas/F01-01-bienvenida
+- tapOn: Ya tengo cuenta
+- assertVisible: Qué bueno verte
+- takeScreenshot: capturas/F01-02-ingresar
+- tapOn: Ingresar
+- extendedWaitUntil:
+    visible: Seguidos
+    timeout: 15000
+- takeScreenshot: capturas/F01-03-inicio
+- tapOn: Explorar
+- assertVisible: Buscar artistas, obras…
+- takeScreenshot: capturas/F01-04-explorar
+- tapOn: Mensajes
+- assertVisible: Mensajes
+- takeScreenshot: capturas/F01-05-mensajes
+- tapOn: Perfil
+- assertVisible: '@lunaatelier'
+- takeScreenshot: capturas/F01-06-perfil

@@ -38,6 +38,8 @@ export type OwnProfile = {
   verified: boolean;
   photo: string | null;
   role: string;
+  // Una de lib/categorias.ts: es por la que filtra Explorar
+  category: string;
   bio: string;
   about: string;
   place: string;
@@ -49,7 +51,8 @@ export type OwnProfile = {
   stats: { responseDays: number; delivered: number; followers: string } | null;
 };
 
-// La cuenta de la demo, con historial (ver posts-store)
+// La cuenta de la demo, con historial (ver posts-store). Entra sin red aunque
+// el backend este configurado, para que la presentacion no dependa del servidor
 export const DEMO_ACCOUNT = { email: 'luna@artistica.cr', password: 'artistica2026' };
 
 const DEMO_PROFILE: OwnProfile = {
@@ -61,6 +64,7 @@ const DEMO_PROFILE: OwnProfile = {
   verified: true,
   photo: 'https://picsum.photos/seed/luna-atelier-avatar/300/300',
   role: 'Ilustradora digital',
+  category: 'Dibujantes',
   bio: 'Creo mundos suaves para quienes todavía creen en la magia cotidiana.',
   about:
     'Ilustradora digital especializada en escenas íntimas y paletas suaves. Trabajo por comisión desde 2019: retratos, portadas editoriales y personajes.',
@@ -74,20 +78,25 @@ const DEMO_PROFILE: OwnProfile = {
 
 type ProfileState = {
   profile: OwnProfile;
+  // true con la cuenta de la demo o sin backend configurado: nada va a la API
+  isDemo: boolean;
   signIn: () => void;
+  setProfile: (profile: OwnProfile) => void;
   register: (data: { name: string; handle: string; isArtist: boolean }) => void;
   becomeArtist: () => void;
   updateProfile: (changes: Partial<OwnProfile>) => void;
 };
 
-// Mock de sesion como posts-store: se resetea al recargar la app. Cuando
-// exista la sesion real, el perfil sale de GET /perfiles/yo, el registro
-// es POST /perfiles y los cambios van por PATCH /perfiles/yo.
+// Con sesion real el perfil sale de GET /perfiles/yo (ver lib/sesion.ts) y
+// los cambios van por PATCH /perfiles/yo. La demo sigue funcionando sin red.
 export const useProfileStore = create<ProfileState>((set) => ({
   profile: DEMO_PROFILE,
-  signIn: () => set({ profile: DEMO_PROFILE }),
+  isDemo: true,
+  signIn: () => set({ profile: DEMO_PROFILE, isDemo: true }),
+  setProfile: (profile) => set({ profile, isDemo: false }),
   register: ({ name, handle, isArtist }) =>
     set({
+      isDemo: true,
       profile: {
         name,
         handle,
@@ -97,6 +106,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
         verified: false,
         photo: null,
         role: '',
+        category: '',
         bio: '',
         about: '',
         place: 'San José',

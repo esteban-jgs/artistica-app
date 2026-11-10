@@ -1,0 +1,200 @@
+import { useFocusEffect } from 'expo-router';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { api } from '@/lib/api';
+import type { PerfilResumido } from '@/lib/artistas';
+import type { Pagina } from '@/lib/publicaciones';
+
+// Respuestas de la API (backend/src/schemas/consultas.py)
+export type Mensaje = {
+  id: string;
+  // Para pedir los posteriores a este mensaje
+  cursor: string;
+  es_mio: boolean;
+  texto: string;
+  created_at: string;
+  aviso_contacto: boolean;
+  // El texto que ven los dos lados, o nulo
+  aviso: string | null;
+};
+
+export type Consulta = {
+  id: string;
+  estado: 'abierta' | 'cotizada' | 'convertida' | 'descartada';
+  soy: 'cliente' | 'artista';
+  cliente: PerfilResumido;
+  artista: PerfilResumido;
+  servicio_id: string | null;
+  obra_id: string | null;
+  presupuesto: string | null;
+  fecha_deseada: string | null;
+  created_at: string;
+  ultimo_mensaje_at: string;
+  ultimo_mensaje: Mensaje | null;
+  no_leidos: number;
+};
+
+export type NuevaConsulta = {
+  artista_id: string;
+  texto: string;
+  servicio_id?: string;
+  obra_id?: string;
+  presupuesto?: string;
+  fecha_deseada?: string;
+};
+
+// Cada cuanto se piden los mensajes nuevos con el chat abierto (D21: sin tiempo real)
+const INTERVALO_CHAT = 4000;
+// La bandeja y el conteo de no leidos se refrescan mas despacio
+const INTERVALO_BANDEJA = 20000;
+
+const cursor = (valor?: string) => (valor ? `?cursor=${encodeURIComponent(valor)}` : '');
+
+export const abrirConsulta = (datos: NuevaConsulta) => api<Consulta>('/consultas', { method: 'POST', body: datos });
+
+// La otra parte de la conversacion, segun quien mira
+export const contraparte = (consulta: Consulta) => (consulta.soy === 'cliente' ? consulta.artista : consulta.cliente);
+
+export function useBandeja(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['consultas'],
+    queryFn: ({ pageParam }) => api<Pagina<Consulta>>(`/consultas${cursor(pageParam)}`),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.siguiente_cursor ?? undefined,
+    refetchInterval: INTERVALO_BANDEJA,
+    enabled,
+  });
+}
+
+export function useNoLeidos(enabled: boolean) {
+  return useQuery({
+    queryKey: ['consultas', 'no-leidos'],
+    queryFn: () => api<{ consultas: number; mensajes: number }>('/consultas/no-leidos'),
+    refetchInterval: INTERVALO_BANDEJA,
+    enabled,
+  });
+}
+
+// Una conversacion: historial, mensajes nuevos cada pocos segundos mientras
+// la pantalla esta abierta y la app en primer plano, enviar y descartar
+export function useChat(consultaId: string) {
+  const queryClient = useQueryClient();
+  // Lo que llega despues del historial: mensajes nuevos y los propios enviados
+  const [recientes, setRecientes] = useState<Mensaje[]>([]);
+  const ultimoCursor = useRef<string | null>(null);
+
+  const consulta = useQuery({
+    queryKey: ['consultas', consultaId],
+    queryFn: () => api<Consulta>(`/consultas/${consultaId}`),
+  });
+
+  const marcarLeido = useCallback(() => {
+    api(`/consultas/${consultaId}/leido`, { method: 'PUT' })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['consultas', 'no-leidos'] }))
+      .catch(() => {});
+  }, [consultaId, queryClient]);
+
+  // Historial completo al abrir. La API lo da del mas nuevo al mas viejo
+  const historial = useQuery({
+    queryKey: ['consultas', consultaId, 'historial'],
+    queryFn: async () => {
+      const todos: Mensaje[] = [];
+      let siguiente: string | undefined;
+      do {
+        const pagina = await api<Pagina<Mensaje>>(`/consultas/${consultaId}/mensajes${cursor(siguiente)}`);
+        todos.push(...pagina.items);
+        siguiente = pagina.siguiente_cursor ?? undefined;
+      } while (siguiente);
+      marcarLeido();
+      return todos.reverse();
+    },
+    // Lo que llega despues lo trae la consulta periodica, no un refetch
+    staleTime: Infinity,
+  });
+
+  const mensajes = useMemo(() => {
+    const vistos = new Set<string>();
+    return [...(historial.data ?? []), ...recientes].filter((m) => {
+      if (vistos.has(m.id)) return false;
+      vistos.add(m.id);
+      return true;
+    });
+  }, [historial.data, recientes]);
+
+  useEffect(() => {
+    ultimoCursor.current = mensajes.length > 0 ? mensajes[mensajes.length - 1].cursor : null;
+  }, [mensajes]);
+
+  // Suma mensajes del mas viejo al mas nuevo; los repetidos se descartan arriba
+  const agregar = useCallback((nuevos: Mensaje[]) => {
+    if (nuevos.length === 0) return;
+    ultimoCursor.current = nuevos[nuevos.length - 1].cursor;
+    setRecientes((prev) => [...prev, ...nuevos]);
+  }, []);
+
+  const cargando = historial.isPending;
+  const error = historial.error;
+  const reintentar = () => historial.refetch();
+
+  const pedirNuevos = useCallback(async () => {
+    try {
+      let hubo = false;
+      let siguiente: string | undefined;
+      do {
+        const desde = siguiente ?? ultimoCursor.current ?? undefined;
+        const pagina = await api<Pagina<Mensaje>>(`/consultas/${consultaId}/mensajes/nuevos${cursor(desde)}`);
+        if (pagina.items.length > 0) hubo = true;
+        agregar(pagina.items);
+        siguiente = pagina.siguiente_cursor ?? undefined;
+      } while (siguiente);
+      if (hubo) {
+        marcarLeido();
+        queryClient.invalidateQueries({ queryKey: ['consultas', consultaId] });
+      }
+    } catch {
+      // Sin red se reintenta en la siguiente vuelta, desde el mismo cursor
+    }
+  }, [agregar, consultaId, marcarLeido, queryClient]);
+
+  // Solo con la pantalla enfocada y la app activa
+  useFocusEffect(
+    useCallback(() => {
+      if (cargando) return undefined;
+      let timer: ReturnType<typeof setInterval> | null = setInterval(pedirNuevos, INTERVALO_CHAT);
+      const sub = AppState.addEventListener('change', (estado) => {
+        if (estado === 'active') {
+          pedirNuevos();
+          if (!timer) timer = setInterval(pedirNuevos, INTERVALO_CHAT);
+        } else if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      });
+      return () => {
+        if (timer) clearInterval(timer);
+        sub.remove();
+      };
+    }, [cargando, pedirNuevos]),
+  );
+
+  const enviar = useMutation({
+    mutationFn: (texto: string) =>
+      api<Mensaje>(`/consultas/${consultaId}/mensajes`, { method: 'POST', body: { texto } }),
+    onSuccess: (mensaje) => {
+      agregar([mensaje]);
+      queryClient.invalidateQueries({ queryKey: ['consultas'] });
+    },
+  });
+
+  const descartar = useMutation({
+    mutationFn: () => api<Consulta>(`/consultas/${consultaId}/descartar`, { method: 'POST' }),
+    onSuccess: (actualizada) => {
+      queryClient.setQueryData(['consultas', consultaId], actualizada);
+      queryClient.invalidateQueries({ queryKey: ['consultas'] });
+    },
+  });
+
+  return { consulta, mensajes, cargando, error, reintentar, enviar, descartar };
+}

@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { haptics } from '@/lib/haptics';
+import { colones } from '@/lib/artistas';
+import { METODOS_DEMO, type Pedido, type ResultadoPago, useAccionesPedido, usePedido } from '@/lib/pedidos';
+import { useProfileStore } from '@/stores/profile-store';
 import { balanceOf, depositOf, formatColones, useCommissionsStore } from '@/stores/commissions-store';
 import { colors } from '@/theme';
 
@@ -15,7 +19,8 @@ const METHODS = [
 // Lo que tarda la pasarela en confirmar en la demo
 const PROCESSING_MS = 1500;
 
-export default function PagarScreen() {
+// La version con los datos de prueba de la demo
+function PagarDemo() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const commission = useCommissionsStore((state) => state.commissions.find((item) => item.id === id));
   const payDeposit = useCommissionsStore((state) => state.payDeposit);
@@ -42,6 +47,7 @@ export default function PagarScreen() {
     setPhase('processing');
     timer.current = setTimeout(() => {
       payDeposit(commission.id, method === 'sinpe' ? 'SINPE Móvil' : 'tarjeta');
+      haptics.success();
       setPhase('done');
     }, PROCESSING_MS);
   };
@@ -145,4 +151,136 @@ export default function PagarScreen() {
       </SafeAreaView>
     </View>
   );
+}
+
+// Paga el anticipo o autoriza el saldo con la pasarela simulada de la demo
+function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
+  const pedido = usePedido(id);
+  const { pago } = useAccionesPedido(id);
+  const [metodo, setMetodo] = useState<string>(METODOS_DEMO[0].id);
+  const [resultado, setResultado] = useState<ResultadoPago | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const datos: Pedido | undefined = pedido.data;
+  // El cobro puede no existir hasta pagarlo: se calcula del total y el porcentaje
+  const monto = (() => {
+    const existente = datos?.cobros.find((c) => c.tipo === cobro)?.monto;
+    if (existente) return existente;
+    if (!datos) return null;
+    const total = Number(datos.monto_total);
+    const anticipo = Math.round((total * Number(datos.anticipo_porcentaje ?? 0)) / 100);
+    return String(cobro === 'anticipo' ? anticipo : total - anticipo);
+  })();
+
+  const pay = async () => {
+    setError(null);
+    setResultado(null);
+    try {
+      const r = await pago.mutateAsync({ cobro, metodo });
+      setResultado(r);
+      if (r.resultado === 'completado') haptics.success();
+      else haptics.error();
+    } catch (cause) {
+      haptics.error();
+      setError(cause instanceof Error ? cause.message : 'No pudimos procesar el pago.');
+    }
+  };
+
+  if (resultado?.resultado === 'completado') {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-sand-100 px-8">
+        <Ionicons name="checkmark-circle" size={56} color={colors.sage} />
+        <Text className="text-center text-xl font-semibold text-ink">
+          {cobro === 'anticipo' ? 'Anticipo pagado' : 'Saldo autorizado'}
+        </Text>
+        <Text className="text-center text-sm text-stone-700">
+          {cobro === 'anticipo'
+            ? `${datos?.artista.nombre ?? 'El artista'} ya puede empezar. Te avisamos cuando entregue la vista previa.`
+            : 'El saldo queda retenido y se cobra recién cuando apruebes el trabajo.'}
+        </Text>
+        <Pressable onPress={() => router.back()} className="mt-3 rounded-full bg-accent px-8 py-3">
+          <Text className="text-sm font-semibold text-sand-50">Volver al encargo</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-sand-100">
+      <SafeAreaView className="flex-1">
+        <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
+          <Pressable onPress={() => router.back()} disabled={pago.isPending}>
+            <Text className="text-base text-stone-800">Cancelar</Text>
+          </Pressable>
+          <Text className="text-base font-semibold text-ink">{cobro === 'anticipo' ? 'Pagar anticipo' : 'Autorizar saldo'}</Text>
+          <View style={{ width: 60 }} />
+        </View>
+
+        <ScrollView contentContainerClassName="gap-5 p-5">
+          <View className="items-center gap-1 rounded-2xl bg-sand-50 p-5">
+            <Text className="text-xs font-semibold uppercase text-stone-700">{cobro === 'anticipo' ? 'Anticipo' : 'Saldo'}</Text>
+            <Text className="font-serif text-4xl italic text-ink">{monto ? colones(monto) : '…'}</Text>
+            {datos && <Text className="text-center text-xs text-stone-700">{datos.descripcion}</Text>}
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-xs font-semibold uppercase text-stone-700">Tarjeta de la demo</Text>
+            {METODOS_DEMO.map((item) => (
+              <Pressable
+                key={item.id}
+                onPress={() => setMetodo(item.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: metodo === item.id }}
+                className={metodo === item.id ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4' : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'}>
+                <Ionicons name="card-outline" size={20} color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]} />
+                <View className="flex-1">
+                  <Text className="text-sm font-semibold text-ink">{item.label}</Text>
+                  <Text className="text-xs text-stone-700">{item.detalle}</Text>
+                </View>
+              </Pressable>
+            ))}
+            <Text className="text-xs text-stone-700">
+              La pasarela es simulada: ninguna tarjeta real se cobra. Con la verificación del banco se abre su página;
+              tocá Aprobar y la app vuelve sola.
+            </Text>
+          </View>
+
+          {(resultado?.resultado === 'rechazado' || error) && (
+            <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
+              <Ionicons name="close-circle-outline" size={18} color={colors.accent.DEFAULT} />
+              <Text className="flex-1 text-sm text-accent">{resultado?.mensaje ?? error}</Text>
+            </View>
+          )}
+          {resultado?.resultado === 'requiere_accion' && (
+            <View className="flex-row items-center gap-2 rounded-xl bg-gold/20 px-4 py-3">
+              <Ionicons name="time-outline" size={18} color={colors.ink[700]} />
+              <Text className="flex-1 text-sm text-ink">
+                El banco todavía no confirmó la verificación. Si la completaste, tocá Pagar otra vez para revisarla.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+
+        <View className="border-t border-sand-300 p-5">
+          <Pressable
+            onPress={pay}
+            disabled={pago.isPending || !datos}
+            className={pago.isPending ? 'items-center rounded-full bg-accent/60 py-3.5' : 'items-center rounded-full bg-accent py-3.5'}>
+            {pago.isPending ? (
+              <ActivityIndicator color={colors.sand[50]} />
+            ) : (
+              <Text className="text-base font-semibold text-sand-50">
+                {cobro === 'anticipo' ? 'Pagar' : 'Autorizar'} {monto ? colones(monto) : ''}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+export default function PagarScreen() {
+  const { id, cobro } = useLocalSearchParams<{ id: string; cobro?: string }>();
+  const isDemo = useProfileStore((state) => state.isDemo);
+  return isDemo ? <PagarDemo /> : <PagarApi id={id} cobro={cobro === 'saldo' ? 'saldo' : 'anticipo'} />;
 }

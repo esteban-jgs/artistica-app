@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SUPPORTS_GLASS } from '@/components/glass-surface';
 import { colors } from '@/theme';
 
 export const GLASS_HEADER_HEIGHT = 52;
@@ -59,16 +60,22 @@ export function GlassBackdrop({ scrollY }: { scrollY: SharedValue<number> }) {
       pointerEvents="none"
       style={[
         StyleSheet.absoluteFill,
-        { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(32,29,26,0.18)' },
+        {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: 'rgba(255,255,255,0.12)',
+          backgroundColor: SUPPORTS_GLASS ? undefined : 'rgba(32,29,26,0.9)',
+        },
         backdropStyle,
       ]}>
-      <LiquidGlassView
-        glassType="clear"
-        glassTintColor={colors.ink.DEFAULT}
-        glassOpacity={0.92}
-        isInteractive={false}
-        style={StyleSheet.absoluteFill}
-      />
+      {SUPPORTS_GLASS && (
+        <LiquidGlassView
+          glassType="clear"
+          glassTintColor={colors.ink.DEFAULT}
+          glassOpacity={0.8}
+          isInteractive={false}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
     </Animated.View>
   );
 }

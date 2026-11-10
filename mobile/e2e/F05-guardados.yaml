@@ -1,0 +1,23 @@
+# F05 Guardar una publicación desde el inicio y encontrarla en Guardados
+appId: com.artistica.mobile
+name: F05 Guardados
+---
+- runFlow: subflujos/ingresar-demo.yaml
+- tapOn: Para ti
+# La primera publicación de Para ti
+- scrollUntilVisible:
+    element: Guardar
+    direction: DOWN
+- tapOn:
+    text: Guardar
+    index: 0
+- assertVisible: Quitar de guardados
+- takeScreenshot: capturas/F05-01-guardada
+- tapOn: Perfil
+- tapOn: Guardados
+- assertVisible: Tu colección
+- assertVisible: Obra de .*
+- takeScreenshot: capturas/F05-02-coleccion
+- tapOn: Me gusta
+- assertVisible: Todavía no marcaste nada
+- takeScreenshot: capturas/F05-03-me-gusta-vacio

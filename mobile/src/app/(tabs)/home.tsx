@@ -1,13 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LiquidGlassView } from '@sbaiahmed1/react-native-blur';
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { AppBackground } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
+import { EmptyState, ErrorState } from '@/components/empty-state';
+import { GlassSurface } from '@/components/glass-surface';
+import { Image } from '@/components/image';
+import { PostCardSkeleton } from '@/components/skeleton';
+import { useTabBarSpace } from '@/components/tab-bar';
+import { type FeedTab, useFeed, useMeGusta } from '@/lib/feed';
+import { haptics } from '@/lib/haptics';
+import { useVistasEnPantalla } from '@/lib/metricas';
+import { aHandle, aPost } from '@/lib/publicaciones';
 import { navBarVisibility } from '@/lib/nav-visibility';
 import { useCommissionsStore } from '@/stores/commissions-store';
+import { useLibraryStore } from '@/stores/library-store';
 import { ageInMinutes, type Post, usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, FLOAT_SHADOW, NOTE_SHADOW, roleColors } from '@/theme';
@@ -22,6 +32,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+
+// Reanimated engancha el scroll de FlashList en el hilo de UI, como en Explorar
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<Post>);
 
 // Space reserved at the top of the scrollable content so it starts right
 // below the floating title card/bell and the floating tab pill.
@@ -112,7 +125,7 @@ function BurstStar({ angle, delay, trigger }: { angle: number; delay: number; tr
 
 function LikeBurst({ trigger }: { trigger: number }) {
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 22, top: 22 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 19, top: 20 }}>
       {STAR_BURST_CONFIG.map((particle, index) => (
         <BurstStar key={index} angle={particle.angle} delay={particle.delay} trigger={trigger} />
       ))}
@@ -121,34 +134,76 @@ function LikeBurst({ trigger }: { trigger: number }) {
 }
 
 function openArtistProfile(post: Post) {
-  if (post.name === useProfileStore.getState().profile.name) {
+  const own = useProfileStore.getState().profile;
+  if (post.remote ? post.remote.handle === own.handle : post.name === own.name) {
     router.navigate('/profile');
     return;
   }
   router.push({
     pathname: '/artista/[id]',
-    params: { id: post.name, name: post.name, role: post.role, color: post.color },
+    params: { id: post.remote?.handle ?? post.name, name: post.name, role: post.role, color: post.color },
   });
 }
 
-function PostCard({ post }: { post: Post }) {
-  const [liked, setLiked] = useState(false);
+// Boton de una accion de la fila de reacciones: icono y, si hay, el conteo
+function ActionButton({
+  icon,
+  label,
+  count,
+  color = colors.ink.DEFAULT,
+  onPress,
+  children,
+}: {
+  icon?: keyof typeof Ionicons.glyphMap;
+  label: string;
+  count?: string | number;
+  color?: string;
+  onPress: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
+      hitSlop={4}
+      className="h-10 min-w-10 flex-row items-center justify-center gap-1.5 rounded-full px-2 active:bg-sand-200">
+      {children ?? (icon && <Ionicons name={icon} size={21} color={color} />)}
+      {count !== undefined && <Text className="text-sm font-medium text-stone-900">{count}</Text>}
+    </Pressable>
+  );
+}
+
+// Tipo de las pestanas del inicio, compartido con el feed
+type Tab = FeedTab;
+
+const PostCard = memo(function PostCard({ post }: { post: Post }) {
+  // De la API el me gusta lo dice el servidor; en la demo, la biblioteca local
+  const likedLocally = useLibraryStore((state) => state.liked.some((item) => item.id === post.id));
+  const liked = post.remote ? post.remote.liked : likedLocally;
+  const saved = useLibraryStore((state) => state.saved.some((item) => item.id === post.id));
+  const meGusta = useMeGusta();
   const [burstTrigger, setBurstTrigger] = useState(0);
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const starScale = useSharedValue(1);
 
   const handleLikePress = () => {
-    setLiked((wasLiked) => {
-      const nowLiked = !wasLiked;
-      if (nowLiked) {
-        setBurstTrigger((count) => count + 1);
-        starScale.value = withSequence(
-          withTiming(1.35, { duration: 120, easing: Easing.out(Easing.quad) }),
-          withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) }),
-        );
-      }
-      return nowLiked;
-    });
+    const nowLiked = !liked;
+    if (post.remote) meGusta.mutate({ id: post.id, liked: nowLiked });
+    useLibraryStore.getState().setLiked(post, nowLiked);
+    haptics.tap();
+    if (nowLiked) {
+      setBurstTrigger((count) => count + 1);
+      starScale.value = withSequence(
+        withTiming(1.35, { duration: 120, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) }),
+      );
+    }
+  };
+
+  const handleSavePress = () => {
+    useLibraryStore.getState().toggleSaved(post);
+    haptics.tap();
   };
 
   const starStyle = useAnimatedStyle(() => ({
@@ -169,19 +224,15 @@ function PostCard({ post }: { post: Post }) {
             <View className="flex-1">
               <View className="flex-row items-center gap-2">
                 <Text className="font-semibold text-ink">{post.name}</Text>
-                <View
-                  className="rounded-full px-2 py-0.5"
-                  style={{ backgroundColor: roleColors[post.color].bg }}>
-                  <Text
-                    className="text-xs font-medium"
-                    style={{ color: roleColors[post.color].fg }}>
-                    {post.role}
-                  </Text>
-                </View>
+                {post.role !== '' && (
+                  <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: roleColors[post.color].bg }}>
+                    <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
+                      {post.role}
+                    </Text>
+                  </View>
+                )}
               </View>
-              <Text className="text-xs text-stone-700">
-                {post.time} · {post.place}
-              </Text>
+              <Text className="text-xs text-stone-700">{[post.time, post.place].filter(Boolean).join(' · ')}</Text>
             </View>
           </Pressable>
           <Pressable
@@ -198,81 +249,83 @@ function PostCard({ post }: { post: Post }) {
           </Pressable>
         </View>
 
-        <View className="relative mb-4">
+        {post.image !== '' && (
           <View className="overflow-hidden rounded-2xl">
-            <Image source={{ uri: post.image }} className="aspect-[4/5] w-full" />
+            <Image source={{ uri: post.image }} className="aspect-[4/5] w-full" recyclingKey={post.id} />
             {post.acceptsCommissions && (
               <Pressable
                 onPress={() =>
                   router.push({
                     pathname: '/solicitar-comision',
-                    params: { artistName: post.name, postImage: post.image, postCaption: post.caption },
+                    params: {
+                    artistName: post.name,
+                    postImage: post.image,
+                    postCaption: post.caption,
+                    artistId: post.remote?.artistId ?? '',
+                    obraId: post.remote?.obraId ?? '',
+                  },
                   })
                 }
                 accessibilityRole="button"
                 accessibilityLabel={`Solicitar comision a ${post.name}`}
-                className="absolute right-3 top-3 h-7 w-7 items-center justify-center rounded-full bg-gold"
+                className="absolute right-3 top-3 h-8 w-8 items-center justify-center rounded-full bg-gold"
                 style={FLOAT_SHADOW}>
-                <Ionicons name="cash-outline" size={15} color={colors.ink.DEFAULT} />
+                <Ionicons name="cash-outline" size={16} color={colors.ink.DEFAULT} />
               </Pressable>
             )}
           </View>
+        )}
 
-          <View pointerEvents="box-none" className="absolute inset-x-0 items-center" style={{ bottom: -20 }}>
-            <View
-              className="flex-row items-center gap-1 rounded-full bg-ink-700/90 px-2 py-1.5"
-              style={FLOAT_SHADOW}>
-              <View className="relative">
-                <Pressable
-                  onPress={handleLikePress}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Me gusta, ${post.likes}`}
-                  className="h-11 flex-row items-center justify-center gap-1.5 px-3">
-                  <Animated.View style={starStyle}>
-                    <Ionicons name={liked ? 'star' : 'star-outline'} size={20} color={colors.gold} />
-                  </Animated.View>
-                  <Text className="text-xs text-sand-100">{post.likes}</Text>
-                </Pressable>
-                <LikeBurst trigger={burstTrigger} />
-              </View>
-
-              <View className="h-4 w-px bg-sand-50/25" />
-
-              <Pressable
-                onPress={() => router.push('/comments')}
-                accessibilityRole="button"
-                accessibilityLabel={`Comentarios, ${post.comments}`}
-                className="h-11 flex-row items-center justify-center gap-1.5 px-3">
-                <Ionicons name="chatbubble-outline" size={19} color={colors.sand[50]} />
-                <Text className="text-xs text-sand-100">{post.comments}</Text>
-              </Pressable>
-
-              <View className="h-4 w-px bg-sand-50/25" />
-
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/share', params: { authorName: post.name } })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`Compartir, ${post.shares}`}
-                className="h-11 flex-row items-center justify-center gap-1.5 px-3">
-                <Ionicons name="paper-plane-outline" size={19} color={colors.sand[50]} />
-                <Text className="text-xs text-sand-100">{post.shares}</Text>
-              </Pressable>
-
-              <View className="h-4 w-px bg-sand-50/25" />
-
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/share', params: { authorName: post.name, mode: 'tag' } })
-                }
-                accessibilityRole="button"
-                accessibilityLabel="Etiquetar"
-                className="h-11 w-11 items-center justify-center">
-                <Ionicons name="pricetag-outline" size={19} color={colors.sand[50]} />
-              </Pressable>
-            </View>
+        {/* Las reacciones van en el papel, no flotando sobre la foto: la obra
+            se ve entera y nada se apila con la barra de navegacion */}
+        <View className="-mx-2 -my-1 flex-row items-center">
+          <View className="relative">
+            <ActionButton label="Me gusta" count={post.likes} onPress={handleLikePress}>
+              <Animated.View style={starStyle}>
+                <Ionicons
+                  name={liked ? 'star' : 'star-outline'}
+                  size={22}
+                  color={liked ? colors.gold : colors.ink.DEFAULT}
+                />
+              </Animated.View>
+            </ActionButton>
+            <LikeBurst trigger={burstTrigger} />
           </View>
+          <ActionButton
+            icon="chatbubble-outline"
+            label="Comentarios"
+            count={post.comments}
+            onPress={() =>
+              router.push({
+                pathname: '/comments',
+                params: {
+                  postId: post.id,
+                  // El artista de la publicacion puede borrar cualquier comentario en ella
+                  authorHandle: post.remote?.handle ?? aHandle(post.name),
+                  total: String(post.comments),
+                  remote: post.remote ? '1' : '',
+                },
+              })
+            }
+          />
+          <ActionButton
+            icon="paper-plane-outline"
+            label="Compartir"
+            count={post.shares}
+            onPress={() => router.push({ pathname: '/share', params: { authorName: post.name } })}
+          />
+          <View className="flex-1" />
+          <ActionButton
+            icon="pricetag-outline"
+            label="Etiquetar"
+            onPress={() => router.push({ pathname: '/share', params: { authorName: post.name, mode: 'tag' } })}
+          />
+          <ActionButton
+            icon={saved ? 'bookmark' : 'bookmark-outline'}
+            label={saved ? 'Quitar de guardados' : 'Guardar'}
+            color={saved ? colors.accent.DEFAULT : colors.ink.DEFAULT}
+            onPress={handleSavePress}
+          />
         </View>
 
         <Text
@@ -284,17 +337,21 @@ function PostCard({ post }: { post: Post }) {
         </Text>
 
         <Pressable onPress={() => setCaptionExpanded((value) => !value)} hitSlop={4}>
-          <Text className="text-xs font-semibold text-stone-700">
-            {captionExpanded ? 'Ver menos' : 'Ver más'}
-          </Text>
+          <Text className="text-xs font-semibold text-stone-700">{captionExpanded ? 'Ver menos' : 'Ver más'}</Text>
         </Pressable>
 
-        <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
-          {post.tags.map((tag) => `#${tag}`).join('  ')}
-        </Text>
+        {post.tags.length > 0 && (
+          <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
+            {post.tags.map((tag) => `#${tag}`).join('  ')}
+          </Text>
+        )}
       </View>
     </View>
   );
+});
+
+function PostSeparator() {
+  return <View className="h-8" />;
 }
 
 export default function InicioScreen() {
@@ -302,16 +359,56 @@ export default function InicioScreen() {
   const followed = usePostsStore((state) => state.followed);
   const ownName = useProfileStore((state) => state.profile.name);
   const hasUnread = useCommissionsStore((state) => state.notifications.some((item) => !item.read));
-  const [tab, setTab] = useState<'seguidos' | 'para-ti'>('seguidos');
+  const [tab, setTabState] = useState<Tab>('seguidos');
+  const setTab = (next: Tab) => {
+    if (next !== tab) haptics.select();
+    setTabState(next);
+  };
 
   // Seguidos es siempre cronologico y solo trae a quien seguis (mas lo
   // propio). Para ti respeta el orden curado de la store.
-  const posts = useMemo(() => {
+  const demoPosts = useMemo(() => {
     if (tab === 'para-ti') return allPosts;
     return allPosts
       .filter((post) => post.name === ownName || followed.includes(post.name))
       .sort((a, b) => ageInMinutes(a.time) - ageInMinutes(b.time));
   }, [allPosts, followed, ownName, tab]);
+
+  // Con una cuenta real el feed viene de la API, paginado por cursor
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const feed = useFeed(tab, !isDemo);
+  const remotePosts = useMemo(() => feed.data?.pages.flatMap((page) => page.items.map(aPost)) ?? [], [feed.data]);
+  const posts = isDemo ? demoPosts : remotePosts;
+  // Cada publicacion que se ve cuenta para las metricas del artista (lote 10)
+  const vistas = useVistasEnPantalla();
+  const loadMore = () => {
+    if (!isDemo && feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
+  };
+
+  const emptyState = (() => {
+    if (!isDemo && feed.isPending) {
+      return (
+        <View className="gap-8">
+          <PostCardSkeleton />
+          <PostCardSkeleton />
+        </View>
+      );
+    }
+    if (!isDemo && feed.isError) return <ErrorState onRetry={() => feed.refetch()} />;
+    if (tab === 'seguidos') {
+      return (
+        <EmptyState
+          icon="people-outline"
+          title="Todavía no seguís a nadie"
+          message="Encontrá artistas en Para ti o en Explorar y sus obras van a aparecer acá, en orden."
+          actionLabel="Ver Para ti"
+          onAction={() => setTab('para-ti')}
+        />
+      );
+    }
+    return <EmptyState icon="images-outline" title="Todavía no hay publicaciones" message="Volvé en un rato." />;
+  })();
+  const tabBarSpace = useTabBarSpace();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const scrollY = useSharedValue(0);
   const wasCollapsed = useSharedValue(false);
@@ -364,53 +461,65 @@ export default function InicioScreen() {
   return (
     <View className="flex-1 bg-sand-100">
       <AppBackground scrollY={scrollY} />
-      <Animated.ScrollView
+      <AnimatedFlashList
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: FLOATING_HEADER_HEIGHT }}
-        contentContainerClassName="gap-8 px-5 pb-5"
-        showsVerticalScrollIndicator={false}>
-        <Pressable
-          onPress={() => router.push('/create')}
-          className="flex-row items-center gap-3 rounded-3xl bg-sand-50 p-4">
-          <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/10">
-            <Ionicons name="add" size={24} color={colors.accent.DEFAULT} />
-          </View>
-          <Text className="flex-1 text-sm font-medium text-stone-700">
-            ¿Qué querés compartir hoy?
-          </Text>
-        </Pressable>
-
-        {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
-
-        {tab === 'seguidos' && posts.length === 0 && (
-          <View className="items-center gap-3 py-10">
-            <Text className="text-center text-sm text-stone-700">
-              Todavía no seguís a nadie. Encontrá artistas en Para ti o en Explorar.
-            </Text>
-            <Pressable onPress={() => setTab('para-ti')} className="rounded-full bg-accent px-5 py-2">
-              <Text className="text-sm font-semibold text-sand-50">Ver Para ti</Text>
-            </Pressable>
-          </View>
-        )}
-      </Animated.ScrollView>
+        data={posts}
+        keyExtractor={(post) => post.id}
+        renderItem={({ item }) => <PostCard post={item} />}
+        viewabilityConfig={vistas.viewabilityConfig}
+        onViewableItemsChanged={vistas.onViewableItemsChanged}
+        ItemSeparatorComponent={PostSeparator}
+        contentContainerStyle={{
+          paddingTop: FLOATING_HEADER_HEIGHT,
+          paddingBottom: tabBarSpace,
+          paddingHorizontal: 20,
+        }}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <Pressable
+            onPress={() => router.push('/create')}
+            className="mb-8 flex-row items-center gap-3 rounded-3xl bg-sand-50 p-4 active:bg-sand-200"
+            style={NOTE_SHADOW}>
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/10">
+              <Ionicons name="add" size={24} color={colors.accent.DEFAULT} />
+            </View>
+            <Text className="flex-1 text-sm font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
+          </Pressable>
+        }
+        ListEmptyComponent={emptyState}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={
+          feed.isFetchingNextPage ? (
+            <View className="items-center py-6">
+              <ActivityIndicator color={colors.sand[50]} />
+            </View>
+          ) : null
+        }
+        refreshControl={
+          isDemo ? undefined : (
+            <RefreshControl
+              refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+              onRefresh={() => feed.refetch()}
+              progressViewOffset={FLOATING_HEADER_HEIGHT}
+              tintColor={colors.sand[50]}
+              colors={[colors.accent.DEFAULT]}
+            />
+          )
+        }
+      />
 
       <View pointerEvents="box-none" className="absolute inset-x-0 top-0 pt-14">
         <View className="flex-row items-center justify-between px-5 pb-3">
           <View style={FLOAT_SHADOW}>
-            <LiquidGlassView
-              glassType="clear"
-              glassTintColor={colors.ink.DEFAULT}
-              glassOpacity={0.92}
-              isInteractive={false}
-              style={{ borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10 }}>
+            <GlassSurface radius={16} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
               <View className="flex-row items-center gap-2">
                 <Image
                   source={require('@/assets/images/logo-mark.png')}
-                  style={{ width: 22, height: 22 }}
-                  resizeMode="contain"
+                  style={{ width: 22, height: 22, backgroundColor: 'transparent' }}
+                  contentFit="contain"
+                  transition={0}
                 />
                 <Text className="font-serif text-2xl italic text-sand-50">Artística</Text>
               </View>
@@ -445,7 +554,7 @@ export default function InicioScreen() {
                   />
                 </Pressable>
               </Animated.View>
-            </LiquidGlassView>
+            </GlassSurface>
           </View>
 
           <View style={FLOAT_SHADOW}>
@@ -453,20 +562,11 @@ export default function InicioScreen() {
               onPress={() => router.push({ pathname: '/messages', params: { tab: 'notificaciones' } })}
               accessibilityRole="button"
               accessibilityLabel="Notificaciones">
-              <LiquidGlassView
-                glassType="clear"
-                glassTintColor={colors.ink.DEFAULT}
-                glassOpacity={0.92}
-                isInteractive={false}
-                style={{
-                  height: 44,
-                  width: 44,
-                  borderRadius: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
+              <GlassSurface
+                radius={22}
+                style={{ height: 44, width: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="notifications-outline" size={20} color={colors.sand[50]} />
-              </LiquidGlassView>
+              </GlassSurface>
               {hasUnread && (
                 <View
                   pointerEvents="none"
@@ -478,34 +578,26 @@ export default function InicioScreen() {
           </View>
         </View>
 
-        <Animated.View
-          pointerEvents={isCollapsed ? 'none' : 'auto'}
-          className="mx-5 flex-row rounded-full bg-sand-50 p-1"
-          style={[FLOAT_SHADOW, pillStyle]}>
-          <Pressable
-            onPress={() => setTab('seguidos')}
-            className={tab === 'seguidos' ? 'flex-1 rounded-full bg-ink py-2' : 'flex-1 py-2'}>
-            <Text
-              className={
-                tab === 'seguidos'
-                  ? 'text-center text-sm font-semibold text-sand-50'
-                  : 'text-center text-sm text-stone-800'
-              }>
-              Seguidos
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setTab('para-ti')}
-            className={tab === 'para-ti' ? 'flex-1 rounded-full bg-ink py-2' : 'flex-1 py-2'}>
-            <Text
-              className={
-                tab === 'para-ti'
-                  ? 'text-center text-sm font-semibold text-sand-50'
-                  : 'text-center text-sm text-stone-800'
-              }>
-              Para ti
-            </Text>
-          </Pressable>
+        <Animated.View pointerEvents={isCollapsed ? 'none' : 'auto'} className="mx-5" style={[FLOAT_SHADOW, pillStyle]}>
+          <GlassSurface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
+            {(['seguidos', 'para-ti'] as const).map((item) => (
+              <Pressable
+                key={item}
+                onPress={() => setTab(item)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: tab === item }}
+                className={tab === item ? 'flex-1 rounded-full bg-accent py-2' : 'flex-1 py-2'}>
+                <Text
+                  className={
+                    tab === item
+                      ? 'text-center text-sm font-semibold text-sand-50'
+                      : 'text-center text-sm font-medium text-sand-200'
+                  }>
+                  {item === 'seguidos' ? 'Seguidos' : 'Para ti'}
+                </Text>
+              </Pressable>
+            ))}
+          </GlassSurface>
         </Animated.View>
       </View>
     </View>

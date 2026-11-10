@@ -1,9 +1,10 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values (.value) are mutable refs by design, not React-compiler-managed state; this screen mutates several of them from gesture/timing callbacks. */
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Image,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,16 +24,28 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Image } from '@/components/image';
+import { abrirConsulta } from '@/lib/consultas';
+import { haptics } from '@/lib/haptics';
 import { type Party, useCommissionsStore } from '@/stores/commissions-store';
 import { usePostsStore } from '@/stores/posts-store';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
 export default function SolicitarComisionScreen() {
-  const { artistName, postImage, postCaption } = useLocalSearchParams<{
+  const { artistName, postImage, postCaption, artistId, servicioId, servicioTitulo, obraId } = useLocalSearchParams<{
     artistName?: string;
     postImage?: string;
     postCaption?: string;
+    // Con una cuenta real: a quien se consulta y sobre que (F11)
+    artistId?: string;
+    servicioId?: string;
+    servicioTitulo?: string;
+    obraId?: string;
   }>();
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const remote = !isDemo && Boolean(artistId);
+  const queryClient = useQueryClient();
   const { height: windowHeight } = useWindowDimensions();
   const sheetHeight = Math.round(windowHeight * 0.65);
 
@@ -82,10 +95,39 @@ export default function SolicitarComisionScreen() {
   const [referenceAttached, setReferenceAttached] = useState(Boolean(postImage));
   const createConsulta = useCommissionsStore((state) => state.createConsulta);
   const artistPost = usePostsStore((state) => state.posts.find((post) => post.name === artistName));
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const sent = consultaId !== null;
 
+  // POST /consultas. El presupuesto no se pide a proposito (ver abajo)
+  const sendRemote = async () => {
+    if (!artistId) return;
+    setSending(true);
+    setError(null);
+    try {
+      const consulta = await abrirConsulta({
+        artista_id: artistId,
+        texto: idea.trim(),
+        ...(servicioId ? { servicio_id: servicioId } : obraId ? { obra_id: obraId } : {}),
+      });
+      queryClient.invalidateQueries({ queryKey: ['consultas'] });
+      haptics.success();
+      setConsultaId(consulta.id);
+    } catch (cause) {
+      // Por ejemplo el limite de 5 consultas por dia de una cuenta nueva (429)
+      setError(cause instanceof Error ? cause.message : 'No pudimos enviar la consulta. Intentá de nuevo.');
+      haptics.error();
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleSend = () => {
-    if (!idea.trim()) return;
+    if (!idea.trim() || sending) return;
+    if (remote) {
+      sendRemote();
+      return;
+    }
     // Crea el pedido en estado "consulta" con la idea y el post de
     // referencia, si quedo adjunto. El presupuesto lo propone el artista
     // en la cotizacion, no el cliente aca: evita anclar el precio a la baja.
@@ -105,7 +147,9 @@ export default function SolicitarComisionScreen() {
   };
 
   const viewConsulta = () => {
-    if (consultaId) router.replace({ pathname: '/comision/[id]', params: { id: consultaId } });
+    if (!consultaId) return;
+    if (remote) router.replace({ pathname: '/chat/[id]', params: { id: consultaId } });
+    else router.replace({ pathname: '/comision/[id]', params: { id: consultaId } });
   };
 
   return (
@@ -156,7 +200,26 @@ export default function SolicitarComisionScreen() {
               </View>
             ) : (
               <View className="flex-1 gap-5 px-5 py-4">
-                {postImage && referenceAttached ? (
+                {remote && (servicioTitulo || (obraId && postImage)) ? (
+                  // La consulta referencia un servicio o una obra: no hay adjuntos en el MVP
+                  <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
+                    {postImage && !servicioTitulo ? (
+                      <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
+                    ) : (
+                      <View className="h-14 w-14 items-center justify-center rounded-xl bg-sand-200">
+                        <Ionicons name="brush-outline" size={22} color={colors.accent.DEFAULT} />
+                      </View>
+                    )}
+                    <View className="flex-1 gap-0.5">
+                      <Text className="text-xs font-semibold uppercase text-stone-700">
+                        {servicioTitulo ? 'Sobre el servicio' : 'Sobre esta obra'}
+                      </Text>
+                      <Text className="text-xs text-stone-700" numberOfLines={2}>
+                        {servicioTitulo ?? postCaption}
+                      </Text>
+                    </View>
+                  </View>
+                ) : remote ? null : postImage && referenceAttached ? (
                   <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
                     <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
                     <View className="flex-1 gap-0.5">
@@ -188,7 +251,11 @@ export default function SolicitarComisionScreen() {
                   <Text className="text-xs font-semibold uppercase text-stone-700">Contame tu idea</Text>
                   <TextInput
                     value={idea}
-                    onChangeText={setIdea}
+                    onChangeText={(text) => {
+                      setIdea(text);
+                      setError(null);
+                    }}
+                    maxLength={2000}
                     placeholder="Describí lo que tenés en mente, referencias, tamaño…"
                     placeholderTextColor={colors.stone[700]}
                     multiline
@@ -198,11 +265,22 @@ export default function SolicitarComisionScreen() {
                   />
                 </View>
 
+                {error && (
+                  <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
+                    <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
+                    <Text className="flex-1 text-xs text-accent">{error}</Text>
+                  </View>
+                )}
+
                 <Pressable
                   onPress={handleSend}
-                  disabled={!idea.trim()}
-                  className={idea.trim() ? 'items-center rounded-full bg-accent py-3' : 'items-center rounded-full bg-accent/40 py-3'}>
-                  <Text className="text-sm font-semibold text-sand-50">Enviar consulta</Text>
+                  disabled={!idea.trim() || sending}
+                  className={idea.trim() && !sending ? 'items-center rounded-full bg-accent py-3' : 'items-center rounded-full bg-accent/40 py-3'}>
+                  {sending ? (
+                    <ActivityIndicator color={colors.sand[50]} />
+                  ) : (
+                    <Text className="text-sm font-semibold text-sand-50">Enviar consulta</Text>
+                  )}
                 </Pressable>
               </View>
             )}

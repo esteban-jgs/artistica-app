@@ -15,11 +15,13 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePostsStore } from '@/stores/posts-store';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
 export default function OpcionesPublicacionScreen() {
   const { postId, authorName } = useLocalSearchParams<{ postId: string; authorName?: string }>();
   const hidePost = usePostsStore((state) => state.hidePost);
+  const isDemo = useProfileStore((state) => state.isDemo);
   const { height: windowHeight } = useWindowDimensions();
   const sheetHeight = Math.round(windowHeight * 0.35);
 
@@ -69,7 +71,12 @@ export default function OpcionesPublicacionScreen() {
     handleClose();
   };
 
+  // Con una cuenta real abre la pantalla de reporte (POST /reportes); la demo solo agradece
   const handleReport = () => {
+    if (!isDemo) {
+      router.replace({ pathname: '/reportar', params: { tipo: 'publicacion', id: postId } });
+      return;
+    }
     const message = authorName
       ? `Vamos a revisar la publicación de ${authorName}.`
       : 'Vamos a revisar esta publicación.';

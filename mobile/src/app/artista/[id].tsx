@@ -1,13 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
+import { Avatar } from '@/components/avatar';
+import { EmptyState, ErrorState } from '@/components/empty-state';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
+import { Skeleton } from '@/components/skeleton';
+import { colones, type Obra, type Servicio, useArtista, useSeguir } from '@/lib/artistas';
+import { separarCategorias } from '@/lib/categorias';
+import { haptics } from '@/lib/haptics';
+import { aPost, colorDe } from '@/lib/publicaciones';
 import { usePostsStore } from '@/stores/posts-store';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW, roleColors } from '@/theme';
 
 const FEATURED_COUNT = 3;
@@ -87,7 +96,8 @@ function mockCommissionStats(seed: string) {
   };
 }
 
-export default function PerfilArtistaScreen() {
+// La version con los datos de prueba de la demo
+function ArtistaDemo() {
   const { id, name, role, color } = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -188,7 +198,10 @@ export default function PerfilArtistaScreen() {
             Responde en {stats.responseDays}d · {stats.delivered} entregadas · {stats.followers} seguidores
           </Text>
           <Pressable
-            onPress={() => toggleFollow(displayName)}
+            onPress={() => {
+              haptics.tap();
+              toggleFollow(displayName);
+            }}
             className={isFollowing ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'}>
             <Text className={isFollowing ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
               {isFollowing ? 'Siguiendo' : 'Seguir'}
@@ -275,4 +288,331 @@ export default function PerfilArtistaScreen() {
       </GlassHeader>
     </View>
   );
+}
+
+const TIPO_SERVICIO: Record<Servicio['tipo'], string> = { encargo: 'Encargo', evento: 'Evento' };
+const ESTADO_OBRA: Record<Obra['estado'], string> = {
+  disponible: 'Disponible',
+  exhibicion: 'En exhibición',
+  vendida: 'Vendida',
+};
+
+function Pestana({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} className="pb-3" accessibilityRole="tab" accessibilityState={{ selected: active }}>
+      <Text className={active ? 'border-b-2 border-ink pb-3 text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+// El perfil de un artista con los datos de la API. `id` es su handle
+function ArtistaApi({ handle }: { handle: string }) {
+  const [tab, setTab] = useState<'portafolio' | 'obras' | 'sobre-mi'>('portafolio');
+  const { scrollY, onScroll } = useCorkScroll();
+  const headerOffset = useGlassHeaderOffset();
+  const ownHandle = useProfileStore((state) => state.profile.handle);
+  const { perfil, social, publicaciones, obras, servicios } = useArtista(handle, true);
+  const seguir = useSeguir(handle);
+
+  // El perfil propio se ve en la pestana Perfil, con sus opciones de edicion
+  useEffect(() => {
+    if (handle === ownHandle) router.replace('/profile');
+  }, [handle, ownHandle]);
+
+  const color = colorDe(handle);
+  const roleColor = roleColors[color];
+  const datos = perfil.data;
+  const { role, category } = separarCategorias(datos?.categorias ?? []);
+  const posts = useMemo(
+    () => (publicaciones.data?.pages.flatMap((page) => page.items.map(aPost)) ?? []).filter((p) => p.image !== ''),
+    [publicaciones.data],
+  );
+  const portfolio = posts.map((post) => ({
+    id: post.id,
+    image: post.image,
+    caption: post.caption,
+    obraId: post.remote?.obraId ?? undefined,
+  }));
+  const featured = portfolio.slice(0, FEATURED_COUNT);
+  const listaObras = obras.data?.pages.flatMap((page) => page.items) ?? [];
+  const activos = (servicios.data?.pages.flatMap((page) => page.items) ?? []).filter((s) => s.activo);
+  const loSigo = social.data?.lo_sigo ?? false;
+
+  const openObra = (item: { image: string; caption?: string; obraId?: string }) =>
+    router.push({
+      pathname: '/ver-obra',
+      params: {
+        image: item.image,
+        caption: item.caption,
+        authorName: datos?.nombre,
+        authorHandle: handle,
+        ...(item.obraId ? { obraId: item.obraId } : {}),
+      },
+    });
+
+  // Abre la consulta (F11): sobre un servicio, o en general si no se elige ninguno
+  const solicitar = (servicio?: Servicio) =>
+    router.push({
+      pathname: '/solicitar-comision',
+      params: {
+        artistName: datos?.nombre ?? handle,
+        artistId: datos?.id ?? '',
+        ...(servicio ? { servicioId: servicio.id, servicioTitulo: servicio.titulo } : {}),
+      },
+    });
+
+  const header = (
+    <GlassHeader scrollY={scrollY}>
+      {(headerColor) => (
+        <>
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Ionicons name="chevron-back" size={24} color={headerColor} />
+          </Pressable>
+          <Text className="text-base font-semibold" style={{ color: headerColor }}>
+            @{handle}
+          </Text>
+          {datos ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'perfil', id: datos.id } })}
+              hitSlop={8}
+              accessibilityLabel={`Reportar el perfil de @${handle}`}>
+              <Ionicons name="flag-outline" size={20} color={headerColor} />
+            </Pressable>
+          ) : (
+            <View style={{ width: 24 }} />
+          )}
+        </>
+      )}
+    </GlassHeader>
+  );
+
+  if (perfil.isPending || perfil.isError) {
+    return (
+      <View className="flex-1 bg-sand-100">
+        <AppBackground scrollY={scrollY} />
+        <View className="gap-4 px-5" style={{ paddingTop: headerOffset + 16 }}>
+          {perfil.isError ? (
+            perfil.error instanceof Error && 'status' in perfil.error && perfil.error.status === 404 ? (
+              <EmptyState icon="person-outline" title="No encontramos este perfil" message={`@${handle} no existe o cambió de nombre.`} />
+            ) : (
+              <ErrorState onRetry={() => perfil.refetch()} />
+            )
+          ) : (
+            <View className="items-center gap-3 rounded-xl bg-sand-50 p-6" style={NOTE_SHADOW}>
+              <Skeleton width={64} height={64} radius={32} />
+              <Skeleton width="50%" height={18} />
+              <Skeleton width="70%" height={12} />
+            </View>
+          )}
+        </View>
+        {header}
+      </View>
+    );
+  }
+
+  const meta = [
+    datos?.provincia,
+    social.data ? `${social.data.seguidores} seguidores` : null,
+  ].filter(Boolean);
+
+  return (
+    <View className="flex-1 bg-sand-100">
+      <AppBackground scrollY={scrollY} />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: headerOffset }}
+        contentContainerClassName="px-5 pb-8">
+        <View className="flex-row justify-center pt-4" style={{ paddingLeft: featured.length > 0 ? 36 : 0 }}>
+          <View style={[NOTE_SHADOW, { width: 104 }]} className="rounded-xl">
+            <Pin color={roleColor.fg} />
+            <View className="items-center justify-center overflow-hidden rounded-xl bg-sand-50" style={{ width: 104, height: 120 }}>
+              <Avatar initial={(datos?.nombre ?? handle).charAt(0).toUpperCase()} color={color} size={64} />
+            </View>
+          </View>
+          {featured.map((item, index) => (
+            <Pressable
+              key={item.id}
+              onPress={() => openObra(item)}
+              style={[
+                NOTE_SHADOW,
+                {
+                  width: 92,
+                  height: 92,
+                  marginLeft: -22,
+                  marginTop: index % 2 === 0 ? 16 : 26,
+                  transform: [{ rotate: `${index % 2 === 0 ? -6 : 5}deg` }],
+                  zIndex: FEATURED_COUNT - index,
+                },
+              ]}
+              className="overflow-hidden rounded-xl bg-sand-50">
+              <Image source={{ uri: item.image }} className="h-full w-full" />
+            </Pressable>
+          ))}
+        </View>
+
+        <View className="mt-6 items-center gap-1.5 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+          <View className="flex-row items-center gap-1.5">
+            <Text className="font-serif text-2xl italic text-ink">{datos?.nombre}</Text>
+            {datos?.verificado && <Ionicons name="checkmark-circle" size={16} color={colors.accent.DEFAULT} />}
+          </View>
+          {(role !== '' || category !== '') && (
+            <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: roleColor.bg }}>
+              <Text className="text-xs font-medium" style={{ color: roleColor.fg }}>
+                {role || category}
+              </Text>
+            </View>
+          )}
+          {datos?.bio ? <Text className="mt-1 text-center text-sm text-stone-800">{datos.bio}</Text> : null}
+          <View className="mt-1 flex-row flex-wrap justify-center gap-x-3">
+            {meta.length > 0 && <Text className="text-xs text-stone-700">{meta.join(' · ')}</Text>}
+            {social.data && (
+              <>
+                <Pressable onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'seguidores' } })} hitSlop={6}>
+                  <Text className="text-xs font-semibold text-stone-800">Ver seguidores</Text>
+                </Pressable>
+                <Pressable onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'siguiendo' } })} hitSlop={6}>
+                  <Text className="text-xs font-semibold text-stone-800">Sigue a {social.data.siguiendo}</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+          {datos?.es_artista && (
+            <Pressable
+              onPress={() => {
+                haptics.tap();
+                seguir.mutate(!loSigo);
+              }}
+              disabled={!social.data}
+              className={loSigo ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'}>
+              <Text className={loSigo ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
+                {loSigo ? 'Siguiendo' : 'Seguir'}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+
+        {datos?.es_artista && (
+          <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
+            <Pin color={roleColor.fg} />
+            <View className="gap-3 rounded-xl bg-sand-50 p-4">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm font-semibold text-ink">Servicios</Text>
+                <View
+                  className="rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: activos.length > 0 ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)' }}>
+                  <Text
+                    className="text-[11px] font-semibold uppercase"
+                    style={{ color: activos.length > 0 ? colors.sage : colors.stone[900] }}>
+                    {activos.length > 0 ? 'Abierto' : 'Sin servicios'}
+                  </Text>
+                </View>
+              </View>
+              {servicios.isPending ? (
+                <Skeleton height={44} radius={12} />
+              ) : (
+                activos.map((servicio) => (
+                  <View key={servicio.id} className="flex-row items-center gap-3 rounded-xl bg-sand-100 p-3">
+                    <View className="flex-1">
+                      <Text className="text-sm font-semibold text-ink">{servicio.titulo}</Text>
+                      <Text className="text-xs text-stone-700">
+                        {TIPO_SERVICIO[servicio.tipo]} · desde {colones(servicio.precio_base)}
+                      </Text>
+                    </View>
+                    <Pressable onPress={() => solicitar(servicio)} className="rounded-full bg-accent px-4 py-2">
+                      <Text className="text-xs font-semibold text-sand-50">Solicitar</Text>
+                    </Pressable>
+                  </View>
+                ))
+              )}
+              {!servicios.isPending && activos.length === 0 && (
+                <Text className="text-xs text-stone-700">Todavía no publicó servicios. Igual podés escribirle.</Text>
+              )}
+              <Pressable onPress={() => solicitar()} className="items-center rounded-full bg-sand-200 py-3">
+                <Text className="text-sm font-semibold text-ink">Consultar algo distinto</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
+        <View className="mt-6 flex-row gap-6 rounded-xl bg-sand-50 px-4 pt-3" style={NOTE_SHADOW}>
+          <Pestana label="Portafolio" active={tab === 'portafolio'} onPress={() => setTab('portafolio')} />
+          <Pestana label="Obras" active={tab === 'obras'} onPress={() => setTab('obras')} />
+          <Pestana label="Sobre mí" active={tab === 'sobre-mi'} onPress={() => setTab('sobre-mi')} />
+        </View>
+
+        {tab === 'portafolio' &&
+          (publicaciones.isPending ? (
+            <View className="mt-4">
+              <Skeleton height={180} radius={12} />
+            </View>
+          ) : portfolio.length === 0 ? (
+            <View className="mt-4">
+              <EmptyState icon="images-outline" title="Todavía no publicó obras" />
+            </View>
+          ) : (
+            <PolaroidGrid items={portfolio} tapeColor={roleColor.base} onOpen={openObra} />
+          ))}
+
+        {tab === 'obras' &&
+          (obras.isPending ? (
+            <View className="mt-4">
+              <Skeleton height={120} radius={12} />
+            </View>
+          ) : listaObras.length === 0 ? (
+            <View className="mt-4">
+              <EmptyState icon="color-palette-outline" title="Sin obras en su galería" />
+            </View>
+          ) : (
+            <View className="mt-4 gap-3">
+              {listaObras.map((obra) => {
+                const imagen = obra.medios[0];
+                const uri = imagen ? (imagen.miniatura_url ?? imagen.url) : null;
+                return (
+                  <Pressable
+                    key={obra.id}
+                    onPress={() => uri && openObra({ image: uri, caption: obra.titulo, obraId: obra.id })}
+                    className="flex-row gap-3 rounded-xl bg-sand-50 p-3"
+                    style={NOTE_SHADOW}>
+                    {uri ? (
+                      <Image source={{ uri }} className="h-20 w-20 rounded-lg" />
+                    ) : (
+                      <View className="h-20 w-20 items-center justify-center rounded-lg bg-sand-200">
+                        <Ionicons name="image-outline" size={22} color={colors.stone[700]} />
+                      </View>
+                    )}
+                    <View className="flex-1 justify-center gap-1">
+                      <Text className="text-sm font-semibold text-ink">{obra.titulo}</Text>
+                      <Text className="text-xs text-stone-700">
+                        {ESTADO_OBRA[obra.estado]}
+                        {obra.estado === 'disponible' && obra.precio ? ` · ${colones(obra.precio)}` : ''}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+
+        {tab === 'sobre-mi' && (
+          <View className="mt-4 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+            <Text className="text-sm text-stone-800">
+              {datos?.bio || `${role || category || 'Artista'} en ArtísTica. Trabaja por comisión y responde por acá.`}
+            </Text>
+          </View>
+        )}
+      </Animated.ScrollView>
+      {header}
+    </View>
+  );
+}
+
+export default function PerfilArtistaScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const isDemo = useProfileStore((state) => state.isDemo);
+  return isDemo ? <ArtistaDemo /> : <ArtistaApi handle={id} />;
 }

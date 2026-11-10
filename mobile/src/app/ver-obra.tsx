@@ -1,29 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Image } from '@/components/image';
+import { useSimilares } from '@/lib/artistas';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
 export default function VerObraScreen() {
-  const { image, caption, authorName, authorRole, authorColor, acceptsCommissions } = useLocalSearchParams<{
-    image: string;
-    caption?: string;
-    authorName?: string;
-    authorRole?: string;
-    authorColor?: string;
-    acceptsCommissions?: string;
-  }>();
+  const { image, caption, authorName, authorRole, authorColor, acceptsCommissions, obraId, authorHandle } =
+    useLocalSearchParams<{
+      image: string;
+      caption?: string;
+      authorName?: string;
+      authorRole?: string;
+      authorColor?: string;
+      acceptsCommissions?: string;
+      // Con una cuenta real: la obra (para las similares) y el handle del artista
+      obraId?: string;
+      authorHandle?: string;
+    }>();
   const ownName = useProfileStore((state) => state.profile.name);
+  const ownHandle = useProfileStore((state) => state.profile.handle);
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const similares = useSimilares(obraId, !isDemo);
   // Solo se ofrece ir al artista cuando la obra es de otra persona
-  const showArtist = Boolean(authorName) && authorName !== ownName && authorRole !== undefined;
+  const showArtist = authorHandle
+    ? authorHandle !== ownHandle
+    : Boolean(authorName) && authorName !== ownName && authorRole !== undefined;
 
   const openArtist = () =>
-    authorName &&
+    (authorHandle || authorName) &&
     router.replace({
       pathname: '/artista/[id]',
-      params: { id: authorName, name: authorName, role: authorRole, color: authorColor },
+      params: { id: authorHandle ?? authorName ?? '', name: authorName, role: authorRole, color: authorColor },
     });
 
   const requestCommission = () =>
@@ -37,14 +48,57 @@ export default function VerObraScreen() {
       <SafeAreaView style={{ flex: 1 }}>
         <View className="flex-row items-center justify-between px-5 py-3">
           <Text className="text-sm font-medium text-sand-50">{authorName ?? ''}</Text>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Ionicons name="close" size={26} color="#fdf8f3" />
-          </Pressable>
+          <View className="flex-row items-center gap-5">
+            {obraId && !isDemo && authorHandle !== ownHandle && (
+              <Pressable
+                onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'obra', id: obraId } })}
+                hitSlop={8}
+                accessibilityLabel="Reportar esta obra">
+                <Ionicons name="flag-outline" size={21} color="#fdf8f3" />
+              </Pressable>
+            )}
+            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Cerrar">
+              <Ionicons name="close" size={26} color="#fdf8f3" />
+            </Pressable>
+          </View>
         </View>
 
         <View className="flex-1 items-center justify-center">
-          <Image source={{ uri: image }} className="h-full w-full" resizeMode="contain" />
+          <Image source={{ uri: image }} className="h-full w-full" contentFit="contain" style={{ backgroundColor: 'transparent' }} />
         </View>
+
+        {similares.data && similares.data.length > 0 && (
+          <View className="gap-2 pt-3">
+            <Text className="px-5 text-xs font-semibold uppercase text-sand-200">Obras con un estilo parecido</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-5">
+              {similares.data.map((obra) => {
+                const foto = obra.medios[0];
+                if (!foto) return null;
+                return (
+                  <Pressable
+                    key={obra.id}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/ver-obra',
+                        params: {
+                          image: foto.url,
+                          caption: obra.titulo,
+                          authorName: `@${obra.artista_handle}`,
+                          authorHandle: obra.artista_handle,
+                          obraId: obra.id,
+                          acceptsCommissions: obra.estado === 'disponible' ? '1' : '0',
+                        },
+                      })
+                    }
+                    accessibilityLabel={`${obra.titulo}, de @${obra.artista_handle}`}
+                    className="overflow-hidden rounded-xl">
+                    <Image source={{ uri: foto.miniatura_url ?? foto.url }} style={{ width: 84, height: 84 }} />
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
 
         {(caption || showArtist) && (
           <View className="gap-3 px-5 pb-6 pt-3">

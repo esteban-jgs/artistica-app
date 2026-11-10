@@ -1,15 +1,30 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { Image } from '@/components/image';
+import { ErrorState } from '@/components/empty-state';
+import { Skeleton } from '@/components/skeleton';
 import { StatusBadge } from '@/components/status-badge';
+import { colones } from '@/lib/artistas';
+import { haptics } from '@/lib/haptics';
+import {
+  descargarFinal,
+  type EstadoPedido,
+  type Pedido,
+  proximoPaso,
+  useAccionesPedido,
+  usePedido,
+} from '@/lib/pedidos';
+import { colorDe } from '@/lib/publicaciones';
+import { useProfileStore } from '@/stores/profile-store';
 import {
   artistNetOf,
   balanceOf,
@@ -138,7 +153,8 @@ function Stars({ value, onChange }: { value: number; onChange?: (stars: number) 
   );
 }
 
-export default function ComisionScreen() {
+// La version con los datos de prueba de la demo
+function ComisionDemo() {
   const { scrollY, onScroll } = useCorkScroll();
   const headerOffset = useGlassHeaderOffset();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -351,4 +367,406 @@ export default function ComisionScreen() {
       </GlassHeader>
     </View>
   );
+}
+
+const ESTADO_PEDIDO: Record<EstadoPedido, { label: string; fondo: string; texto: string }> = {
+  cotizado: { label: 'Cotizado', fondo: 'rgba(194,101,59,0.14)', texto: colors.accent.dark },
+  anticipo_pagado: { label: 'Anticipo pagado', fondo: 'rgba(63,107,99,0.16)', texto: colors.sage },
+  en_proceso: { label: 'En proceso', fondo: 'rgba(63,107,99,0.16)', texto: colors.sage },
+  vista_previa_entregada: { label: 'Vista previa', fondo: 'rgba(217,154,63,0.2)', texto: '#93641f' },
+  saldo_pagado: { label: 'Entregado', fondo: 'rgba(63,107,99,0.16)', texto: colors.sage },
+  completado: { label: 'Completado', fondo: 'rgba(139,130,121,0.16)', texto: colors.stone[900] },
+  rechazado: { label: 'Rechazado', fondo: 'rgba(139,130,121,0.16)', texto: colors.stone[900] },
+  cancelado: { label: 'Cancelado', fondo: 'rgba(139,130,121,0.16)', texto: colors.stone[900] },
+  en_disputa: { label: 'En disputa', fondo: 'rgba(194,101,59,0.14)', texto: colors.accent.dark },
+};
+
+// Los hitos del encargo (Documento Maestro 2.3), en el orden del backend
+const HITOS: { estado: EstadoPedido; label: string }[] = [
+  { estado: 'cotizado', label: 'Cotización' },
+  { estado: 'anticipo_pagado', label: 'Anticipo pagado' },
+  { estado: 'en_proceso', label: 'En proceso' },
+  { estado: 'vista_previa_entregada', label: 'Vista previa y saldo autorizado' },
+  { estado: 'saldo_pagado', label: 'Entregado' },
+  { estado: 'completado', label: 'Completado' },
+];
+
+const COBRO_ESTADO: Record<string, string> = {
+  pendiente: 'Pendiente',
+  autorizado: 'Retenido',
+  capturado: 'Cobrado',
+  cancelado: 'Liberado',
+  vencido: 'Vencido',
+  reembolsado: 'Reembolsado',
+};
+
+// Estados en los que un encargo todavia se puede cancelar (tabla del lote 2)
+const CANCELABLES: EstadoPedido[] = ['anticipo_pagado', 'en_proceso', 'vista_previa_entregada'];
+
+function fechaCorta(fecha: string | null) {
+  if (!fecha) return '';
+  return new Date(fecha).toLocaleDateString('es-CR', { day: 'numeric', month: 'long' });
+}
+
+function Boton({
+  label,
+  onPress,
+  tono = 'primario',
+  cargando,
+}: {
+  label: string;
+  onPress: () => void;
+  tono?: 'primario' | 'secundario' | 'peligro';
+  cargando?: boolean;
+}) {
+  const clase = {
+    primario: 'items-center rounded-full bg-accent py-3',
+    secundario: 'items-center rounded-full bg-sand-200 py-3',
+    peligro: 'items-center rounded-full border border-accent py-3',
+  }[tono];
+  const texto = { primario: 'text-sand-50', secundario: 'text-ink', peligro: 'text-accent' }[tono];
+  return (
+    <Pressable onPress={onPress} disabled={cargando} className={cargando ? `${clase} opacity-60` : clase}>
+      {cargando ? (
+        <ActivityIndicator color={tono === 'primario' ? colors.sand[50] : colors.accent.DEFAULT} />
+      ) : (
+        <Text className={`text-sm font-semibold ${texto}`}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+// Un pedido con los datos de la API. Cada parte ve solo sus acciones
+function ComisionApi({ id }: { id: string }) {
+  const { scrollY, onScroll } = useCorkScroll();
+  const headerOffset = useGlassHeaderOffset();
+  const pedido = usePedido(id);
+  const acciones = useAccionesPedido(id);
+  const [motivo, setMotivo] = useState('');
+  const [disputando, setDisputando] = useState(false);
+  const datos: Pedido | undefined = pedido.data;
+
+  const fallo = (titulo: string) => (cause: Error) => {
+    haptics.error();
+    Alert.alert(titulo, cause.message);
+  };
+
+  const elegirFoto = async () => {
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permiso.granted) return null;
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+    if (r.canceled) return null;
+    return { uri: r.assets[0].uri, width: r.assets[0].width, height: r.assets[0].height };
+  };
+
+  const subirVistaPrevia = async () => {
+    const foto = await elegirFoto();
+    if (foto) acciones.vistaPrevia.mutate({ foto }, { onSuccess: () => haptics.success(), onError: fallo('No se pudo subir la vista previa') });
+  };
+
+  const subirFinal = async () => {
+    const foto = await elegirFoto();
+    if (foto) acciones.final.mutate(foto, { onSuccess: () => haptics.success(), onError: fallo('No se pudo subir el archivo final') });
+  };
+
+  const confirmar = (titulo: string, mensaje: string, accion: () => void, destructivo = false) =>
+    Alert.alert(titulo, mensaje, [
+      { text: 'Volver', style: 'cancel' },
+      { text: titulo, style: destructivo ? 'destructive' : 'default', onPress: accion },
+    ]);
+
+  const header = (
+    <GlassHeader scrollY={scrollY}>
+      {(color) => (
+        <>
+          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Ionicons name="chevron-back" size={24} color={color} />
+          </Pressable>
+          <Text className="text-base font-semibold" style={{ color }}>
+            Encargo
+          </Text>
+          <View style={{ width: 24 }} />
+        </>
+      )}
+    </GlassHeader>
+  );
+
+  if (!datos) {
+    return (
+      <View className="flex-1 bg-sand-100">
+        <AppBackground scrollY={scrollY} />
+        <View className="gap-4 px-5" style={{ paddingTop: headerOffset + 16 }}>
+          {pedido.isError ? (
+            <ErrorState onRetry={() => pedido.refetch()} />
+          ) : (
+            <View className="gap-3 rounded-xl bg-sand-50 p-5" style={NOTE_SHADOW}>
+              <Skeleton width="60%" height={18} />
+              <Skeleton width="90%" height={14} />
+              <Skeleton width="40%" height={14} />
+            </View>
+          )}
+        </View>
+        {header}
+      </View>
+    );
+  }
+
+  const cliente = datos.soy === 'cliente';
+  const otro = cliente ? datos.artista : datos.cliente;
+  const estado = ESTADO_PEDIDO[datos.estado];
+  const paso = proximoPaso(datos);
+  const indiceActual = HITOS.findIndex((h) => h.estado === datos.estado);
+  const hayVistaPrevia = datos.vistas_previas.length > 0;
+  const total = Number(datos.monto_total);
+  const anticipo = Math.round((total * Number(datos.anticipo_porcentaje ?? 0)) / 100);
+  // Cualquiera de las dos partes puede abrir una disputa (lo permite el backend)
+  const puedeDisputar =
+    !datos.disputa &&
+    (datos.estado === 'vista_previa_entregada' ||
+      (datos.estado === 'saldo_pagado' && (!datos.disputable_hasta || new Date(datos.disputable_hasta) > new Date())));
+
+  return (
+    <View className="flex-1 bg-sand-100">
+      <AppBackground scrollY={scrollY} />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: headerOffset + 8 }}
+        contentContainerClassName="gap-5 px-5 pb-12"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={pedido.isRefetching}
+            onRefresh={() => pedido.refetch()}
+            progressViewOffset={headerOffset}
+            colors={[colors.accent.DEFAULT]}
+          />
+        }>
+        <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+          <View className="flex-row items-center gap-3">
+            <Pressable
+              onPress={() => otro.es_artista && router.push({ pathname: '/artista/[id]', params: { id: otro.handle } })}
+              className="flex-1 flex-row items-center gap-3">
+              <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
+              <View className="flex-1">
+                <Text className="text-xs text-stone-700">{cliente ? 'Encargo a' : 'Encargo de'}</Text>
+                <Text className="font-semibold text-ink">{otro.nombre}</Text>
+              </View>
+            </Pressable>
+            <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: estado.fondo }}>
+              <Text className="text-[11px] font-semibold uppercase" style={{ color: estado.texto }}>
+                {estado.label}
+              </Text>
+            </View>
+          </View>
+          <Text className="text-sm text-stone-800">{datos.descripcion}</Text>
+          <View className="gap-1 border-t border-sand-200 pt-3">
+            <View className="flex-row justify-between">
+              <Text className="text-sm text-stone-700">Total</Text>
+              <Text className="text-sm font-semibold text-ink">{colones(datos.monto_total)}</Text>
+            </View>
+            <View className="flex-row justify-between">
+              <Text className="text-sm text-stone-700">Anticipo ({Math.round(Number(datos.anticipo_porcentaje ?? 0))}%)</Text>
+              <Text className="text-sm text-ink">{colones(String(anticipo))}</Text>
+            </View>
+            <View className="flex-row justify-between">
+              <Text className="text-sm text-stone-700">Saldo al aprobar</Text>
+              <Text className="text-sm text-ink">{colones(String(total - anticipo))}</Text>
+            </View>
+            {datos.fecha_entrega_estimada && (
+              <View className="flex-row justify-between">
+                <Text className="text-sm text-stone-700">Entrega estimada</Text>
+                <Text className="text-sm text-ink">{fechaCorta(datos.fecha_entrega_estimada)}</Text>
+              </View>
+            )}
+            {!cliente && (
+              <Text className="mt-1 text-xs text-stone-700">
+                La tarifa de servicio ({Math.round(Number(datos.tarifa_porcentaje))}%) se descuenta de lo que recibís.
+              </Text>
+            )}
+          </View>
+        </View>
+
+        <View className={paso.mio ? 'flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3' : 'flex-row items-center gap-2 rounded-xl bg-sand-50 px-4 py-3'}>
+          <Ionicons name={paso.mio ? 'arrow-forward-circle' : 'time-outline'} size={18} color={paso.mio ? colors.accent.DEFAULT : colors.stone[700]} />
+          <Text className={paso.mio ? 'flex-1 text-sm font-semibold text-accent' : 'flex-1 text-sm text-stone-800'}>{paso.texto}</Text>
+        </View>
+
+        {indiceActual >= 0 && (
+          <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+            {HITOS.map((hito, index) => (
+              <View key={hito.estado} className="flex-row items-center gap-3">
+                <Ionicons
+                  name={index < indiceActual ? 'checkmark-circle' : index === indiceActual ? 'radio-button-on' : 'ellipse-outline'}
+                  size={18}
+                  color={index <= indiceActual ? colors.sage : colors.stone[500]}
+                />
+                <Text className={index === indiceActual ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>{hito.label}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {hayVistaPrevia && (
+          <View className="gap-2">
+            <Text className="px-1 text-xs font-semibold uppercase text-sand-50">Vista previa</Text>
+            {datos.vistas_previas.map((vista) => (
+              <Pressable
+                key={vista.id}
+                onPress={() => router.push({ pathname: '/ver-obra', params: { image: vista.imagen.url, caption: vista.nota ?? undefined } })}
+                className="overflow-hidden rounded-xl"
+                style={NOTE_SHADOW}>
+                <Watermarked uri={vista.imagen.miniatura_url ?? vista.imagen.url} watermark />
+                {vista.nota && <Text className="bg-sand-50 p-3 text-sm text-stone-800">{vista.nota}</Text>}
+              </Pressable>
+            ))}
+          </View>
+        )}
+
+        {datos.cobros.length > 0 && (
+          <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+            <Text className="text-sm font-semibold text-ink">Pagos</Text>
+            {datos.cobros.map((c) => (
+              <View key={c.id} className="flex-row justify-between">
+                <Text className="text-sm capitalize text-stone-700">{c.tipo}</Text>
+                <Text className="text-sm text-ink">
+                  {colones(c.monto)} · {COBRO_ESTADO[c.estado] ?? c.estado}
+                </Text>
+              </View>
+            ))}
+            <Text className="text-xs text-stone-700">El dinero queda protegido hasta que el trabajo se aprueba.</Text>
+          </View>
+        )}
+
+        {datos.disputa && (
+          <View className="gap-1 rounded-xl bg-accent/10 p-4">
+            <Text className="text-sm font-semibold text-accent">Disputa abierta por {datos.disputa.abierta_por.nombre}</Text>
+            <Text className="text-sm text-stone-800">{datos.disputa.motivo}</Text>
+            {datos.disputa.resolucion && <Text className="text-sm text-stone-800">Resolución: {datos.disputa.resolucion}</Text>}
+          </View>
+        )}
+
+        <View className="gap-3">
+          {cliente && datos.estado === 'cotizado' && (
+            <>
+              <Boton label={`Pagar anticipo de ${colones(String(anticipo))}`} onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'anticipo' } })} />
+              <Boton
+                label="Rechazar cotización"
+                tono="secundario"
+                cargando={acciones.rechazar.isPending}
+                onPress={() =>
+                  confirmar('Rechazar', 'No se te cobra nada. El chat queda abierto por si querés retomarlo.', () =>
+                    acciones.rechazar.mutate(undefined, { onError: fallo('No se pudo rechazar') }),
+                  true)
+                }
+              />
+            </>
+          )}
+          {!cliente && datos.estado === 'cotizado' && (
+            <Boton label="Corregir cotización" tono="secundario" onPress={() => router.push({ pathname: '/cotizar', params: { pedidoId: id } })} />
+          )}
+          {!cliente && datos.estado === 'anticipo_pagado' && (
+            <Boton
+              label="Empezar a trabajar"
+              cargando={acciones.iniciar.isPending}
+              onPress={() => acciones.iniciar.mutate(undefined, { onSuccess: () => haptics.success(), onError: fallo('No se pudo iniciar') })}
+            />
+          )}
+          {!cliente && datos.estado === 'en_proceso' && !hayVistaPrevia && (
+            <Boton label="Subir vista previa" cargando={acciones.vistaPrevia.isPending} onPress={subirVistaPrevia} />
+          )}
+          {cliente && datos.estado === 'en_proceso' && hayVistaPrevia && (
+            <Boton label={`Autorizar saldo de ${colones(String(total - anticipo))}`} onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'saldo' } })} />
+          )}
+          {cliente && datos.estado === 'vista_previa_entregada' && (
+            <Boton
+              label="Aprobar y pagar el saldo"
+              cargando={acciones.aprobar.isPending}
+              onPress={() =>
+                confirmar('Aprobar', 'Se cobra el saldo retenido y el artista sube el archivo final.', () =>
+                  acciones.aprobar.mutate(undefined, { onSuccess: () => haptics.success(), onError: fallo('No se pudo aprobar') }),
+                )
+              }
+            />
+          )}
+          {!cliente && datos.estado === 'saldo_pagado' && datos.finales.length === 0 && (
+            <Boton label="Subir archivo final" cargando={acciones.final.isPending} onPress={subirFinal} />
+          )}
+          {datos.finales.map((final, index) => (
+            <Boton
+              key={final.id}
+              label={datos.finales.length > 1 ? `Descargar archivo final ${index + 1}` : 'Descargar archivo final'}
+              tono={cliente ? 'primario' : 'secundario'}
+              onPress={() => descargarFinal(id, final.id).catch(fallo('No se pudo descargar'))}
+            />
+          ))}
+
+          {puedeDisputar && !disputando && (
+            <Boton
+              label={cliente ? 'Tengo un problema con el trabajo' : 'Tengo un problema con este encargo'}
+              tono="peligro"
+              onPress={() => setDisputando(true)}
+            />
+          )}
+          {disputando && (
+            <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+              <Text className="text-sm font-semibold text-ink">Contanos qué pasó</Text>
+              <TextInput
+                value={motivo}
+                onChangeText={setMotivo}
+                placeholder="Moderación revisa el chat, las entregas y los pagos"
+                placeholderTextColor={colors.stone[700]}
+                multiline
+                maxLength={2000}
+                className="min-h-20 rounded-xl bg-sand-100 px-3 py-2 text-sm text-ink"
+                textAlignVertical="top"
+              />
+              <Boton
+                label="Abrir disputa"
+                tono="peligro"
+                cargando={acciones.disputa.isPending}
+                onPress={() => {
+                  if (!motivo.trim()) return;
+                  acciones.disputa.mutate(motivo.trim(), {
+                    onSuccess: () => setDisputando(false),
+                    onError: fallo('No se pudo abrir la disputa'),
+                  });
+                }}
+              />
+            </View>
+          )}
+
+          {CANCELABLES.includes(datos.estado) && (
+            <Pressable
+              onPress={() =>
+                confirmar(
+                  'Cancelar pedido',
+                  'Se aplica la política de cancelación: según quién cancela y en qué momento, el anticipo puede no devolverse.',
+                  () => acciones.cancelar.mutate(undefined, { onError: fallo('No se pudo cancelar') }),
+                  true,
+                )
+              }
+              className="items-center py-2">
+              <Text className="text-sm font-semibold text-stone-700">Cancelar pedido</Text>
+            </Pressable>
+          )}
+
+          <Pressable
+            onPress={() => router.push({ pathname: '/chat/[id]', params: { id: datos.consulta_id } })}
+            className="flex-row items-center justify-center gap-2 py-2">
+            <Ionicons name="chatbubbles-outline" size={16} color={colors.sand[50]} />
+            <Text className="text-sm font-semibold text-sand-50">Ir al chat</Text>
+          </Pressable>
+        </View>
+      </Animated.ScrollView>
+      {header}
+    </View>
+  );
+}
+
+export default function ComisionScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const isDemo = useProfileStore((state) => state.isDemo);
+  return isDemo ? <ComisionDemo /> : <ComisionApi id={id} />;
 }

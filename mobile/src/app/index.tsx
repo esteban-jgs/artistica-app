@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassButton } from '@/components/glass-button';
 import { LoginGallery } from '@/components/login-gallery';
+import { cargarMiPerfil } from '@/lib/sesion';
+import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -25,6 +27,21 @@ function getTimeTint(hour: number) {
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
+  const authLoading = useAuthStore((state) => state.isLoading);
+  const checked = useRef(false);
+
+  // Con una sesion guardada al abrir la app se salta la bienvenida. Solo se
+  // mira una vez: las sesiones que nacen en ingresar o registro navegan solas
+  useEffect(() => {
+    if (authLoading || checked.current) return;
+    checked.current = true;
+    if (!useAuthStore.getState().session) return;
+    // Sin servidor se queda en la bienvenida y se puede ingresar de nuevo
+    cargarMiPerfil()
+      .then((result) => router.replace(result === 'listo' ? '/home' : '/registro'))
+      .catch(() => {});
+  }, [authLoading]);
+
   // Google y Apple todavia no estan conectados: entran con la cuenta de la demo
   const enterWithProvider = () => {
     useProfileStore.getState().signIn();
