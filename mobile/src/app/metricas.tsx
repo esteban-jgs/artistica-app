@@ -190,7 +190,7 @@ export default function MetricasScreen() {
           <View className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
             <Ionicons name="lock-closed-outline" size={18} color={colors.stone[800]} />
             <Text className="flex-1 text-sm text-stone-800">
-              Con el plan Estudio ves también qué días, a qué hora y desde dónde te consultan.
+              Con el plan Estudio ves todo tu historial, tus publicaciones más vistas, qué obras te traen consultas y qué días, a qué hora y desde dónde te consultan.
             </Text>
           </View>
         )}
