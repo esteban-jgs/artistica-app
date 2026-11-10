@@ -273,7 +273,7 @@ async def test_06_un_medio_del_bucket_privado_ni_se_analiza_ni_se_encola(
         EstadoMedia.PENDIENTE
     )
 
-    # Tampoco se encola al confirmar la subida
+    # Tampoco se encola al confirmar la subida, ni siquiera la miniatura (DT27)
     privado, subida = await solicitar_subida(
         sesion_api,
         almacen,
@@ -301,7 +301,6 @@ async def test_06_un_medio_del_bucket_privado_ni_se_analiza_ni_se_encola(
     )
     encolados = {tuple(fila) for fila in (await sesion_api.execute(stmt)).all()}
     assert encolados == {
-        ("generate_thumbnail", str(privado.id)),
         ("generate_thumbnail", str(publico.id)),
         ("moderar_medio", str(publico.id)),
     }

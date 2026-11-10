@@ -13,6 +13,7 @@ from src.api.v1 import (
     pedidos,
     perfiles,
     publicaciones,
+    reportes,
     social,
 )
 from src.core.config import settings
@@ -27,6 +28,7 @@ api_router.include_router(comentarios.router)
 api_router.include_router(busqueda.router)
 api_router.include_router(consultas.router)
 api_router.include_router(pedidos.router)
+api_router.include_router(reportes.router)
 api_router.include_router(moderacion.router)
 api_router.include_router(metricas.router)
 api_router.include_router(pagos.router)
