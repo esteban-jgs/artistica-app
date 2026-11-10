@@ -17,6 +17,7 @@ import {
 } from '@/stores/commissions-store';
 import { colones } from '@/lib/artistas';
 import { contraparte, type Consulta, useBandeja, useNoLeidos } from '@/lib/consultas';
+import { type Aviso, useAvisos } from '@/lib/avisos';
 import { proximoPaso, usePedidos } from '@/lib/pedidos';
 import { colorDe } from '@/lib/publicaciones';
 import { haceCuanto } from '@/lib/tiempo';
@@ -197,6 +198,32 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
   );
 }
 
+function NotisApi({ avisos }: { avisos: Aviso[] }) {
+  if (avisos.length === 0) {
+    return <EmptyState icon="notifications-outline" text="Estás al día: no hay mensajes sin leer ni encargos esperándote." />;
+  }
+  return (
+    <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
+      {avisos.map((aviso, index) => (
+        <Pressable
+          key={aviso.id}
+          onPress={aviso.ir}
+          className={index < avisos.length - 1 ? 'flex-row items-center gap-3 border-b border-sand-300 py-3' : 'flex-row items-center gap-3 py-3'}>
+          <Avatar initial={aviso.quien.charAt(0).toUpperCase()} color={colorDe(aviso.handle)} />
+          <View className="flex-1">
+            <Text className="text-sm text-ink">
+              <Text className="font-semibold">{aviso.quien}</Text>
+              {aviso.id.startsWith('chat-') ? ` ${aviso.texto}` : `: ${aviso.texto}`}
+            </Text>
+            <Text className="text-xs text-stone-600">{haceCuanto(aviso.cuando)}</Text>
+          </View>
+          <Ionicons name={aviso.icono} size={18} color={colors.accent.DEFAULT} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export default function MensajesScreen() {
   const { scrollY, onScroll } = useCorkScroll();
   // Alto real del encabezado flotante: cambia al abrir la busqueda.
@@ -237,7 +264,8 @@ export default function MensajesScreen() {
   const pendingCommissions = isDemo
     ? commissions.filter((item) => nextStepOf(item).mine).length
     : (pedidosApi.data?.pages.flatMap((page) => page.items) ?? []).filter((p) => proximoPaso(p).mio).length;
-  const unreadNotifications = notifications.filter((item) => !item.read).length;
+  const avisos = useAvisos(!isDemo);
+  const unreadNotifications = isDemo ? notifications.filter((item) => !item.read).length : avisos.length;
 
   const toggleSearch = () => {
     setSearching((value) => !value);
@@ -361,7 +389,10 @@ export default function MensajesScreen() {
             })
           ))}
 
+        {tab === 'notificaciones' && !isDemo && <NotisApi avisos={avisos} />}
+
         {tab === 'notificaciones' &&
+          isDemo &&
           (notificationList.length === 0 ? (
             <EmptyState icon="notifications-outline" text="No tenés notificaciones." />
           ) : (
