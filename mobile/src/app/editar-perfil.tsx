@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { actualizarMiPerfil, aPerfilDeLaApp } from '@/lib/perfiles';
 import { hasForbiddenContact, PROVINCES, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -21,6 +22,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export default function EditarPerfilScreen() {
   const profile = useProfileStore((state) => state.profile);
   const updateProfile = useProfileStore((state) => state.updateProfile);
+  const setProfile = useProfileStore((state) => state.setProfile);
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const [saving, setSaving] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [role, setRole] = useState(profile.role);
   const [bio, setBio] = useState(profile.bio);
   const [about, setAbout] = useState(profile.about);
@@ -43,9 +48,9 @@ export default function EditarPerfilScreen() {
     return null;
   })();
 
-  const save = () => {
-    if (error) return;
-    updateProfile({
+  const save = async () => {
+    if (error || saving) return;
+    const changes = {
       role: role.trim(),
       bio: bio.trim(),
       about: about.trim(),
@@ -54,7 +59,26 @@ export default function EditarPerfilScreen() {
       priceLow: low,
       priceHigh: high,
       openUntil: openUntil.trim(),
-    });
+    };
+    if (!isDemo) {
+      setSaving(true);
+      setServerError(null);
+      try {
+        // El backend guarda bio, provincia y categorias; el resto queda en la app por ahora
+        const saved = await actualizarMiPerfil({
+          bio: changes.bio,
+          provincia: PROVINCES.includes(place) ? place : null,
+          ...(profile.isArtist ? { categorias: changes.role ? [changes.role] : [] } : {}),
+        });
+        setProfile(aPerfilDeLaApp(saved, { ...profile, ...changes }));
+        router.back();
+      } catch (cause) {
+        setServerError(cause instanceof Error ? cause.message : 'No pudimos guardar. Intentá de nuevo.');
+        setSaving(false);
+      }
+      return;
+    }
+    updateProfile(changes);
     router.back();
   };
 
@@ -70,9 +94,9 @@ export default function EditarPerfilScreen() {
           <Text className="text-base font-semibold text-ink">Editar perfil</Text>
           <Pressable
             onPress={save}
-            disabled={error !== null}
-            className={error === null ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
-            <Text className="text-sm font-semibold text-sand-50">Guardar</Text>
+            disabled={error !== null || saving}
+            className={error === null && !saving ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
+            <Text className="text-sm font-semibold text-sand-50">{saving ? 'Guardando…' : 'Guardar'}</Text>
           </Pressable>
         </View>
 
@@ -190,7 +214,7 @@ export default function EditarPerfilScreen() {
               </Field>
             )}
 
-            {error && <Text className="text-sm text-accent">{error}</Text>}
+            {(error ?? serverError) && <Text className="text-sm text-accent">{error ?? serverError}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

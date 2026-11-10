@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { isBackendConfigured } from '@/lib/api';
+import { ingresar } from '@/lib/sesion';
+import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { DEMO_ACCOUNT, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -16,21 +19,38 @@ export default function IngresarScreen() {
   const [password, setPassword] = useState(DEMO_ACCOUNT.password);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
-  const canSubmit = email.trim() !== '' && password !== '';
+  const canSubmit = email.trim() !== '' && password !== '' && !sending;
 
-  const submit = () => {
-    if (email.trim().toLowerCase() !== DEMO_ACCOUNT.email || password !== DEMO_ACCOUNT.password) {
+  const submit = async () => {
+    // La cuenta de la demo entra sin red
+    if (email.trim().toLowerCase() === DEMO_ACCOUNT.email && password === DEMO_ACCOUNT.password) {
+      signIn();
+      loadDemo();
+      router.replace('/home');
+      return;
+    }
+    if (!isBackendConfigured) {
       setError('El correo o la contraseña no coinciden.');
       return;
     }
-    signIn();
-    loadDemo();
-    router.replace('/home');
+    setSending(true);
+    try {
+      const result = await ingresar(email, password);
+      router.replace(result === 'listo' ? '/home' : '/registro');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No pudimos ingresar. Intentá de nuevo.');
+    } finally {
+      setSending(false);
+    }
   };
 
-  const forgotPassword = () =>
+  const forgotPassword = () => {
+    // Se responde igual exista o no la cuenta, para no revelar que correos estan registrados
+    if (supabase && email.trim() !== '') supabase.auth.resetPasswordForEmail(email.trim()).catch(() => {});
     Alert.alert('Revisá tu correo', `Si ${email.trim() || 'tu correo'} tiene cuenta, te mandamos un enlace para cambiar la contraseña.`);
+  };
 
   const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
 
@@ -99,7 +119,7 @@ export default function IngresarScreen() {
               onPress={submit}
               disabled={!canSubmit}
               className={canSubmit ? 'items-center rounded-full bg-accent py-3.5' : 'items-center rounded-full bg-accent/40 py-3.5'}>
-              <Text className="text-base font-semibold text-sand-50">Ingresar</Text>
+              <Text className="text-base font-semibold text-sand-50">{sending ? 'Ingresando…' : 'Ingresar'}</Text>
             </Pressable>
 
             <Pressable onPress={() => router.replace('/registro')} className="items-center py-2">

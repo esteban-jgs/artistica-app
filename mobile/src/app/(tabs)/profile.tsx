@@ -8,6 +8,8 @@ import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
 import { PolaroidGrid } from '@/components/polaroid-grid';
+import { aPerfilDeLaApp, hacerseArtista } from '@/lib/perfiles';
+import { cerrarSesion } from '@/lib/sesion';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW, roleColors } from '@/theme';
@@ -57,6 +59,8 @@ export default function PerfilScreen() {
   const [tab, setTab] = useState<'portafolio' | 'sobre-mi'>('portafolio');
   const profile = useProfileStore((state) => state.profile);
   const becomeArtist = useProfileStore((state) => state.becomeArtist);
+  const setProfile = useProfileStore((state) => state.setProfile);
+  const isDemo = useProfileStore((state) => state.isDemo);
   const allPosts = usePostsStore((state) => state.posts);
   const { scrollY, onScroll } = useCorkScroll();
   const headerOffset = useGlassHeaderOffset();
@@ -89,10 +93,24 @@ export default function PerfilScreen() {
   const openAccountMenu = () =>
     Alert.alert('Tu cuenta', `@${profile.handle}`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar sesión', style: 'destructive', onPress: () => router.replace('/') },
+      {
+        text: 'Cerrar sesión',
+        style: 'destructive',
+        onPress: () => {
+          cerrarSesion().finally(() => router.replace('/'));
+        },
+      },
     ]);
 
-  const activateArtist = () => {
+  const activateArtist = async () => {
+    if (!isDemo) {
+      try {
+        setProfile(aPerfilDeLaApp(await hacerseArtista(), profile));
+      } catch (cause) {
+        Alert.alert('No se pudo activar', cause instanceof Error ? cause.message : 'Intentá de nuevo.');
+        return;
+      }
+    }
     becomeArtist();
     router.push('/editar-perfil');
   };

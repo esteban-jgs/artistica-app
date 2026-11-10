@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ApiError, isBackendConfigured } from '@/lib/api';
+import { cerrarSesion, completarPerfil, crearCuenta, datosPendientes } from '@/lib/sesion';
+import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { usePostsStore } from '@/stores/posts-store';
 import { handleError, hasForbiddenContact, useProfileStore } from '@/stores/profile-store';
@@ -64,6 +67,8 @@ export default function RegistroScreen() {
   const register = useProfileStore((state) => state.register);
   const clearAccount = useCommissionsStore((state) => state.clearAccount);
   const posts = usePostsStore((state) => state.posts);
+  // Con sesion pero sin perfil (entro despues de confirmar el correo) solo falta el perfil
+  const completing = useAuthStore((state) => state.session !== null);
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
   const [handleEdited, setHandleEdited] = useState(false);
@@ -72,9 +77,28 @@ export default function RegistroScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isArtist, setIsArtist] = useState(true);
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [takenHandle, setTakenHandle] = useState<string | null>(null);
 
-  // Los usuarios que ya existen en la demo: la cuenta propia y los artistas del feed
-  const takenHandles = new Set(['lunaatelier', ...posts.map((post) => toHandle(post.name))]);
+  // Lo que se dejo guardado al crear la cuenta antes de confirmar el correo
+  useEffect(() => {
+    if (!completing) return;
+    datosPendientes().then((pending) => {
+      if (!pending) return;
+      if (pending.nombre) setName(pending.nombre);
+      if (pending.handle) {
+        setHandle(pending.handle);
+        setHandleEdited(true);
+      }
+      if (pending.es_artista !== undefined) setIsArtist(pending.es_artista);
+    });
+  }, [completing]);
+
+  // Sin backend se valida contra los usuarios de la demo; con backend responde el servidor (409)
+  const takenHandles = isBackendConfigured
+    ? new Set(takenHandle ? [takenHandle] : [])
+    : new Set(['lunaatelier', ...posts.map((post) => toHandle(post.name))]);
 
   const nameError = (() => {
     if (name.trim() === '') return 'Poné tu nombre o el de tu taller.';
@@ -82,8 +106,8 @@ export default function RegistroScreen() {
     return null;
   })();
   const handleProblem = handleError(handle) ?? (takenHandles.has(handle) ? 'Ese usuario ya existe.' : null);
-  const emailError = EMAIL_PATTERN.test(email.trim()) ? null : 'Revisá el correo.';
-  const passwordError = password.length >= PASSWORD_MIN ? null : `Mínimo ${PASSWORD_MIN} caracteres.`;
+  const emailError = completing || EMAIL_PATTERN.test(email.trim()) ? null : 'Revisá el correo.';
+  const passwordError = completing || password.length >= PASSWORD_MIN ? null : `Mínimo ${PASSWORD_MIN} caracteres.`;
   const isValid = !nameError && !handleProblem && !emailError && !passwordError;
 
   const changeName = (text: string) => {
@@ -92,12 +116,64 @@ export default function RegistroScreen() {
     if (!handleEdited) setHandle(toHandle(text).slice(0, 30));
   };
 
-  const submit = () => {
-    setSubmitted(true);
-    if (!isValid) return;
+  const submitLocal = () => {
     register({ name: name.trim(), handle, isArtist });
     clearAccount();
     router.replace('/home');
+  };
+
+  const submitRemote = async () => {
+    const profileData = { handle, nombre: name.trim(), esArtista: isArtist };
+    if (!completing) {
+      const hasSession = await crearCuenta(email, password, {
+        nombre: profileData.nombre,
+        handle,
+        es_artista: isArtist,
+      });
+      if (!hasSession) {
+        Alert.alert(
+          'Confirmá tu correo',
+          `Te mandamos un enlace a ${email.trim()}. Cuando lo abras, ingresá con tu correo y contraseña.`,
+        );
+        router.replace('/ingresar');
+        return;
+      }
+    }
+    try {
+      await completarPerfil(profileData);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409 && /handle/i.test(cause.message)) {
+        setTakenHandle(handle);
+        return;
+      }
+      throw cause;
+    }
+    router.replace('/home');
+  };
+
+  const submit = async () => {
+    setSubmitted(true);
+    setServerError(null);
+    if (!isValid || sending) return;
+    if (!isBackendConfigured) {
+      submitLocal();
+      return;
+    }
+    setSending(true);
+    try {
+      await submitRemote();
+    } catch (cause) {
+      setServerError(cause instanceof Error ? cause.message : 'No pudimos crear la cuenta. Intentá de nuevo.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const goBack = async () => {
+    // Quien abandona a medio completar no queda con una sesion sin perfil
+    if (completing) await cerrarSesion();
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
@@ -107,7 +183,7 @@ export default function RegistroScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center px-5 py-3">
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable onPress={goBack} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
         </View>
@@ -118,9 +194,13 @@ export default function RegistroScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View className="gap-1">
-              <Text className="font-serif text-4xl italic text-ink">Creá tu cuenta</Text>
+              <Text className="font-serif text-4xl italic text-ink">
+                {completing ? 'Completá tu perfil' : 'Creá tu cuenta'}
+              </Text>
               <Text className="text-sm text-stone-700">
-                Publicar, abrir comisiones y recibir pedidos no tiene costo.
+                {completing
+                  ? 'Tu correo ya está confirmado. Solo falta cómo te van a ver en Artística.'
+                  : 'Publicar, abrir comisiones y recibir pedidos no tiene costo.'}
               </Text>
             </View>
 
@@ -169,52 +249,71 @@ export default function RegistroScreen() {
               </View>
             </Field>
 
-            <Field label="Correo" error={show(emailError, email)}>
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="vos@correo.com"
-                placeholderTextColor={colors.stone[700]}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                className={inputClass}
-              />
-            </Field>
+            {!completing && (
+              <>
+                <Field label="Correo" error={show(emailError, email)}>
+                  <TextInput
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="vos@correo.com"
+                    placeholderTextColor={colors.stone[700]}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    className={inputClass}
+                  />
+                </Field>
 
-            <Field label="Contraseña" error={show(passwordError, password)}>
-              <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  className="flex-1 px-4 py-3 text-base text-ink"
-                />
-                <Pressable
-                  onPress={() => setShowPassword((value) => !value)}
-                  hitSlop={8}
-                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
-                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.stone[700]} />
-                </Pressable>
-              </View>
-            </Field>
+                <Field label="Contraseña" error={show(passwordError, password)}>
+                  <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
+                    <TextInput
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      className="flex-1 px-4 py-3 text-base text-ink"
+                    />
+                    <Pressable
+                      onPress={() => setShowPassword((value) => !value)}
+                      hitSlop={8}
+                      accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color={colors.stone[700]}
+                      />
+                    </Pressable>
+                  </View>
+                </Field>
+              </>
+            )}
+
+            {serverError && <Text className="text-sm text-accent">{serverError}</Text>}
 
             <Pressable
               onPress={submit}
-              className={isValid ? 'items-center rounded-full bg-accent py-3.5' : 'items-center rounded-full bg-accent/40 py-3.5'}>
-              <Text className="text-base font-semibold text-sand-50">Crear cuenta</Text>
+              disabled={sending}
+              className={
+                isValid && !sending
+                  ? 'items-center rounded-full bg-accent py-3.5'
+                  : 'items-center rounded-full bg-accent/40 py-3.5'
+              }>
+              <Text className="text-base font-semibold text-sand-50">
+                {sending ? 'Creando…' : completing ? 'Listo' : 'Crear cuenta'}
+              </Text>
             </Pressable>
 
             <Text className="text-center text-xs text-stone-700">
               Al crear tu cuenta aceptás que en Artística solo se publica arte hecho por personas.
             </Text>
 
-            <Pressable onPress={() => router.replace('/ingresar')} className="items-center py-2">
-              <Text className="text-sm text-stone-800">
-                ¿Ya tenés cuenta? <Text className="font-semibold text-accent">Ingresá</Text>
-              </Text>
-            </Pressable>
+            {!completing && (
+              <Pressable onPress={() => router.replace('/ingresar')} className="items-center py-2">
+                <Text className="text-sm text-stone-800">
+                  ¿Ya tenés cuenta? <Text className="font-semibold text-accent">Ingresá</Text>
+                </Text>
+              </Pressable>
+            )}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
