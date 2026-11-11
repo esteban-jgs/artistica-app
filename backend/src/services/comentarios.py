@@ -52,6 +52,8 @@ class RespuestaDetalle:
     me_gusta_total: int = 0
     # Nulo si nadie mira
     mi_me_gusta: bool | None = None
+    # A quien se respondia. Nulo en un comentario de primer nivel
+    respondiendo_a: Profile | None = None
 
 
 @dataclass(frozen=True)
@@ -121,7 +123,9 @@ async def totales_por_publicacion(
 async def _autores(
     session: AsyncSession, comentarios: Sequence[Comentario]
 ) -> dict[uuid.UUID, Profile]:
+    # Autores y personas a quienes se respondia, en una sola consulta
     ids = {c.profile_id for c in comentarios}
+    ids |= {c.respondiendo_a_id for c in comentarios if c.respondiendo_a_id}
     filas = await session.execute(select(Profile).where(Profile.id.in_(ids)))
     return {p.id: p for p in filas.scalars()}
 
@@ -199,6 +203,7 @@ def _respuesta(
         autor=autores[comentario.profile_id],
         me_gusta_total=totales.get(comentario.id, 0),
         mi_me_gusta=None if mias is None else comentario.id in mias,
+        respondiendo_a=autores.get(comentario.respondiendo_a_id),
     )
 
 
@@ -251,6 +256,7 @@ async def comentar(
 ) -> ComentarioDetalle:
     await _exigir_publicacion(session, publicacion_id)
     destino = None
+    respondiendo_a = None
     if respuesta_a is not None:
         stmt = _visibles().where(
             Comentario.id == respuesta_a, Comentario.publicacion_id == publicacion_id
@@ -259,16 +265,23 @@ async def comentar(
         if objetivo is None:
             raise ReglaDeNegocioViolada(MOTIVO_RESPUESTA_INVALIDA)
         destino = destino_de_respuesta(objetivo.id, objetivo.respuesta_a_id)
+        respondiendo_a = await session.get(Profile, objetivo.profile_id)
     comentario = Comentario(
         id=uuid.uuid4(),
         publicacion_id=publicacion_id,
         profile_id=usuario.id,
         texto=texto,
         respuesta_a_id=destino,
+        respondiendo_a_id=None if respondiendo_a is None else respondiendo_a.id,
     )
     session.add(comentario)
     await session.flush()
-    return ComentarioDetalle(comentario=comentario, autor=usuario, mi_me_gusta=False)
+    return ComentarioDetalle(
+        comentario=comentario,
+        autor=usuario,
+        mi_me_gusta=False,
+        respondiendo_a=respondiendo_a,
+    )
 
 
 async def listar(

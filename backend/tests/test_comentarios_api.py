@@ -489,3 +489,79 @@ async def test_10_rls(sesion_api):
         )
     )
     assert politicas.scalar_one() == 0
+
+
+# Etiqueta al responder
+
+
+async def test_11_responder_a_una_respuesta_etiqueta_a_su_autor(
+    cliente, sesion_api, autenticar_como
+):
+    reloj = Reloj()
+    artista = await _perfil(sesion_api)
+    ana = await _publico(sesion_api)
+    yo = await _publico(sesion_api)
+    publicacion = await _publicacion(sesion_api, artista)
+    comentario = await _comentario(sesion_api, publicacion, artista, reloj)
+    respuesta_de_ana = await _comentario(
+        sesion_api, publicacion, ana, reloj, respuesta_a=comentario
+    )
+    autenticar_como(yo.id)
+
+    # Un comentario de primer nivel no etiqueta a nadie
+    r = await cliente.post(_comentarios_ruta(publicacion), json={"texto": "Hola"})
+    assert r.status_code == 201
+    assert r.json()["respondiendo_a"] is None
+
+    # Responder a la respuesta de otra persona guarda a quien se respondia
+    r = await cliente.post(
+        _comentarios_ruta(publicacion),
+        json={"texto": "Gracias", "respuesta_a": str(respuesta_de_ana.id)},
+    )
+    assert r.status_code == 201
+    assert r.json()["respondiendo_a"] == {"handle": ana.handle, "nombre": ana.nombre}
+    guardada = await sesion_api.get(Comentario, uuid.UUID(r.json()["id"]))
+    assert guardada.respuesta_a_id == comentario.id
+    assert guardada.respondiendo_a_id == ana.id
+
+    # Responder al de primer nivel etiqueta a su autor
+    r = await cliente.post(
+        _comentarios_ruta(publicacion),
+        json={"texto": "Gracias", "respuesta_a": str(comentario.id)},
+    )
+    assert r.json()["respondiendo_a"]["handle"] == artista.handle
+
+
+async def test_12_los_listados_traen_respondiendo_a(
+    cliente, sesion_api, autenticar_como
+):
+    reloj = Reloj()
+    artista = await _perfil(sesion_api)
+    ana = await _publico(sesion_api)
+    yo = await _publico(sesion_api)
+    publicacion = await _publicacion(sesion_api, artista)
+    comentario = await _comentario(sesion_api, publicacion, artista, reloj)
+    de_ana = await _comentario(
+        sesion_api, publicacion, ana, reloj, respuesta_a=comentario
+    )
+    autenticar_como(yo.id)
+    r = await cliente.post(
+        _comentarios_ruta(publicacion),
+        json={"texto": "Gracias", "respuesta_a": str(de_ana.id)},
+    )
+    assert r.status_code == 201
+
+    r = await cliente.get(_comentarios_ruta(publicacion))
+    item = r.json()["items"][0]
+    assert item["respondiendo_a"] is None
+    # La de Ana se sembro sin etiqueta: queda nula. La nueva etiqueta a Ana
+    assert [x["respondiendo_a"] for x in item["respuestas"]] == [
+        None,
+        {"handle": ana.handle, "nombre": ana.nombre},
+    ]
+
+    r = await cliente.get(_respuestas_ruta(comentario.id))
+    assert [x["respondiendo_a"] for x in r.json()["items"]] == [
+        None,
+        {"handle": ana.handle, "nombre": ana.nombre},
+    ]

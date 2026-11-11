@@ -45,6 +45,13 @@ class NuevoComentario(BaseModel):
 # Salida
 
 
+class PerfilEtiquetado(BaseModel):
+    """A quien se respondia: lo que la app necesita para mostrar @handle."""
+
+    handle: str
+    nombre: str
+
+
 def _campos(detalle: RespuestaDetalle) -> dict:
     comentario = detalle.comentario
     return {
@@ -54,6 +61,14 @@ def _campos(detalle: RespuestaDetalle) -> dict:
         "created_at": comentario.created_at,
         "me_gusta_total": detalle.me_gusta_total,
         "mi_me_gusta": detalle.mi_me_gusta,
+        "respondiendo_a": (
+            None
+            if detalle.respondiendo_a is None
+            else PerfilEtiquetado(
+                handle=detalle.respondiendo_a.handle,
+                nombre=detalle.respondiendo_a.nombre,
+            )
+        ),
     }
 
 
@@ -66,6 +81,8 @@ class RespuestaComentario(BaseModel):
     me_gusta_total: int
     # Nulo sin token
     mi_me_gusta: bool | None
+    # Nulo en un comentario de primer nivel
+    respondiendo_a: PerfilEtiquetado | None
 
     @classmethod
     def desde(cls, detalle: RespuestaDetalle) -> Self:
