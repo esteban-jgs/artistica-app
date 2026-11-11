@@ -121,7 +121,19 @@ PALETAS = [
 _imagenes_carpeta = sorted(
     p for p in (CARPETA.iterdir() if CARPETA else []) if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
 )
-_siguiente = 0
+
+
+def orden_de_imagenes():
+    """Que imagen de la carpeta usa cada paso, siempre la misma: obras y
+    publicaciones de cada artista en orden, y al final la vista previa.
+
+    Antes era un contador que volvia a cero en cada corrida: al retomar una
+    corrida cortada, las imagenes quedaban corridas (ver reparar_imagenes.py)."""
+    orden = []
+    for clave, datos in ARTISTAS.items():
+        orden += [f"{clave}.{o['clave']}" for o in datos["obras"]]
+        orden += [f"{clave}.{p['clave']}" for p in datos["publicaciones"]]
+    return orden + ["vista_previa_aniversario"]
 
 
 def dibujar(semilla):
@@ -149,10 +161,9 @@ def dibujar(semilla):
 
 
 def imagen_jpeg(semilla):
-    global _siguiente
     if _imagenes_carpeta:
-        img = Image.open(_imagenes_carpeta[_siguiente % len(_imagenes_carpeta)]).convert("RGB")
-        _siguiente += 1
+        indice = orden_de_imagenes().index(semilla)
+        img = Image.open(_imagenes_carpeta[indice % len(_imagenes_carpeta)]).convert("RGB")
         img.thumbnail((1600, 1600))
     else:
         img = dibujar(semilla)
