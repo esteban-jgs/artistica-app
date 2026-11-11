@@ -337,7 +337,7 @@ function ChatApi({ id }: { id: string }) {
             </View>
           ) : error ? (
             <View className="flex-1 justify-center px-5">
-              <ErrorState onRetry={reintentar} />
+              <ErrorState onRetry={reintentar} error={error} />
             </View>
           ) : (
             <ScrollView

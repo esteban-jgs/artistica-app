@@ -60,6 +60,33 @@ function readDetail(body: unknown): string | null {
   return null;
 }
 
+// Los ids de las rutas pueden llegar de un deep link (artistica://...), asi que
+// ninguna parte variable puede cambiar a que endpoint se llama: cada segmento
+// del camino es un id, un handle o una palabra fija, y la consulta (lo que va
+// despues de "?") la arman las funciones de lib con encodeURIComponent
+const SEGMENTO = /^[A-Za-z0-9_-]+$/;
+
+export function rutaSegura(path: string) {
+  const [camino, ...resto] = path.split('?');
+  const consulta = resto.join('?');
+  const segmentos = camino.split('/').slice(1);
+  if (!camino.startsWith('/') || segmentos.some((s) => !SEGMENTO.test(s))) return false;
+  // Un "?" o un "#" de mas, o una barra en la consulta, delatan un valor que se metio en el camino
+  return resto.length <= 1 && !/[/?#\\]/.test(consulta);
+}
+
+// La sesion vencio o la revocaron: el layout decide que hacer (cerrar sesion
+// y volver a la bienvenida). Se avisa una sola vez aunque fallen varias a la vez
+let alVencerSesion: (() => void) | null = null;
+let avisando = false;
+
+export function cuandoVenzaLaSesion(fn: () => void) {
+  alVencerSesion = fn;
+  return () => {
+    if (alVencerSesion === fn) alVencerSesion = null;
+  };
+}
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -68,6 +95,7 @@ type RequestOptions = {
 
 export async function api<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
   if (!API_URL || !supabase) throw new ApiError(0, 'La app no está conectada al servidor.');
+  if (!rutaSegura(path)) throw new ApiError(400, 'El enlace no es válido.');
 
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -94,6 +122,14 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
   } finally {
     clearTimeout(aviso);
     if (lenta) useRedStore.getState().restar();
+  }
+
+  if (response.status === 401 && headers.Authorization && alVencerSesion && !avisando) {
+    avisando = true;
+    alVencerSesion();
+    setTimeout(() => {
+      avisando = false;
+    }, 3000);
   }
 
   if (response.status === 204) return undefined as T;

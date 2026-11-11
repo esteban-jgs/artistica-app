@@ -189,6 +189,8 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
   const starScale = useSharedValue(1);
 
   const handleLikePress = () => {
+    // Mientras viaja el anterior, otro toque podria llegar desordenado al servidor
+    if (post.remote && meGusta.isPending) return;
     const nowLiked = !liked;
     if (post.remote) meGusta.mutate({ id: post.id, liked: nowLiked });
     useLibraryStore.getState().setLiked(post, nowLiked);

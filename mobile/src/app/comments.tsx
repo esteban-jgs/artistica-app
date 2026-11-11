@@ -436,6 +436,8 @@ export default function ComentariosScreen() {
   };
 
   const toggleLike = (item: Item) => {
+    // Un segundo toque sobre el mismo comentario espera a que llegue el primero
+    if (remote && api.meGusta.isPending && api.meGusta.variables?.id === item.id) return;
     haptics.tap();
     if (remote) {
       api.meGusta.mutate({ id: item.id, liked: !item.liked });

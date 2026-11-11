@@ -526,7 +526,7 @@ function ArtistaApi({ handle }: { handle: string }) {
                 haptics.tap();
                 seguir.mutate(!loSigo);
               }}
-              disabled={!social.data}
+              disabled={!social.data || seguir.isPending}
               className={loSigo ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'}>
               <Text className={loSigo ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
                 {loSigo ? 'Siguiendo' : 'Seguir'}

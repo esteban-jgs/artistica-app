@@ -47,7 +47,19 @@ export function ErrorInline({ texto, onRetry }: { texto: string; onRetry: () => 
   );
 }
 
-export function ErrorState({ onRetry }: { onRetry: () => void }) {
+// Con el error a mano se distingue lo que pasó: un enlace roto o ajeno no se
+// presenta como un problema de conexión, ni se ofrece reintentar lo que no va a cambiar
+export function ErrorState({ onRetry, error }: { onRetry: () => void; error?: unknown }) {
+  const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) : 0;
+  if (status === 400) {
+    return <EmptyState icon="link-outline" title="El enlace no es válido" message="Puede que esté incompleto o modificado." />;
+  }
+  if (status === 403) {
+    return <EmptyState icon="lock-closed-outline" title="No tenés acceso a esto" message="Es de otra cuenta." />;
+  }
+  if (status === 404) {
+    return <EmptyState icon="help-circle-outline" title="Esto no existe" message="Puede que lo hayan borrado." />;
+  }
   return (
     <EmptyState
       icon="cloud-offline-outline"

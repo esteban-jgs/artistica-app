@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { haptics } from '@/lib/haptics';
-import { colones } from '@/lib/artistas';
+import { colones, useObra } from '@/lib/artistas';
 import { laQuiero, METODOS_DEMO, type Pedido, type ResultadoPago, useAccionesPedido, usePedido } from '@/lib/pedidos';
 import { useProfileStore } from '@/stores/profile-store';
 import { balanceOf, depositOf, formatColones, useCommissionsStore } from '@/stores/commissions-store';
@@ -320,6 +320,12 @@ function PagarObra({
   titulo?: string;
   artista?: string;
 }) {
+  // El precio, el titulo y si sigue a la venta salen del servidor, nunca de
+  // los parametros: un enlace armado no puede mostrar un precio distinto al que se cobra
+  const obra = useObra(obraId, true);
+  const datos = obra.data;
+  const precioReal = datos?.precio ?? null;
+  const aLaVenta = datos?.estado === 'disponible' && precioReal !== null;
   const queryClient = useQueryClient();
   const [metodo, setMetodo] = useState<string>(METODOS_DEMO[0].id);
   const [resultado, setResultado] = useState<ResultadoPago | null>(null);
@@ -359,9 +365,17 @@ function PagarObra({
 
         <ScrollView contentContainerClassName="gap-5 p-5">
           <View className="items-center gap-1 rounded-2xl bg-sand-50 p-5">
-            <Text className="text-xs font-semibold uppercase text-stone-700">{titulo ?? 'Obra'}</Text>
-            <Text className="font-serif text-4xl italic text-ink">{colones(precio)}</Text>
-            {artista && <Text className="text-xs text-stone-700">De {artista}</Text>}
+            <Text className="text-xs font-semibold uppercase text-stone-700">{datos?.titulo ?? titulo ?? 'Obra'}</Text>
+            <Text className="font-serif text-4xl italic text-ink">{precioReal ? colones(precioReal) : '…'}</Text>
+            {(datos?.artista_handle || artista) && (
+              <Text className="text-xs text-stone-700">De {datos ? `@${datos.artista_handle}` : artista}</Text>
+            )}
+            {datos && !aLaVenta && (
+              <Text className="mt-1 text-center text-sm font-semibold text-accent-dark">
+                {datos.estado === 'vendida' ? 'Esta obra ya se vendió.' : 'Esta obra no está a la venta.'}
+              </Text>
+            )}
+            {obra.isError && <Text className="mt-1 text-center text-sm text-accent-dark">No pudimos cargar la obra.</Text>}
           </View>
           <Text className="text-sm text-stone-800">
             El monto queda reservado en tu tarjeta y se cobra recién cuando el artista envía la obra. Si no la envía, la
@@ -408,7 +422,7 @@ function PagarObra({
           <Pressable
             accessibilityRole="button"
             onPress={comprar}
-            disabled={compra.isPending}
+            disabled={compra.isPending || !aLaVenta}
             className={
               compra.isPending
                 ? 'items-center rounded-full bg-accent/60 py-3.5'
@@ -417,7 +431,9 @@ function PagarObra({
             {compra.isPending ? (
               <ActivityIndicator color={colors.sand[50]} />
             ) : (
-              <Text className="text-base font-semibold text-sand-50">Reservar por {colones(precio)}</Text>
+              <Text className="text-base font-semibold text-sand-50">
+                {precioReal ? `Reservar por ${colones(precioReal)}` : 'Cargando la obra…'}
+              </Text>
             )}
           </Pressable>
         </View>
@@ -438,6 +454,6 @@ export default function PagarScreen() {
   }>();
   const isDemo = useProfileStore((state) => state.isDemo);
   if (isDemo) return <PagarDemo />;
-  if (obraId && precio) return <PagarObra obraId={obraId} precio={precio} titulo={titulo} artista={artista} />;
+  if (obraId) return <PagarObra obraId={obraId} precio={precio ?? ''} titulo={titulo} artista={artista} />;
   return <PagarApi id={id} cobro={cobro === 'saldo' ? 'saldo' : 'anticipo'} />;
 }

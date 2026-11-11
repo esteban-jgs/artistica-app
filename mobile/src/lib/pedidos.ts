@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as WebBrowser from 'expo-web-browser';
 
 import { api, ApiError } from '@/lib/api';
+import { abrirNavegador, abrirSesionDeAutenticacion } from '@/lib/enlaces';
 import type { PerfilResumido } from '@/lib/artistas';
 import { prepararImagen, subirImagen } from '@/lib/medios';
 import type { ImagenPublica, Pagina } from '@/lib/publicaciones';
@@ -129,7 +129,7 @@ async function completarTresDS(primero: ResultadoPago) {
   if (!primero.url_autenticacion || !primero.cobro) {
     throw new ApiError(0, 'El banco pidió una verificación pero no llegó la página. Intentá de nuevo.');
   }
-  await WebBrowser.openAuthSessionAsync(primero.url_autenticacion, RETORNO_PAGO);
+  await abrirSesionDeAutenticacion(primero.url_autenticacion, RETORNO_PAGO);
   // Se verifica igual si la persona cerro la pagina: la API consulta a la pasarela
   return verificarCobro(primero.cobro.id);
 }
@@ -227,7 +227,7 @@ export async function descargarFinal(pedidoId: string, entregableId: string) {
   const { url } = await api<{ url: string; expira_en: string }>(
     `/pedidos/${pedidoId}/entregables/${entregableId}/descarga`,
   );
-  await WebBrowser.openBrowserAsync(url);
+  await abrirNavegador(url);
 }
 
 // Lo que ve cada parte en cada estado: el texto del proximo paso y si le toca a quien mira

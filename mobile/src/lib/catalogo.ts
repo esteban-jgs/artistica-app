@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as WebBrowser from 'expo-web-browser';
 
 import { api } from '@/lib/api';
+import { abrirNavegador } from '@/lib/enlaces';
 import type { Obra, Servicio } from '@/lib/artistas';
 import { prepararImagen, subirImagen } from '@/lib/medios';
 import type { Pagina } from '@/lib/publicaciones';
@@ -131,7 +131,7 @@ export function useIniciarOnboarding() {
   return useMutation({
     mutationFn: async () => {
       const inicio = await api<Onboarding>('/perfiles/yo/onboarding', { method: 'POST' });
-      if (inicio.url_onboarding) await WebBrowser.openBrowserAsync(inicio.url_onboarding);
+      if (inicio.url_onboarding) await abrirNavegador(inicio.url_onboarding);
       return api<Onboarding>('/perfiles/yo/onboarding');
     },
     onSuccess: (estado) => queryClient.setQueryData(['perfil', 'onboarding'], estado),
