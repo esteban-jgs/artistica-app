@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from src.api.v1.router import api_router
@@ -72,6 +73,23 @@ app = FastAPI(
 )
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+
+def agregar_cors(aplicacion: FastAPI, origenes: list[str]) -> None:
+    """CORS solo para los origenes listados. Sin lista, no se agrega nada."""
+    if not origenes:
+        return
+    aplicacion.add_middleware(
+        CORSMiddleware,
+        allow_origins=origenes,
+        # El token viaja en Authorization, no en cookies
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+agregar_cors(app, settings.ORIGENES_CORS)
 
 
 # Manejadores de error. Starlette elige el de la clase mas especifica.
