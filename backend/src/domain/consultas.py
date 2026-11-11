@@ -60,15 +60,14 @@ TERMINACIONES = (
 
 _ESQUEMA = re.compile(r"https?://", re.IGNORECASE)
 _WWW = re.compile(r"(?<!\w)www\.", re.IGNORECASE)
-# Nombre con al menos una letra, subdominios opcionales y una terminacion
-# conocida que cierra la palabra. Arranca solo al inicio de una palabra, para
-# acotar el costo sobre textos de hasta 2000 caracteres.
-_DOMINIO = re.compile(
-    r"(?<![\w-])[\w-]*[^\W\d_][\w-]*(?:\.[\w-]+)*\.(?:"
-    + "|".join(sorted(TERMINACIONES, key=len, reverse=True))
-    + r")(?!\w)",
+# Cadena de etiquetas separadas por un punto. El recorrido es lineal: no hay
+# cuantificadores anidados ni reintentos desde cada posicion.
+_CADENA = re.compile(r"[\w-]+(?:\.[\w-]+)*")
+_TERMINACION = re.compile(
+    "(?:" + "|".join(TERMINACIONES) + r")(?!\w)",
     re.IGNORECASE,
 )
+_LETRA = re.compile(r"[^\W\d_]")
 
 
 class RolEnConsulta(enum.StrEnum):
@@ -81,9 +80,24 @@ def requiere_aviso(texto: str) -> bool:
     return contiene_contacto_prohibido(texto) or "sinpe" in texto.casefold()
 
 
+def _es_dominio(texto: str) -> bool:
+    """Una etiqueta con letra seguida, mas adelante, de una terminacion conocida.
+
+    Equivale a nombre con letra, subdominios opcionales y terminacion que cierra
+    la palabra, pero recorre cada cadena una sola vez.
+    """
+    for cadena in _CADENA.finditer(texto):
+        hay_letra = False
+        for etiqueta in cadena.group().split("."):
+            if hay_letra and _TERMINACION.match(etiqueta):
+                return True
+            hay_letra = hay_letra or _LETRA.search(etiqueta) is not None
+    return False
+
+
 def contiene_enlace(texto: str) -> bool:
     """Esquema http(s), www., dominio suelto con terminacion conocida o correo."""
-    return bool(_ESQUEMA.search(texto) or _WWW.search(texto) or _DOMINIO.search(texto))
+    return bool(_ESQUEMA.search(texto) or _WWW.search(texto) or _es_dominio(texto))
 
 
 @dataclass(frozen=True)
