@@ -73,6 +73,8 @@ type Item = {
   liked: boolean;
   // Comentario de primer nivel del que cuelga; vacio en uno de primer nivel
   parentId?: string;
+  // A quien se respondia: la API lo manda aparte del texto (E1)
+  respondiendoA?: { handle: string; nombre: string } | null;
   replies: Item[];
   repliesTotal: number;
 };
@@ -89,6 +91,7 @@ function desdeApi(r: Respuesta, parentId?: string): Item {
     likes: r.me_gusta_total,
     liked: r.mi_me_gusta ?? false,
     parentId,
+    respondiendoA: r.respondiendo_a,
     replies: [],
     repliesTotal: 0,
   };
@@ -124,21 +127,27 @@ function desdeDemo(c: Comment): Item {
   };
 }
 
-// "@handle resto": la etiqueta del principio se resalta y abre el perfil
+// "@handle resto": la etiqueta del principio se resalta y abre el perfil.
+// Con respondiendo_a (E1) la etiqueta viene de la API; sin eso, se lee del
+// texto, como en los comentarios de antes del lote 14 y en la demo
 const ETIQUETA = /^@([a-z0-9_]{3,30})(\s|$)/;
 
-function TextoConEtiqueta({ text }: { text: string }) {
+function TextoConEtiqueta({ text, respondiendoA }: { text: string; respondiendoA?: { handle: string } | null }) {
   const match = ETIQUETA.exec(text);
-  if (!match) return <Text className="text-xl leading-snug tracking-tight text-ink">{text}</Text>;
-  const handle = match[1];
+  const handle = respondiendoA?.handle ?? match?.[1];
+  if (!handle) return <Text className="text-xl leading-snug tracking-tight text-ink">{text}</Text>;
+  // Un comentario viejo puede traer la etiqueta en el texto y en respondiendo_a: se muestra una vez
+  const cuerpo = match && match[1] === handle ? text.slice(handle.length + 1).trimStart() : text;
   return (
     <Text className="text-xl leading-snug tracking-tight text-ink">
       <Text
         className="font-semibold text-accent-dark"
+        accessibilityRole="link"
+        accessibilityLabel={`Respuesta a @${handle}, ver su perfil`}
         onPress={() => router.push({ pathname: '/artista/[id]', params: { id: handle, name: handle } })}>
         @{handle}
       </Text>
-      {text.slice(handle.length + 1)}
+      {cuerpo ? ` ${cuerpo}` : ''}
     </Text>
   );
 }
@@ -325,7 +334,10 @@ export default function ComentariosScreen() {
   const [demo, setDemo] = useState<Item[]>(() => INITIAL_COMMENTS.map(desdeDemo));
   // Lo que cambio el total de la API desde que se abrio la hoja
   const [delta, setDelta] = useState(0);
-  const [replyingTo, setReplyingTo] = useState<{ parentId: string; handle: string; name: string } | null>(null);
+  // targetId es el comentario exacto que se responde; parentId, el de primer nivel del que cuelga
+  const [replyingTo, setReplyingTo] = useState<{ targetId: string; parentId: string; handle: string; name: string } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [loadingReplies, setLoadingReplies] = useState<string | null>(null);
   const inputRef = useRef<TextInput>(null);
@@ -350,8 +362,9 @@ export default function ComentariosScreen() {
 
   // Como en Instagram: todo cuelga del primer nivel y se etiqueta a quien se responde
   const startReply = (item: Item) => {
-    setReplyingTo({ parentId: item.parentId ?? item.id, handle: item.handle, name: item.name });
-    setDraft((prev) => (prev.startsWith(`@${item.handle} `) ? prev : `@${item.handle} `));
+    setReplyingTo({ targetId: item.id, parentId: item.parentId ?? item.id, handle: item.handle, name: item.name });
+    // La etiqueta ya no va en el texto: la arma la API con respondiendo_a (E1).
+    // En la demo, sin API, se guarda igual al lado del texto
     setError(null);
     inputRef.current?.focus();
   };
@@ -367,6 +380,7 @@ export default function ComentariosScreen() {
       time: 'ahora',
       likes: 0,
       liked: false,
+      respondiendoA: replyingTo ? { handle: replyingTo.handle, nombre: replyingTo.name } : null,
       replies: [],
       repliesTotal: 0,
     };
@@ -391,7 +405,7 @@ export default function ComentariosScreen() {
     setError(null);
     if (remote) {
       try {
-        await api.enviar.mutateAsync({ texto: text, respuestaA: replyingTo?.parentId });
+        await api.enviar.mutateAsync({ texto: text, respuestaA: replyingTo?.targetId, padre: replyingTo?.parentId });
         setDelta((value) => value + 1);
       } catch (cause) {
         // Lo escrito no se pierde: el motivo va arriba del campo (por ejemplo, un telefono)
@@ -475,7 +489,7 @@ export default function ComentariosScreen() {
           <Text className="text-base font-semibold text-ink">{item.name}</Text>
           <Text className="text-xs text-stone-600">{item.time}</Text>
         </View>
-        <TextoConEtiqueta text={item.text} />
+        <TextoConEtiqueta text={item.text} respondiendoA={item.respondiendoA} />
         <View className="flex-row gap-4">
           <Pressable onPress={() => startReply(item)} hitSlop={6} accessibilityRole="button">
             <Text className="text-sm font-semibold text-stone-600">Responder</Text>

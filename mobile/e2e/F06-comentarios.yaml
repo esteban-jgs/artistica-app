@@ -20,8 +20,7 @@ name: F06 Comentarios
     text: Responder
     index: 0
 - assertVisible: Respondiendo a .*
-# Como en Instagram, el campo ya trae la etiqueta de a quien se responde
-- assertVisible: '@.* '
+# La etiqueta ya no se escribe en el campo: se muestra en la respuesta publicada (E1)
 - inputText: Gracias
 - tapOn: Enviar comentario
 - assertVisible: '@.* Gracias'
