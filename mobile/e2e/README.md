@@ -33,11 +33,11 @@ maestro test .                        # todos
 
 ## Pruebas contra la API
 
-`api/prueba_api.py` hace las mismas llamadas que la app contra la API de la demo, flujo por flujo, sin emulador. Crea dos cuentas de prueba ya confirmadas (`prueba.artista.*@artistica.test` y `prueba.cliente.*@artistica.test`) con la API de administración de Supabase, así que necesita la service key de `backend/.env`. Nunca imprime llaves ni tokens.
+`api/prueba_api.py` hace las mismas llamadas que la app contra la API de la demo, flujo por flujo, sin emulador. Crea dos cuentas de prueba ya confirmadas (`prueba.artista.*@artistica.test` y `prueba.cliente.*@artistica.test`) con la API de administración de Supabase, así que necesita la service key de `backend/.env.demo`. Nunca imprime llaves ni tokens.
 
 ```sh
-python3 -I e2e/api/prueba_api.py .env ../backend/.env          # todos los flujos
-python3 -I e2e/api/prueba_api.py .env ../backend/.env f03 f06  # algunos
+python3 -I e2e/api/prueba_api.py .env ../backend/.env.demo          # todos los flujos
+python3 -I e2e/api/prueba_api.py .env ../backend/.env.demo f03 f06  # algunos
 ```
 
 Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y publicar), `f04` (Explorar y búsqueda), `f05` (me gusta y seguir), `f06` (comentarios), `f08` (perfil de un artista, seguir y seguidores), `f09` (servicios del artista), `f10` (onboarding), `f11` (consulta y chat), `f12` (encargo completo con pagos), `f13` (evento con fecha, lugar, anticipo y saldo), `f14` (obra disponible: La quiero y despacho), `f15` (contraoferta, rechazo, cancelación, listas de pedidos y disputa), `metricas` (vistas y panel del artista), `similares` (obras con estilo parecido) y `reportes` (reportar contenido y miniaturas). Las cuentas y los ids quedan en `api/estado.json`, ignorado por git, y se reusan en la siguiente corrida.
@@ -53,8 +53,8 @@ Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y pu
 | Andrea y Diego, su gata como Yuumi | Chat sin cotizar | Cotizar desde el chat |
 
 ```sh
-python3 -I e2e/api/semilla_demo.py .env ../backend/.env                    # imagenes dibujadas por el script
-python3 -I e2e/api/semilla_demo.py .env ../backend/.env ~/fotos-de-prueba  # imagenes propias, en orden
+python3 -I e2e/api/semilla_demo.py .env ../backend/.env.demo                    # imagenes dibujadas por el script
+python3 -I e2e/api/semilla_demo.py .env ../backend/.env.demo ~/fotos-de-prueba  # imagenes propias, en orden
 ```
 
 Es reanudable: lo hecho y las cuentas (`demo.*@artistica.test`, con sus claves para ingresar) quedan en `api/semilla.json`, ignorado por git. Si se corta, volver a correrlo sigue donde quedó sin duplicar. Las imágenes pasan por Gemini (D37), así que solo imágenes de prueba; puede que algunas terminen marcadas en la cola de moderación.

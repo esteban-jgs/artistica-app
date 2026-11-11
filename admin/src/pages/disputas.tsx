@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { CargarMas, Cargando, ErrorEstado, Vacio } from '../components/estados';
+import { AvisoOrdenParcial, Encabezado, useOrden } from '../components/orden';
 import { Insignia, Persona } from '../components/piezas';
 import { dinero, fecha, hace, tipoPedido } from '../lib/formato';
 import { useDisputas } from '../lib/moderacion';
@@ -7,6 +8,13 @@ import { useDisputas } from '../lib/moderacion';
 export function Disputas() {
   const { data, isPending, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useDisputas();
   const pedidos = data?.pages.flatMap((p) => p.items) ?? [];
+  const { ordenados, orden, alternar } = useOrden(pedidos, {
+    abierta: (p) => new Date(p.disputa?.created_at ?? p.updated_at).getTime(),
+    pedido: (p) => tipoPedido(p.tipo),
+    artista: (p) => p.artista.nombre,
+    cliente: (p) => p.cliente.nombre,
+    monto: (p) => Number(p.monto_total),
+  });
 
   return (
     <section className="pantalla">
@@ -28,18 +36,26 @@ export function Disputas() {
           <table className="tabla">
             <thead>
               <tr>
-                <th scope="col">Abierta</th>
-                <th scope="col">Pedido</th>
-                <th scope="col">Artista</th>
-                <th scope="col">Cliente</th>
-                <th scope="col" className="num">
+                <Encabezado columna="abierta" orden={orden} onAlternar={alternar}>
+                  Abierta
+                </Encabezado>
+                <Encabezado columna="pedido" orden={orden} onAlternar={alternar}>
+                  Pedido
+                </Encabezado>
+                <Encabezado columna="artista" orden={orden} onAlternar={alternar}>
+                  Artista
+                </Encabezado>
+                <Encabezado columna="cliente" orden={orden} onAlternar={alternar}>
+                  Cliente
+                </Encabezado>
+                <Encabezado columna="monto" orden={orden} onAlternar={alternar} num>
                   Monto
-                </th>
+                </Encabezado>
                 <th scope="col">Motivo</th>
               </tr>
             </thead>
             <tbody>
-              {pedidos.map((p) => (
+              {ordenados.map((p) => (
                 <tr key={p.id}>
                   <td title={fecha(p.disputa?.created_at)}>
                     <Link to={`/disputas/${p.id}`} className="enlace">
@@ -73,6 +89,7 @@ export function Disputas() {
           </table>
         </div>
       )}
+      <AvisoOrdenParcial ordenando={orden !== null} hayMas={Boolean(hasNextPage)} />
       <CargarMas hayMas={Boolean(hasNextPage)} cargando={isFetchingNextPage} onCargar={() => fetchNextPage()} />
     </section>
   );

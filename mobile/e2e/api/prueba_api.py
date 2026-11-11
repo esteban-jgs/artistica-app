@@ -1,6 +1,6 @@
 """Recorre los flujos contra la API de la demo con las mismas llamadas que la app.
 
-Uso: python3 prueba_api.py <ruta a mobile/.env> <ruta a backend/.env> [flujos...]
+Uso: python3 prueba_api.py <ruta a mobile/.env> <ruta a backend/.env.demo> [flujos...]
 Guarda el estado (cuentas, ids) en estado.json, ignorado por git, para seguir donde quedo.
 No imprime llaves ni tokens.
 """
