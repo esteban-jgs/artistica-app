@@ -8,6 +8,7 @@ idempotencia real y puede fallar a pedido con `programar_falla`.
 import hashlib
 import hmac
 import json
+import secrets
 from collections import defaultdict, deque
 from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass, field
@@ -151,6 +152,8 @@ class PasarelaFalsa:
         self._idempotencia: dict[str, tuple[Hashable, Any]] = {}
         self._fallas: defaultdict[str, deque[ErrorPasarela]] = defaultdict(deque)
         self._secuencia = 0
+        # Prefijo propio de la instancia: tras un reinicio los ids no se repiten
+        self._instancia = secrets.token_hex(4)
 
     def __repr__(self) -> str:
         return (
@@ -594,7 +597,7 @@ class PasarelaFalsa:
 
     def _nuevo_id(self, prefijo: str) -> str:
         self._secuencia += 1
-        return f"{prefijo}_falso_{self._secuencia:06d}"
+        return f"{prefijo}_falso_{self._instancia}_{self._secuencia:06d}"
 
 
 def _huella_solicitud(solicitud: SolicitudCobro) -> Hashable:

@@ -486,3 +486,19 @@ async def test_8_09_sin_3ds_nada_cambia(pasarela, cuenta):
         assert (await pasarela.consultar_cobro(referencia)).url_autenticacion is None
         with pytest.raises(SolicitudInvalida):
             pasarela.completar_autenticacion(referencia, aprobada=True)
+
+
+async def test_ids_unicos_entre_instancias(reloj):
+    ids = []
+    for _ in range(2):
+        pasarela = PasarelaFalsa(reloj=reloj)
+        creada = await pasarela.crear_cuenta_conectada(
+            nombre="Taller de Ana",
+            tarifa_porcentaje=Decimal("8"),
+            clave_idempotencia="cuenta-1",
+        )
+        pasarela.completar_onboarding(creada.id)
+        cobro = await pasarela.cobrar(solicitud(creada.id))
+        ids += [creada.id, cobro.referencia]
+
+    assert len(set(ids)) == len(ids)
