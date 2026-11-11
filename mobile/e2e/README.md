@@ -44,13 +44,13 @@ Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y pu
 
 ## Datos para la demo
 
-`api/semilla_demo.py` llena la base con lo que se muestra en la presentación, con las mismas llamadas que la app. Crea tres artistas (Valeria, ilustradora en Estudio; Diego, ceramista; Sofía, fotógrafa) con servicios, obras y publicaciones, y una clienta (Andrea) que los sigue, comenta y deja tres conversaciones listas:
+`api/semilla_demo.py` llena la base con lo que se muestra en la presentación, con las mismas llamadas que la app. Crea tres artistas (Valeria, ilustradora de anime en Estudio; Diego, fan art de League of Legends; Sofía, pintora de videojuegos) con servicios, obras y publicaciones, y una clienta (Andrea) que los sigue, comenta y deja tres conversaciones listas:
 
 | Conversación | Cómo queda | Qué se muestra en vivo |
 |---|---|---|
-| Andrea y Valeria, retrato de Bruno | Encargo con anticipo pagado y vista previa entregada | Autorizar el saldo, aprobar y entregar el final |
-| Andrea y Valeria, caricaturas | Evento del 12 de diciembre con la fecha reservada | Pagar el saldo antes del evento |
-| Andrea y Diego, taza | Chat sin cotizar | Cotizar desde el chat |
+| Andrea y Valeria, dibujo de aniversario estilo Wuthering Waves | Encargo con anticipo pagado y vista previa entregada | Autorizar el saldo, aprobar y entregar el final |
+| Andrea y Valeria, retratos anime en vivo | Evento del 12 de diciembre con la fecha reservada | Pagar el saldo antes del evento |
+| Andrea y Diego, su gata como Yuumi | Chat sin cotizar | Cotizar desde el chat |
 
 ```sh
 python3 -I e2e/api/semilla_demo.py .env ../backend/.env                    # imagenes dibujadas por el script
