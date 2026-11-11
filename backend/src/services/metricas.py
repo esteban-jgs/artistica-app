@@ -14,10 +14,21 @@ from sqlalchemy import Date, case, cast, func, literal, select
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from src.domain.enums import EstadoConsulta, PlanArtista
 from src.domain.metricas import ZONA, conversion, dia_local, rango_efectivo
-from src.models import Consulta, Obra, PostView, Profile, Publicacion
+from src.models import (
+    Consulta,
+    LedgerEntry,
+    Obra,
+    Pedido,
+    PostView,
+    Profile,
+    Publicacion,
+)
+from src.services.analitica import FORMATO_FECHA, a_csv
+from src.services.ledger import CAPTURA
 
 LIMITE_RANKING = 10
 
@@ -255,3 +266,88 @@ async def _detalle_estudio(
         consultas_por_hora=[int(por_hora.get(h, 0)) for h in range(24)],
         provincias=[ProvinciaConsultas(p, c) for p, c in provincias],
     )
+
+
+ENCABEZADO_INGRESOS = [
+    "fecha",
+    "pedido_id",
+    "tipo_pedido",
+    "cliente",
+    "movimiento",
+    "monto_bruto",
+    "tarifa_servicio",
+    "neto",
+]
+
+
+async def ingresos_csv(
+    session: AsyncSession,
+    artista: Profile,
+    desde: date | None,
+    hasta: date | None,
+    ahora: datetime,
+    dias_taller: int,
+) -> tuple[date, date, str]:
+    """El reporte de ingresos del artista: una fila por asiento del ledger y,
+    al final, los totales. Levanta ValueError si el rango no es valido.
+
+    Neto es bruto menos tarifa en una captura, y el monto en negativo en un
+    reembolso. Los totales se suman en SQL; van handles, no correos.
+    """
+    desde, hasta, _ = rango_efectivo(
+        artista.plan, desde, hasta, dia_local(ahora), dias_taller
+    )
+    cliente = aliased(Profile)
+    es_captura = LedgerEntry.tipo_evento == CAPTURA
+    tarifa = case((es_captura, func.coalesce(LedgerEntry.tarifa_artistica, 0)), else_=0)
+    # El neto de cada asiento: la captura suma y el reembolso resta
+    neto = case(
+        (es_captura, LedgerEntry.monto_bruto - tarifa),
+        else_=-LedgerEntry.monto_bruto,
+    )
+    hora_local = func.timezone(ZONA, LedgerEntry.ocurrido_en)
+    del_artista = (
+        LedgerEntry.profile_id == artista.id,
+        cast(hora_local, Date).between(desde, hasta),
+    )
+
+    asientos = await session.execute(
+        select(
+            func.to_char(hora_local, FORMATO_FECHA),
+            LedgerEntry.pedido_id,
+            Pedido.tipo,
+            cliente.handle,
+            LedgerEntry.tipo_evento,
+            LedgerEntry.monto_bruto,
+            tarifa,
+            neto,
+        )
+        .select_from(LedgerEntry)
+        .outerjoin(Pedido, Pedido.id == LedgerEntry.pedido_id)
+        .outerjoin(cliente, cliente.id == Pedido.cliente_id)
+        .where(*del_artista)
+        .order_by(LedgerEntry.ocurrido_en, LedgerEntry.id)
+    )
+    filas = [list(f) for f in asientos]
+
+    # El bruto del total ya descuenta los reembolsos, para que bruto menos
+    # tarifa de el neto
+    bruto, total_tarifa, total_neto = (
+        await session.execute(
+            select(
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (es_captura, LedgerEntry.monto_bruto),
+                            else_=-LedgerEntry.monto_bruto,
+                        )
+                    ),
+                    0,
+                ),
+                func.coalesce(func.sum(tarifa), 0),
+                func.coalesce(func.sum(neto), 0),
+            ).where(*del_artista)
+        )
+    ).one()
+    filas.append(["TOTAL", None, None, None, None, bruto, total_tarifa, total_neto])
+    return desde, hasta, a_csv(ENCABEZADO_INGRESOS, filas)

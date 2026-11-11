@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from src.api.v1 import (
+    analitica,
     busqueda,
     catalogo,
     comentarios,
@@ -33,6 +34,7 @@ api_router.include_router(reportes.router)
 api_router.include_router(resenas.router)
 api_router.include_router(moderacion.router)
 api_router.include_router(metricas.router)
+api_router.include_router(analitica.router)
 api_router.include_router(pagos.router)
 # Paginas para completar onboarding y 3DS con la pasarela falsa
 if demo.demo_habilitada(settings):
