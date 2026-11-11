@@ -236,7 +236,8 @@ async def analitica(session: AsyncSession, desde: date, hasta: date) -> Analitic
 
     calificacion = await session.scalar(
         select(func.avg(Resena.calificacion)).where(
-            _dia(Resena.created_at).between(desde, hasta)
+            _dia(Resena.created_at).between(desde, hasta),
+            Resena.deleted_at.is_(None),
         )
     )
     vistas = await session.scalar(
@@ -451,12 +452,12 @@ async def _destacados(
             )
         ).all()
     )
-    # De todas las resenas recibidas, no solo las del rango
+    # De todas las resenas recibidas, no solo las del rango. Las retiradas no cuentan
     calificaciones = dict(
         (
             await session.execute(
                 select(Resena.destinatario_id, func.avg(Resena.calificacion))
-                .where(Resena.destinatario_id.in_(ids))
+                .where(Resena.destinatario_id.in_(ids), Resena.deleted_at.is_(None))
                 .group_by(Resena.destinatario_id)
             )
         ).all()

@@ -24,6 +24,7 @@ from src.models import (
     PostView,
     Profile,
     Publicacion,
+    Reporte,
     Resena,
     RolPerfil,
     TipoPedido,
@@ -431,6 +432,65 @@ async def test_15_19_artistas_destacados(cliente, sesion_api, autenticar_como):
     assert _dinero(b["conversion"]) == Decimal("100.00")
     assert _dinero(b["monto_cobrado"]) == Decimal("10000.00")
     assert _dinero(b["calificacion_promedio"]) == Decimal("3.0")
+
+
+async def test_15_19b_una_resena_retirada_no_entra_en_los_promedios(
+    cliente, sesion_api, autenticar_como
+):
+    admin = await _perfil(sesion_api, RolPerfil.ADMIN)
+    artista = await _perfil(sesion_api, RolPerfil.ARTISTA)
+    c1 = await _perfil(sesion_api)
+    c2 = await _perfil(sesion_api)
+    k = await _consulta(
+        sesion_api, c1, artista, _utc(10, 15, anio=2002), EstadoConsulta.CONVERTIDA
+    )
+    pedido = await _pedido(
+        sesion_api,
+        k,
+        TipoPedido.ENCARGO,
+        EstadoPedido.COMPLETADO,
+        "10000.00",
+        _utc(10, 16, anio=2002),
+    )
+    buena = Resena(
+        pedido_id=pedido.id,
+        autor_id=c1.id,
+        destinatario_id=artista.id,
+        calificacion=5,
+        created_at=_utc(12, anio=2002),
+    )
+    mala = Resena(
+        pedido_id=pedido.id,
+        autor_id=c2.id,
+        destinatario_id=artista.id,
+        calificacion=1,
+        created_at=_utc(13, anio=2002),
+    )
+    sesion_api.add_all([buena, mala])
+    await sesion_api.flush()
+    reporte = Reporte(objetivo_tipo="resena", objetivo_id=mala.id, motivo="acoso")
+    sesion_api.add(reporte)
+    await sesion_api.flush()
+    autenticar_como(admin.id)
+    rango = {"desde": "2002-01-01", "hasta": "2002-01-31"}
+
+    antes = (await cliente.get(ANALITICA, params=rango)).json()
+    assert _dinero(antes["resumen"]["calificacion_promedio"]) == Decimal("3.0")
+    assert _dinero(antes["artistas_destacados"][0]["calificacion_promedio"]) == Decimal(
+        "3.0"
+    )
+
+    r = await cliente.post(
+        f"{API}/moderacion/reportes/{reporte.id}/resolver",
+        json={"decision": "retirar"},
+    )
+    assert r.status_code == 200, r.text
+
+    despues = (await cliente.get(ANALITICA, params=rango)).json()
+    assert _dinero(despues["resumen"]["calificacion_promedio"]) == Decimal("5.0")
+    destacado = despues["artistas_destacados"][0]
+    assert destacado["handle"] == artista.handle
+    assert _dinero(destacado["calificacion_promedio"]) == Decimal("5.0")
 
 
 async def test_15_20_rango_sin_actividad_da_ceros_y_nulos(
