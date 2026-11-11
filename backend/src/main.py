@@ -12,6 +12,7 @@ from src.core.config import settings
 from src.core.database import AsyncSessionLocal
 from src.core.exceptions import (
     ActorNoAutorizado,
+    EnlaceNoPermitido,
     InvalidStateTransition,
     LimiteExcedido,
     ReglaDeNegocioViolada,
@@ -96,6 +97,13 @@ async def _limite_excedido(_: Request, exc: Exception) -> JSONResponse:
     return _respuesta(status.HTTP_429_TOO_MANY_REQUESTS, str(exc))
 
 
+async def _enlace_no_permitido(_: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": str(exc), "codigo": EnlaceNoPermitido.codigo},
+    )
+
+
 async def _pasarela_no_disponible(_: Request, exc: Exception) -> JSONResponse:
     # El mensaje del proveedor no se copia: solo se loguea el tipo
     logger.warning("Pasarela no disponible: %s", type(exc).__name__)
@@ -129,6 +137,7 @@ app.add_exception_handler(ResourceNotFound, _no_encontrado)
 app.add_exception_handler(ActorNoAutorizado, _no_autorizado)
 app.add_exception_handler(LimiteExcedido, _limite_excedido)
 app.add_exception_handler(InvalidStateTransition, _conflicto)
+app.add_exception_handler(EnlaceNoPermitido, _enlace_no_permitido)
 app.add_exception_handler(ReglaDeNegocioViolada, _conflicto)
 app.add_exception_handler(PasarelaNoDisponible, _pasarela_no_disponible)
 app.add_exception_handler(ErrorPasarela, _pasarela_rechazo)

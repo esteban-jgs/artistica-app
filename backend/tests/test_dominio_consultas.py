@@ -10,6 +10,7 @@ from src.core.config import Settings
 from src.domain.consultas import (
     LimitesConsultas,
     RolEnConsulta,
+    contiene_enlace,
     marca_siguiente,
     requiere_aviso,
     rol_en_consulta,
@@ -34,6 +35,41 @@ def test_7_01_requiere_aviso():
     sin_aviso = ("lo entrego en 2026", "mi presupuesto es 50000", "hola")
     assert all(requiere_aviso(t) for t in con_aviso)
     assert not any(requiere_aviso(t) for t in sin_aviso)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "https://x.com",
+        "HTTP://X.COM",
+        "mirá www.algo.net",
+        "algo.cr",
+        "bit.ly/abc",
+        "ejemplo.co/ruta",
+        "Instagram.com/ana",
+        "ana@gmail.com",
+    ],
+)
+def test_13_01_bloquea_enlaces(texto):
+    assert contiene_enlace(texto)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "25.000",
+        "₡25.000",
+        "15.11",
+        "1.5",
+        "listo.gracias",
+        "ok.mañana",
+        "algo.company",
+        "Hola, me interesa un retrato",
+        "8888-1234",
+    ],
+)
+def test_13_02_deja_pasar_lo_que_no_es_enlace(texto):
+    assert not contiene_enlace(texto)
 
 
 def test_7_02_limites_consultas():

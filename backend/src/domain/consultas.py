@@ -1,12 +1,14 @@
 """Reglas de consultas y chat. Logica pura: recibe valores y devuelve valores.
 
 No conoce la base ni el reloj. En el chat un dato de contacto no se rechaza:
-el mensaje se guarda con un aviso que ven los dos lados.
+el mensaje se guarda con un aviso que ven los dos lados. Los enlaces si se
+bloquean (D38): la app no puede saber a donde llevan.
 """
 
 from __future__ import annotations
 
 import enum
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -23,6 +25,51 @@ VENTANA_LIMITE = timedelta(hours=24)
 
 _UN_MICROSEGUNDO = timedelta(microseconds=1)
 
+# Terminaciones que hacen de una palabra pegada a un punto un dominio
+TERMINACIONES = (
+    "com",
+    "net",
+    "org",
+    "cr",
+    "co",
+    "io",
+    "ly",
+    "me",
+    "app",
+    "info",
+    "biz",
+    "xyz",
+    "link",
+    "site",
+    "online",
+    "store",
+    "shop",
+    "tv",
+    "gl",
+    "gg",
+    "to",
+    "us",
+    "es",
+    "mx",
+    "ar",
+    "uk",
+    "dev",
+    "page",
+    "art",
+)
+
+_ESQUEMA = re.compile(r"https?://", re.IGNORECASE)
+_WWW = re.compile(r"(?<!\w)www\.", re.IGNORECASE)
+# Nombre con al menos una letra, subdominios opcionales y una terminacion
+# conocida que cierra la palabra. Arranca solo al inicio de una palabra, para
+# acotar el costo sobre textos de hasta 2000 caracteres.
+_DOMINIO = re.compile(
+    r"(?<![\w-])[\w-]*[^\W\d_][\w-]*(?:\.[\w-]+)*\.(?:"
+    + "|".join(sorted(TERMINACIONES, key=len, reverse=True))
+    + r")(?!\w)",
+    re.IGNORECASE,
+)
+
 
 class RolEnConsulta(enum.StrEnum):
     CLIENTE = "cliente"
@@ -32,6 +79,11 @@ class RolEnConsulta(enum.StrEnum):
 def requiere_aviso(texto: str) -> bool:
     """Telefono, WhatsApp o SINPE: pagar por fuera deja sin proteccion."""
     return contiene_contacto_prohibido(texto) or "sinpe" in texto.casefold()
+
+
+def contiene_enlace(texto: str) -> bool:
+    """Esquema http(s), www., dominio suelto con terminacion conocida o correo."""
+    return bool(_ESQUEMA.search(texto) or _WWW.search(texto) or _DOMINIO.search(texto))
 
 
 @dataclass(frozen=True)
