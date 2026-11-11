@@ -42,6 +42,23 @@ python3 -I e2e/api/prueba_api.py .env ../backend/.env f03 f06  # algunos
 
 Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y publicar), `f04` (Explorar y búsqueda), `f05` (me gusta y seguir), `f06` (comentarios), `f08` (perfil de un artista, seguir y seguidores), `f09` (servicios del artista), `f10` (onboarding), `f11` (consulta y chat), `f12` (encargo completo con pagos), `f13` (evento con fecha, lugar, anticipo y saldo), `f14` (obra disponible: La quiero y despacho), `f15` (contraoferta, rechazo, cancelación, listas de pedidos y disputa), `metricas` (vistas y panel del artista), `similares` (obras con estilo parecido) y `reportes` (reportar contenido y miniaturas). Las cuentas y los ids quedan en `api/estado.json`, ignorado por git, y se reusan en la siguiente corrida.
 
+## Datos para la demo
+
+`api/semilla_demo.py` llena la base con lo que se muestra en la presentación, con las mismas llamadas que la app. Crea tres artistas (Valeria, ilustradora en Estudio; Diego, ceramista; Sofía, fotógrafa) con servicios, obras y publicaciones, y una clienta (Andrea) que los sigue, comenta y deja tres conversaciones listas:
+
+| Conversación | Cómo queda | Qué se muestra en vivo |
+|---|---|---|
+| Andrea y Valeria, retrato de Bruno | Encargo con anticipo pagado y vista previa entregada | Autorizar el saldo, aprobar y entregar el final |
+| Andrea y Valeria, caricaturas | Evento del 12 de diciembre con la fecha reservada | Pagar el saldo antes del evento |
+| Andrea y Diego, taza | Chat sin cotizar | Cotizar desde el chat |
+
+```sh
+python3 -I e2e/api/semilla_demo.py .env ../backend/.env                    # imagenes dibujadas por el script
+python3 -I e2e/api/semilla_demo.py .env ../backend/.env ~/fotos-de-prueba  # imagenes propias, en orden
+```
+
+Es reanudable: lo hecho y las cuentas (`demo.*@artistica.test`, con sus claves para ingresar) quedan en `api/semilla.json`, ignorado por git. Si se corta, volver a correrlo sigue donde quedó sin duplicar. Las imágenes pasan por Gemini (D37), así que solo imágenes de prueba; puede que algunas terminen marcadas en la cola de moderación.
+
 ## Auditorías
 
 Se corren desde `mobile/`, sin emulador, antes de cada entrega:
