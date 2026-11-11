@@ -9,7 +9,7 @@ export type ImagenPublica = { id: string; url: string; miniatura_url: string | n
 
 export type Publicacion = {
   id: string;
-  artista: { id: string; handle: string; nombre: string; verificado: boolean };
+  artista: { id: string; handle: string; nombre: string; verificado: boolean; foto_url?: string | null };
   texto: string;
   medios: ImagenPublica[];
   obra: { id: string; titulo: string; disponible: boolean } | null;
@@ -74,6 +74,7 @@ export function aPost(publicacion: Publicacion): Post {
     name: publicacion.artista.nombre,
     role: '',
     initial: publicacion.artista.nombre.charAt(0).toUpperCase(),
+    photo: publicacion.artista.foto_url ?? null,
     color: colorDe(publicacion.artista.handle),
     time: haceCuanto(publicacion.created_at),
     place: '',

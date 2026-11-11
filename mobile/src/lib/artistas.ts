@@ -14,9 +14,11 @@ export type PerfilPublico = {
   provincia: string | null;
   es_artista: boolean;
   verificado: boolean;
+  foto_url?: string | null;
 };
 
-export type PerfilResumido = { handle: string; nombre: string; verificado: boolean; es_artista: boolean };
+// foto_url: lote 14b. Opcional para los datos de la demo, que no la traen
+export type PerfilResumido = { handle: string; nombre: string; verificado: boolean; es_artista: boolean; foto_url?: string | null };
 
 export type ResumenSocial = { seguidores: number; siguiendo: number; lo_sigo: boolean | null };
 

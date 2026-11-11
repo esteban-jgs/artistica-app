@@ -223,7 +223,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
             accessibilityRole="button"
             accessibilityLabel={`Ver perfil de ${post.name}`}
             className="flex-1 flex-row items-center gap-3">
-            <Avatar initial={post.initial} color={post.color} />
+            <Avatar initial={post.initial} color={post.color} uri={post.photo} />
             <View className="flex-1">
               <View className="flex-row items-center gap-2">
                 <Text className="font-semibold text-ink">{post.name}</Text>

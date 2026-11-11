@@ -7,7 +7,7 @@ import { haptics } from '@/lib/haptics';
 import type { Pagina } from '@/lib/publicaciones';
 
 // Respuestas de la API (backend/src/schemas/comentarios.py)
-export type Autor = { handle: string; nombre: string; verificado: boolean; es_artista: boolean };
+export type Autor = { handle: string; nombre: string; verificado: boolean; es_artista: boolean; foto_url?: string | null };
 
 export type Respuesta = {
   id: string;

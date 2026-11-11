@@ -99,7 +99,7 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
                 ? 'flex-row items-center gap-3 border-b border-sand-300 py-3'
                 : 'flex-row items-center gap-3 py-3'
             }>
-            <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
+            <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} uri={otro.foto_url} />
             <View className="flex-1 gap-1">
               <View className="flex-row items-center gap-2">
                 <Text className="font-semibold text-ink">{otro.nombre}</Text>
@@ -166,7 +166,7 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
             className="gap-2 rounded-2xl bg-sand-50 p-4 active:bg-sand-200"
             style={NOTE_SHADOW}>
             <View className="flex-row items-center gap-3">
-              <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
+              <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} uri={otro.foto_url} />
               <View className="flex-1">
                 <Text className="text-xs text-stone-700">
                   {pedido.soy === 'cliente' ? `Pedido a ${otro.nombre}` : `Encargo de ${otro.nombre}`}
