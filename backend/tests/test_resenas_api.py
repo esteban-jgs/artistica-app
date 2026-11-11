@@ -9,6 +9,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from sqlalchemy import create_engine, inspect
+
 from src.core.config import settings
 from src.domain import resenas as dominio
 from src.models import (
@@ -324,6 +326,85 @@ async def test_18_las_resenas_son_las_recibidas(async_client, sesion_api):
     assert listado.json()["items"][0]["autor"]["handle"] == cliente.handle
 
 
+# Reportar y retirar una resena (lote 17)
+
+
+async def test_20_reportar_y_retirar_una_resena_la_saca_de_todo(
+    async_client, sesion_api, autenticar_como
+):
+    pedido, cliente, artista = await _pedido(sesion_api)
+    autenticar_como(cliente.id)
+    mala = (await _resenar(async_client, pedido, 1, texto="Pesimo")).json()
+    autenticar_como(artista.id)
+    await _resenar(async_client, pedido, 5)
+    otra = await _resena(sesion_api, artista, 5, minutos=5)
+    publico = f"{API}/perfiles/{artista.handle}/resenas"
+
+    antes = await async_client.get(f"{publico}/resumen")
+    assert antes.json()["total"] == 2
+    assert Decimal(antes.json()["promedio"]) == Decimal("3.0")
+
+    # Cualquier persona con perfil la puede reportar
+    lector = await _perfil(sesion_api)
+    autenticar_como(lector.id)
+    r = await async_client.post(
+        f"{API}/reportes",
+        json={"objetivo_tipo": "resena", "objetivo_id": mala["id"], "motivo": "acoso"},
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["objetivo_tipo"] == "resena"
+    assert (
+        await async_client.post(
+            f"{API}/reportes",
+            json={
+                "objetivo_tipo": "resena",
+                "objetivo_id": str(uuid.uuid4()),
+                "motivo": "acoso",
+            },
+        )
+    ).status_code == 404
+
+    moderador = await _perfil(sesion_api, RolPerfil.ADMIN)
+    autenticar_como(moderador.id)
+    cola = await async_client.get(f"{API}/moderacion/reportes")
+    visto = next(i for i in cola.json()["items"] if i["id"] == r.json()["id"])
+    assert visto["contenido"]["calificacion"] == 1
+    assert visto["contenido"]["texto"] == "Pesimo"
+    assert visto["contenido"]["autor"]["handle"] == cliente.handle
+    retirar = await async_client.post(
+        f"{API}/moderacion/reportes/{r.json()['id']}/resolver",
+        json={"decision": "retirar"},
+    )
+    assert retirar.status_code == 200, retirar.text
+
+    # La fila sigue, con su fecha de retiro: nada se borra
+    fila = await sesion_api.get(Resena, uuid.UUID(mala["id"]), populate_existing=True)
+    assert fila.deleted_at is not None
+    cola = await async_client.get(
+        f"{API}/moderacion/reportes", params={"estado": "revisado"}
+    )
+    retirada = next(i for i in cola.json()["items"] if i["id"] == r.json()["id"])
+    assert retirada["contenido"]["retirado"] is True
+
+    # Ya no se ve ni cuenta
+    ids = [x["id"] for x in (await async_client.get(publico)).json()["items"]]
+    assert mala["id"] not in ids
+    assert str(otra.id) in ids
+    despues = await async_client.get(f"{publico}/resumen")
+    assert despues.json()["total"] == 1
+    assert Decimal(despues.json()["promedio"]) == Decimal("5.0")
+    autenticar_como(cliente.id)
+    del_pedido = [x["id"] for x in (await async_client.get(_ruta(pedido))).json()]
+    assert mala["id"] not in del_pedido
+    # Y ya no se puede reportar de nuevo
+    autenticar_como(lector.id)
+    again = await async_client.post(
+        f"{API}/reportes",
+        json={"objetivo_tipo": "resena", "objetivo_id": mala["id"], "motivo": "spam"},
+    )
+    assert again.status_code == 404
+
+
 # Migracion
 
 
@@ -344,4 +425,47 @@ def test_19_la_migracion_sube_baja_y_vuelve_a_subir():
 
     _correr("downgrade", "-1")
     _correr("upgrade", "head")
+    _correr("check")
+
+
+def test_21_la_migracion_del_lote_17_agrega_y_quita_sus_columnas():
+    """Baja un paso, mira el esquema, y vuelve a la cabeza."""
+    base = [sys.executable, "-m", "alembic"]
+    columnas = (
+        ("reportes", "original_perfil_id"),
+        ("reportes", "original_obra_id"),
+        ("resenas", "deleted_at"),
+    )
+
+    def _correr(*args: str) -> None:
+        resultado = subprocess.run(
+            [*base, *args],
+            cwd=RAIZ_BACKEND,
+            env=os.environ.copy(),
+            capture_output=True,
+            text=True,
+            check=False,  # el returncode se revisa en el assert de abajo
+        )
+        assert resultado.returncode == 0, resultado.stderr
+
+    def _presentes() -> set[tuple[str, str]]:
+        motor = create_engine(os.environ["DATABASE_URL"])
+        try:
+            inspector = inspect(motor)
+            return {
+                (tabla, c["name"])
+                for tabla, _ in columnas
+                for c in inspector.get_columns(tabla)
+                if (tabla, c["name"]) in columnas
+            }
+        finally:
+            motor.dispose()
+
+    assert _presentes() == set(columnas)
+    _correr("downgrade", "-1")
+    try:
+        assert _presentes() == set()
+    finally:
+        _correr("upgrade", "head")
+    assert _presentes() == set(columnas)
     _correr("check")
