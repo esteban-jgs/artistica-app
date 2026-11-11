@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -244,7 +243,7 @@ export default function MisObrasScreen() {
           <View style={{ width: 24 }} />
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
             <Text className="text-sm text-stone-800">
               Tu galería. Las obras a la venta tienen precio fijo y se compran con &quot;La quiero&quot;: el pago queda

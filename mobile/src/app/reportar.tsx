@@ -4,7 +4,6 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -118,7 +117,7 @@ export default function ReportarScreen() {
           </Pressable>
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-3 p-5" keyboardShouldPersistTaps="handled">
             <Text className="text-sm text-stone-800">¿Qué pasa con {que}?</Text>
             {MOTIVOS.map((item) => (
