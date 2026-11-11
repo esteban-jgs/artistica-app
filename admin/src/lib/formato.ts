@@ -1,0 +1,96 @@
+// Montos, fechas y etiquetas legibles. Un valor que el panel no conoce se
+// muestra con una etiqueta armada a partir del codigo, nunca en blanco.
+
+const colones = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 2 });
+const fechaCorta = new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium', timeStyle: 'short' });
+const relativa = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+
+export function dinero(valor: string | number | null | undefined, moneda = 'CRC') {
+  const n = Number(valor);
+  if (valor === null || valor === undefined || Number.isNaN(n)) return 'sin dato';
+  if (moneda !== 'CRC') return `${n.toLocaleString('es-CR')} ${moneda}`;
+  return colones.format(n);
+}
+
+export function fecha(valor: string | null | undefined) {
+  if (!valor) return 'sin fecha';
+  const d = new Date(valor);
+  return Number.isNaN(d.getTime()) ? 'fecha inválida' : fechaCorta.format(d);
+}
+
+export function hace(valor: string | null | undefined) {
+  if (!valor) return '';
+  const segundos = (new Date(valor).getTime() - Date.now()) / 1000;
+  if (Number.isNaN(segundos)) return '';
+  const pasos: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 31536000],
+    ['month', 2592000],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  for (const [unidad, s] of pasos) {
+    if (Math.abs(segundos) >= s) return relativa.format(Math.round(segundos / s), unidad);
+  }
+  return 'recién';
+}
+
+/** "generado_por_ia" -> "Generado por ia", para codigos que no estan en las tablas. */
+export const legible = (codigo: string) => {
+  const t = codigo.replace(/_/g, ' ').trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Sin dato';
+};
+
+const tabla = (t: Record<string, string>) => (codigo: string | null | undefined) =>
+  codigo ? (t[codigo] ?? legible(codigo)) : 'Sin dato';
+
+export const motivo = tabla({
+  generado_por_ia: 'Posible IA',
+  contenido_sensible: 'Contenido sensible',
+  plagio: 'Plagio',
+  spam: 'Spam',
+  acoso: 'Acoso',
+  otro: 'Otro',
+});
+
+export const tipoObjetivo = tabla({
+  publicacion: 'Publicación',
+  comentario: 'Comentario',
+  obra: 'Obra',
+  servicio: 'Servicio',
+  perfil: 'Perfil',
+  medio: 'Imagen',
+});
+
+export const estadoReporte = tabla({ pendiente: 'Pendiente', revisado: 'Retirado', descartado: 'Descartado' });
+
+export const tipoPedido = tabla({ encargo: 'Encargo', evento: 'Evento', obra_disponible: 'Obra disponible' });
+
+export const estadoPedido = tabla({
+  cotizado: 'Cotizado',
+  anticipo_pagado: 'Anticipo pagado',
+  en_proceso: 'En proceso',
+  vista_previa_entregada: 'Vista previa entregada',
+  saldo_pagado: 'Saldo pagado',
+  completado: 'Completado',
+  rechazado: 'Rechazado',
+  cancelado: 'Cancelado',
+  en_disputa: 'En disputa',
+});
+
+export const tipoCobro = tabla({ anticipo: 'Anticipo', saldo: 'Saldo', total: 'Pago total' });
+
+export const estadoCobro = tabla({
+  pendiente: 'Pendiente',
+  autorizado: 'Autorizado',
+  capturado: 'Cobrado',
+  cancelado: 'Liberado',
+  reembolsado: 'Reembolsado',
+  vencido: 'Vencido',
+});
+
+export const estadoDisputa = tabla({ abierta: 'Abierta', en_revision: 'En revisión', resuelta: 'Resuelta' });
+
+/** Lo que todavia se puede devolver de un cobro, en colones. */
+export const reembolsable = (monto: string, reembolsado: string) =>
+  Math.max(0, Math.round((Number(monto) - Number(reembolsado)) * 100) / 100);
