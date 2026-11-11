@@ -2,6 +2,7 @@
 // muestra con una etiqueta armada a partir del codigo, nunca en blanco.
 
 const colones = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 2 });
+const colonesEnteros = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 });
 const fechaCorta = new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium', timeStyle: 'short' });
 const relativa = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
 
@@ -10,6 +11,12 @@ export function dinero(valor: string | number | null | undefined, moneda = 'CRC'
   if (valor === null || valor === undefined || Number.isNaN(n)) return 'sin dato';
   if (moneda !== 'CRC') return `${n.toLocaleString('es-CR')} ${moneda}`;
   return colones.format(n);
+}
+
+/** Sin decimales, para indicadores y gráficas: los céntimos ahí son ruido. */
+export function dineroEntero(valor: string | number | null | undefined) {
+  const n = Number(valor);
+  return valor === null || valor === undefined || Number.isNaN(n) ? 'sin dato' : colonesEnteros.format(n);
 }
 
 export function fecha(valor: string | null | undefined) {

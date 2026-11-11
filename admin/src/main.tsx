@@ -9,6 +9,7 @@ import { Cargando } from './components/estados';
 import { Marco } from './components/marco';
 import { ApiError } from './lib/api';
 import { ProveedorDeSesion, useSesion } from './lib/sesion';
+import { Analitica } from './pages/analitica';
 import { DetalleDisputa } from './pages/disputa';
 import { Disputas } from './pages/disputas';
 import { Ingresar } from './pages/ingresar';
@@ -70,6 +71,7 @@ const router = createBrowserRouter([
               { path: 'disputas', element: <Disputas /> },
               { path: 'disputas/:id', element: <DetalleDisputa /> },
               { path: 'pagos', element: <Pagos /> },
+              { path: 'analitica', element: <Analitica /> },
               { path: 'cuentas', element: <Cuentas /> },
               { path: '*', element: <NoEncontrada /> },
             ],

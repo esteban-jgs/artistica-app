@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, esUuid, idSeguro } from './api';
 import type {
+  Analitica,
   EstadoReporte,
   EventoPasarela,
   MensajeModeracion,
@@ -109,3 +110,14 @@ export function useResolverDisputa(id: string | undefined) {
     onSettled: () => cliente.invalidateQueries({ queryKey: ['moderacion'] }),
   });
 }
+
+/** Analitica de toda la plataforma entre dos fechas de Costa Rica (AAAA-MM-DD). */
+export const useAnalitica = (desde: string, hasta: string) =>
+  useQuery({
+    queryKey: ['moderacion', 'analitica', desde, hasta],
+    queryFn: ({ signal }) => api<Analitica>(`/admin/analitica${consulta({ desde, hasta })}`, { signal }),
+    // Al cambiar el rango se mantiene lo anterior a media opacidad, sin parpadeo
+    placeholderData: keepPreviousData,
+  });
+
+export const rutaCsvPedidos = (desde: string, hasta: string) => `/admin/analitica/pedidos.csv${consulta({ desde, hasta })}`;

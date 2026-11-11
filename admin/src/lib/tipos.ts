@@ -114,3 +114,41 @@ export type PublicacionPublica = {
   obra: { id: string; titulo: string; disponible: boolean } | null;
   created_at: string;
 };
+
+// Analitica de la plataforma (lote 15, backend/src/schemas/analitica.py).
+// Montos, conversion (porcentaje, "33.33") y promedios llegan como texto decimal
+export type Analitica = {
+  desde: string;
+  hasta: string;
+  resumen: {
+    perfiles_nuevos: number;
+    artistas_nuevos: number;
+    consultas: number;
+    consultas_convertidas: number;
+    conversion: string | null;
+    pedidos: number;
+    pedidos_completados: number;
+    monto_cobrado: string;
+    monto_reembolsado: string;
+    tarifa_servicio: string;
+    ticket_promedio: string | null;
+    calificacion_promedio: string | null;
+    vistas: number;
+  };
+  por_dia: { dia: string; consultas: number; pedidos: number; monto_cobrado: string }[];
+  embudo: { estado: string; pedidos: number }[];
+  por_tipo: { tipo: string; pedidos: number; monto_cobrado: string }[];
+  por_categoria: { categoria: string; consultas: number; pedidos: number; conversion: string | null }[];
+  por_provincia: { provincia: string | null; consultas: number; pedidos: number }[];
+  consultas_por_dia_semana: number[];
+  consultas_por_hora: number[];
+  artistas_destacados: {
+    handle: string;
+    nombre: string;
+    consultas: number;
+    pedidos: number;
+    conversion: string | null;
+    monto_cobrado: string;
+    calificacion_promedio: string | null;
+  }[];
+};

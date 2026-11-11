@@ -64,7 +64,8 @@ export function idSeguro(valor: string | undefined): string {
 
 // Cada segmento del camino es un id o una palabra fija; la consulta la arman
 // las funciones de moderacion.ts con URLSearchParams
-const SEGMENTO = /^[A-Za-z0-9_-]+$/;
+// Un nombre con una extension al final (pedidos.csv) tambien vale; ".." no
+const SEGMENTO = /^[A-Za-z0-9_-]+(\.[a-z0-9]+)?$/;
 
 export function rutaSegura(ruta: string) {
   const [camino = '', ...resto] = ruta.split('?');
@@ -132,6 +133,45 @@ export async function api<T>(ruta: string, { method = 'GET', body, signal, sinSe
   const cuerpo: unknown = await respuesta.json().catch(() => null);
   if (!respuesta.ok) throw new ApiError(respuesta.status, leerDetalle(cuerpo) ?? mensajePorEstado(respuesta.status));
   return cuerpo as T;
+}
+
+/**
+ * Un archivo que pide sesion (por ejemplo un CSV): un enlace comun no lleva el
+ * token, asi que se baja con fetch y se guarda desde el navegador.
+ */
+export async function descargar(ruta: string, nombrePorDefecto: string): Promise<string> {
+  if (!supabase) throw new ApiError(0, 'Falta configurar el panel: revisá admin/.env.local.');
+  if (!rutaSegura(ruta)) throw new ApiError(400, 'El enlace no es válido.');
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new ApiError(401, 'La sesión se cerró. Ingresá de nuevo.');
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${PREFIJO}${ruta}`, {
+      headers: { Authorization: `Bearer ${data.session.access_token}` },
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(LIMITE_MS),
+    });
+  } catch {
+    throw new ApiError(0, 'No pudimos conectar con el servidor. Revisá tu conexión.');
+  }
+  if (!respuesta.ok) {
+    const cuerpo: unknown = await respuesta.json().catch(() => null);
+    throw new ApiError(respuesta.status, leerDetalle(cuerpo) ?? mensajePorEstado(respuesta.status));
+  }
+  // El nombre lo pone el servidor; se limpia para que sea solo un nombre de archivo
+  const cabecera = respuesta.headers.get('Content-Disposition') ?? '';
+  const sugerido = /filename="?([^";]+)"?/.exec(cabecera)?.[1] ?? nombrePorDefecto;
+  const nombre = sugerido.replace(/[^\w.-]/g, '_');
+  const url = URL.createObjectURL(await respuesta.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return nombre;
 }
 
 function mensajePorEstado(status: number) {

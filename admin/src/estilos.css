@@ -27,6 +27,7 @@
   --ia-fondo: rgba(91, 63, 134, 0.13);
   --foco: #a1512d;
   --sello-fondo: #201d1a;
+  --grafica: #c2653b;
   --sello-texto: #fdf8f3;
   --sombra: 0 1px 2px rgba(32, 29, 26, 0.06), 0 8px 24px -16px rgba(32, 29, 26, 0.35);
   --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -65,6 +66,7 @@
     --ia-fondo: rgba(195, 168, 239, 0.15);
     --foco: #ec9a74;
     --sello-fondo: #fdf8f3;
+    --grafica: #d4734a;
     --sello-texto: #201d1a;
     --sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.7);
     color-scheme: dark;
@@ -98,6 +100,7 @@
   --foco: #ec9a74;
   --sello-fondo: #fdf8f3;
   --sello-texto: #201d1a;
+  --grafica: #d4734a;
   --sombra: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.7);
   color-scheme: dark;
 }
@@ -337,6 +340,14 @@ img {
   .quien {
     display: none;
   }
+  /* La marca y los controles pasan a dos renglones en vez de cortarse */
+  .cabecera {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+  .cabecera-derecha {
+    justify-content: flex-start;
+  }
 }
 
 /* Pantallas */
@@ -344,6 +355,13 @@ img {
   display: grid;
   gap: 20px;
   max-width: 1280px;
+}
+
+/* Los hijos de una grilla no se achican por debajo de su contenido sin esto: una
+   tabla ancha estiraba la columna entera y aparecia scroll horizontal */
+.pantalla > *,
+.analitica > * {
+  min-width: 0;
 }
 
 .pantalla-cabecera {
@@ -706,6 +724,12 @@ select:focus-visible {
 
 /* Tablas: desbordan dentro de su caja, nunca la pagina */
 .tabla-contenedor {
+  /* Lo posicionado adentro (textos para lector de pantalla de los encabezados)
+     queda dentro de este scroll y no estira la pagina */
+  position: relative;
+  /* Dentro de una grilla no se achica por debajo de la tabla sin esto */
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -745,7 +769,8 @@ select:focus-visible {
   background: var(--superficie-2);
 }
 
-.num {
+.num,
+.tabla th.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1310,4 +1335,251 @@ fieldset:disabled {
 
 .num .orden-boton {
   flex-direction: row-reverse;
+}
+
+/* Analitica */
+.pantalla-ancha {
+  max-width: 1400px;
+}
+
+.segmentado .segmento {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.segmentado .segmento:hover {
+  background: var(--superficie-2);
+}
+
+.segmentado .segmento.activo {
+  background: var(--acento-fondo);
+  color: var(--acento);
+  font-weight: 650;
+}
+
+.rango {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.analitica {
+  display: grid;
+  gap: 20px;
+  transition: opacity var(--transicion);
+}
+
+/* Al cambiar el rango se ve lo anterior atenuado, sin saltos */
+.analitica.recargando {
+  opacity: 0.55;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1000px) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.indicador {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+.indicador-etiqueta {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--texto-suave);
+}
+
+.indicador-valor {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.graficas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+
+.tarjeta-grafica {
+  align-content: start;
+}
+
+.grafica {
+  position: relative;
+  min-width: 0;
+  /* El ancho sale de la columna y no del SVG: si no, el SVG de ancho fijo
+     no deja achicarse a su caja y la grafica nunca se entera del cambio */
+  contain: inline-size;
+}
+
+.grafica svg {
+  display: block;
+  overflow: visible;
+}
+
+.grafica svg:focus-visible,
+.grafica-zona:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.grafica-grilla {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.grafica-eje {
+  fill: var(--texto-suave);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafica-valor {
+  fill: var(--texto);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.grafica-linea {
+  fill: none;
+  stroke: var(--grafica);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.grafica-area {
+  fill: var(--grafica);
+  opacity: 0.1;
+}
+
+.grafica-punto {
+  fill: var(--grafica);
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+.grafica-cruz {
+  stroke: var(--texto-suave);
+  stroke-width: 1;
+}
+
+.grafica-columna {
+  fill: var(--grafica);
+  transition: opacity var(--transicion);
+}
+
+.grafica-columna.activa {
+  opacity: 0.75;
+}
+
+.grafica-zona {
+  fill: transparent;
+  outline: none;
+}
+
+.grafica-tooltip {
+  position: absolute;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.grafica-tooltip strong {
+  font-size: 0.95rem;
+}
+
+.grafica-tooltip span {
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+.barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.barra-fila {
+  display: grid;
+  grid-template-columns: minmax(90px, 30%) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.88rem;
+}
+
+.barra-pista {
+  height: 14px;
+  display: flex;
+}
+
+.barra-relleno {
+  height: 100%;
+  min-width: 2px;
+  background: var(--grafica);
+  border-radius: 0 4px 4px 0;
+}
+
+.barra-valor {
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.ver-tabla summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--acento);
+}
+
+.ver-tabla[open] summary {
+  margin-bottom: 8px;
+}
+
+.tabla-compacta td,
+.tabla-compacta th {
+  padding: 6px 10px;
+}
+
+.ver-tabla .tabla-contenedor {
+  max-height: 260px;
+  overflow: auto;
 }

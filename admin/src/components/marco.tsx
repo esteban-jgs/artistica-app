@@ -10,6 +10,7 @@ const SECCIONES = [
   { a: '/reportes', texto: 'Reportes' },
   { a: '/disputas', texto: 'Disputas' },
   { a: '/pagos', texto: 'Pagos con error' },
+  { a: '/analitica', texto: 'Analítica' },
   { a: '/cuentas', texto: 'Cuentas', pronto: true },
 ];
 
