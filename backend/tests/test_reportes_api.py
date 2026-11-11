@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
+from sqlalchemy.exc import IntegrityError
 
 from src.core.config import settings
 from src.domain import moderacion as dominio
@@ -23,6 +24,8 @@ from src.models import (
     Servicio,
     TipoServicio,
 )
+from src.services import reportes as servicio
+from src.services.reportes import INDICE_PENDIENTE
 
 API = settings.API_V1_STR
 REPORTES = f"{API}/reportes"
@@ -500,3 +503,71 @@ async def test_19_resolver_inexistente_o_invalido(cliente, sesion_api, autentica
     assert (await _resolver(cliente, uuid.uuid4(), "borrar")).status_code == 422
     r = await _resolver(cliente, uuid.uuid4(), "descartar", nota="x" * 501)
     assert r.status_code == 422
+
+
+# Reportes sin duplicados (DT38)
+
+
+async def test_20_el_indice_rechaza_dos_pendientes_iguales(sesion_api):
+    persona = await _perfil(sesion_api)
+    objetivo = uuid.uuid4()
+    await _pendiente(sesion_api, "obra", objetivo, reportante=persona)
+
+    with pytest.raises(IntegrityError) as error:
+        async with sesion_api.begin_nested():
+            await _pendiente(sesion_api, "obra", objetivo, reportante=persona)
+    assert error.value.orig.diag.constraint_name == INDICE_PENDIENTE
+
+    # Otro objetivo, otra persona, o uno ya resuelto, no chocan
+    await _pendiente(sesion_api, "obra", uuid.uuid4(), reportante=persona)
+    await _pendiente(sesion_api, "obra", objetivo, reportante=await _perfil(sesion_api))
+    resuelto = await _pendiente(sesion_api, "perfil", objetivo, reportante=persona)
+    resuelto.estado = EstadoReporte.REVISADO
+    await sesion_api.flush()
+    await _pendiente(sesion_api, "perfil", objetivo, reportante=persona)
+
+
+async def test_21_los_reportes_de_la_ia_no_entran_al_indice(sesion_api):
+    objetivo = uuid.uuid4()
+    await _pendiente(sesion_api, "obra", objetivo)
+    await _pendiente(sesion_api, "obra", objetivo)
+
+
+async def test_22_un_choque_devuelve_el_existente(
+    cliente, sesion_api, autenticar_como, monkeypatch
+):
+    """Salta la busqueda previa: el choque lo atrapa el indice y se devuelve el
+    pendiente que ya estaba."""
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    autenticar_como(persona.id)
+    existente = (
+        await sesion_api.execute(
+            insert(Reporte)
+            .values(
+                reportante_id=persona.id,
+                objetivo_tipo="obra",
+                objetivo_id=objetivos["obra"],
+                motivo="spam",
+            )
+            .returning(Reporte.id)
+        )
+    ).scalar_one()
+
+    original = servicio._pendiente
+    llamadas = []
+
+    async def _sin_ver_el_pendiente(*args, **kwargs):
+        llamadas.append(1)
+        return None if len(llamadas) == 1 else await original(*args, **kwargs)
+
+    monkeypatch.setattr(servicio, "_pendiente", _sin_ver_el_pendiente)
+    r = await _reportar(cliente, "obra", objetivos["obra"])
+    assert r.status_code == 200, r.text
+    assert r.json()["id"] == str(existente)
+    assert len(llamadas) == 2
+    stmt = select(func.count(Reporte.id)).where(
+        Reporte.objetivo_id == objetivos["obra"]
+    )
+    assert (await sesion_api.execute(stmt)).scalar_one() == 1

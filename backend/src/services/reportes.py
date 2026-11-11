@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
@@ -37,6 +38,10 @@ _RETIRABLES = {
 }
 
 
+# Indice unico parcial: una persona, un pendiente por objetivo (DT38)
+INDICE_PENDIENTE = "uq_reportes_pendiente_por_persona"
+
+
 class TipoNoRetirable(ValueError):
     """El tipo de objetivo no se puede retirar. La capa de API lo traduce a 422."""
 
@@ -57,6 +62,27 @@ async def _existe(
     return (await session.execute(stmt.limit(1))).first() is not None
 
 
+async def _pendiente(
+    session: AsyncSession,
+    reportante: Profile,
+    objetivo_tipo: str,
+    objetivo_id: uuid.UUID,
+) -> Reporte | None:
+    return (
+        await session.execute(
+            select(Reporte)
+            .where(
+                Reporte.reportante_id == reportante.id,
+                Reporte.objetivo_tipo == objetivo_tipo,
+                Reporte.objetivo_id == objetivo_id,
+                Reporte.estado == EstadoReporte.PENDIENTE,
+            )
+            .order_by(Reporte.created_at, Reporte.id)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def reportar(
     session: AsyncSession,
     reportante: Profile,
@@ -70,19 +96,7 @@ async def reportar(
     if not await _existe(session, objetivo_tipo, objetivo_id):
         raise ResourceNotFound("El contenido no existe")
 
-    previo = (
-        await session.execute(
-            select(Reporte)
-            .where(
-                Reporte.reportante_id == reportante.id,
-                Reporte.objetivo_tipo == objetivo_tipo,
-                Reporte.objetivo_id == objetivo_id,
-                Reporte.estado == EstadoReporte.PENDIENTE,
-            )
-            .order_by(Reporte.created_at, Reporte.id)
-            .limit(1)
-        )
-    ).scalar_one_or_none()
+    previo = await _pendiente(session, reportante, objetivo_tipo, objetivo_id)
     if previo is not None:
         return previo, False
 
@@ -92,8 +106,20 @@ async def reportar(
         objetivo_id=objetivo_id,
         motivo=dominio.motivo_completo(motivo, detalle),
     )
-    session.add(reporte)
-    await session.flush()
+    # El savepoint aisla el choque con otra peticion simultanea sin romper la
+    # transaccion de quien llama
+    try:
+        async with session.begin_nested():
+            session.add(reporte)
+            await session.flush()
+    except IntegrityError as exc:
+        diag = getattr(exc.orig, "diag", None)
+        if getattr(diag, "constraint_name", None) != INDICE_PENDIENTE:
+            raise
+        existente = await _pendiente(session, reportante, objetivo_tipo, objetivo_id)
+        if existente is None:
+            raise
+        return existente, False
     # created_at lo pone la base: se lee de vuelta
     await session.refresh(reporte)
     return reporte, True
