@@ -1,0 +1,13 @@
+# F17 Reportar una publicación desde su menú (con la demo solo agradece)
+appId: com.artistica.mobile
+name: F17 Reportar
+---
+- runFlow: subflujos/ingresar-demo.yaml
+- tapOn: Para ti
+- tapOn:
+    text: Opciones de la publicación
+    index: 0
+- tapOn: Reportar publicación
+- assertVisible: Gracias
+- takeScreenshot: capturas/F17-01-reporte-demo
+- tapOn: Listo

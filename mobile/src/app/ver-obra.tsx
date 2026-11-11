@@ -54,20 +54,26 @@ export default function VerObraScreen() {
           <View className="flex-row items-center gap-5">
             {obraId && !isDemo && authorHandle !== ownHandle && (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'obra', id: obraId } })}
                 hitSlop={8}
                 accessibilityLabel="Reportar esta obra">
                 <Ionicons name="flag-outline" size={21} color="#fdf8f3" />
               </Pressable>
             )}
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Cerrar">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Cerrar">
               <Ionicons name="close" size={26} color="#fdf8f3" />
             </Pressable>
           </View>
         </View>
 
         <View className="flex-1 items-center justify-center">
-          <Image source={{ uri: image }} className="h-full w-full" contentFit="contain" style={{ backgroundColor: 'transparent' }} />
+          <Image
+            source={{ uri: image }}
+            className="h-full w-full"
+            contentFit="contain"
+            style={{ backgroundColor: 'transparent' }}
+          />
         </View>
 
         {similares.data && similares.data.length > 0 && (
@@ -79,6 +85,7 @@ export default function VerObraScreen() {
                 if (!foto) return null;
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     key={obra.id}
                     onPress={() =>
                       router.push({
@@ -108,28 +115,40 @@ export default function VerObraScreen() {
             {caption && <Text className="text-sm text-sand-100">{caption}</Text>}
             {showArtist && (
               <View className="flex-row gap-2">
-                <Pressable onPress={openArtist} className="flex-1 items-center rounded-full bg-sand-50/15 py-3">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={openArtist}
+                  className="flex-1 items-center rounded-full bg-sand-50/15 py-3">
                   <Text className="text-sm font-semibold text-sand-50">Ver perfil de {authorName}</Text>
                 </Pressable>
                 {aLaVenta ? (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() =>
                       router.replace({
                         pathname: '/pagar',
-                        params: { obraId: aLaVenta.id, precio: aLaVenta.precio ?? '', titulo: aLaVenta.titulo, artista: authorName },
+                        params: {
+                          obraId: aLaVenta.id,
+                          precio: aLaVenta.precio ?? '',
+                          titulo: aLaVenta.titulo,
+                          artista: authorName,
+                        },
                       })
                     }
                     className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
                     <Ionicons name="bag-handle-outline" size={15} color={colors.ink.DEFAULT} />
                     <Text className="text-sm font-semibold text-ink">La quiero · {colones(aLaVenta.precio)}</Text>
                   </Pressable>
-                ) : acceptsCommissions === '1' && (
-                  <Pressable
-                    onPress={requestCommission}
-                    className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
-                    <Ionicons name="cash-outline" size={15} color={colors.ink.DEFAULT} />
-                    <Text className="text-sm font-semibold text-ink">Solicitar</Text>
-                  </Pressable>
+                ) : (
+                  acceptsCommissions === '1' && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={requestCommission}
+                      className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
+                      <Ionicons name="cash-outline" size={15} color={colors.ink.DEFAULT} />
+                      <Text className="text-sm font-semibold text-ink">Solicitar</Text>
+                    </Pressable>
+                  )
                 )}
               </View>
             )}

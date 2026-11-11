@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/skeleton';
 import { colones, type Obra } from '@/lib/artistas';
 import { useLimites, useMisObras, useObras } from '@/lib/catalogo';
 import { CATEGORIAS } from '@/lib/categorias';
+import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { hasForbiddenContact, useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
@@ -31,7 +32,11 @@ const ESTADOS: { id: 'exhibicion' | 'disponible'; label: string; detalle: string
   { id: 'disponible', label: 'A la venta', detalle: 'Con precio fijo: se compra con "La quiero"' },
   { id: 'exhibicion', label: 'En exhibición', detalle: 'Se muestra en tu galería, no se vende' },
 ];
-const ESTADO_LABEL: Record<Obra['estado'], string> = { disponible: 'A la venta', exhibicion: 'En exhibición', vendida: 'Vendida' };
+const ESTADO_LABEL: Record<Obra['estado'], string> = {
+  disponible: 'A la venta',
+  exhibicion: 'En exhibición',
+  vendida: 'Vendida',
+};
 
 type Foto = { uri: string; width: number; height: number };
 
@@ -45,13 +50,15 @@ function Formulario({ onListo }: { onListo: () => void }) {
   const [estado, setEstado] = useState<'exhibicion' | 'disponible'>('disponible');
   const [precio, setPrecio] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const permitirSalida = useConfirmarSalida(foto !== null || titulo.trim() !== '' || descripcion.trim() !== '' || precio !== '');
 
   const monto = Number(precio);
   const problema = (() => {
     if (!foto) return 'Elegí una foto de la obra.';
     if (titulo.trim() === '') return 'Ponele un título.';
     if (hasForbiddenContact(`${titulo} ${descripcion}`)) return 'No se permiten teléfonos ni WhatsApp.';
-    if (estado === 'disponible' && monto < PRECIO_MINIMO) return `El precio mínimo es ${colones(String(PRECIO_MINIMO))}.`;
+    if (estado === 'disponible' && monto < PRECIO_MINIMO)
+      return `El precio mínimo es ${colones(String(PRECIO_MINIMO))}.`;
     return null;
   })();
 
@@ -79,6 +86,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
       {
         onSuccess: () => {
           haptics.success();
+          permitirSalida();
           onListo();
         },
         // Por ejemplo, el limite de obras a la venta del plan Taller
@@ -91,7 +99,11 @@ function Formulario({ onListo }: { onListo: () => void }) {
   return (
     <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
       <Text className="text-sm font-semibold text-ink">Nueva obra</Text>
-      <Pressable onPress={elegir} disabled={crear.isPending} className="overflow-hidden rounded-xl bg-sand-100">
+      <Pressable
+        accessibilityRole="button"
+        onPress={elegir}
+        disabled={crear.isPending}
+        className="overflow-hidden rounded-xl bg-sand-100">
         {foto ? (
           <Image source={{ uri: foto.uri }} className="aspect-square w-full" />
         ) : (
@@ -101,8 +113,17 @@ function Formulario({ onListo }: { onListo: () => void }) {
           </View>
         )}
       </Pressable>
-      <TextInput value={titulo} onChangeText={setTitulo} placeholder="Título" placeholderTextColor={colors.stone[700]} maxLength={120} className={inputClass} />
       <TextInput
+        accessibilityLabel="Título de la obra"
+        value={titulo}
+        onChangeText={setTitulo}
+        placeholder="Título"
+        placeholderTextColor={colors.stone[700]}
+        maxLength={120}
+        className={inputClass}
+      />
+      <TextInput
+        accessibilityLabel="Descripción de la obra"
         value={descripcion}
         onChangeText={setDescripcion}
         placeholder="Técnica, tamaño, materiales (opcional)"
@@ -115,19 +136,29 @@ function Formulario({ onListo }: { onListo: () => void }) {
       <View className="flex-row flex-wrap gap-2">
         {CATEGORIAS.map((item) => (
           <Pressable
+            accessibilityRole="button"
             key={item}
             onPress={() => setCategoria(item)}
-            className={item === categoria ? 'rounded-full bg-accent px-3 py-1.5' : 'rounded-full bg-sand-100 px-3 py-1.5'}>
-            <Text className={item === categoria ? 'text-xs font-semibold text-sand-50' : 'text-xs text-ink'}>{item}</Text>
+            className={
+              item === categoria ? 'rounded-full bg-accent px-3 py-1.5' : 'rounded-full bg-sand-100 px-3 py-1.5'
+            }>
+            <Text className={item === categoria ? 'text-xs font-semibold text-sand-50' : 'text-xs text-ink'}>
+              {item}
+            </Text>
           </Pressable>
         ))}
       </View>
       <View className="flex-row gap-2">
         {ESTADOS.map((item) => (
           <Pressable
+            accessibilityRole="button"
             key={item.id}
             onPress={() => setEstado(item.id)}
-            className={item.id === estado ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3' : 'flex-1 rounded-xl border-2 border-transparent bg-sand-100 p-3'}>
+            className={
+              item.id === estado
+                ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3'
+                : 'flex-1 rounded-xl border-2 border-transparent bg-sand-100 p-3'
+            }>
             <Text className="text-sm font-semibold text-ink">{item.label}</Text>
             <Text className="text-xs text-stone-700">{item.detalle}</Text>
           </Pressable>
@@ -135,6 +166,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
       </View>
       {estado === 'disponible' && (
         <TextInput
+          accessibilityLabel="Precio en colones"
           value={precio}
           onChangeText={(text) => setPrecio(text.replace(/\D/g, ''))}
           placeholder="Precio en colones"
@@ -144,16 +176,31 @@ function Formulario({ onListo }: { onListo: () => void }) {
           className={inputClass}
         />
       )}
-      {(error ?? (titulo || precio ? problema : null)) && <Text className="text-xs text-accent">{error ?? problema}</Text>}
+      {(error ?? (titulo || precio ? problema : null)) && (
+        <Text className="text-xs text-accent-dark">{error ?? problema}</Text>
+      )}
       <View className="flex-row gap-2">
-        <Pressable onPress={onListo} disabled={crear.isPending} className="flex-1 items-center rounded-full bg-sand-200 py-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={onListo}
+          disabled={crear.isPending}
+          className="flex-1 items-center rounded-full bg-sand-200 py-3">
           <Text className="text-sm font-semibold text-ink">Cancelar</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={guardar}
           disabled={problema !== null || crear.isPending}
-          className={problema === null ? 'flex-1 items-center rounded-full bg-accent py-3' : 'flex-1 items-center rounded-full bg-accent/40 py-3'}>
-          {crear.isPending ? <ActivityIndicator color={colors.sand[50]} /> : <Text className="text-sm font-semibold text-sand-50">Publicar obra</Text>}
+          className={
+            problema === null
+              ? 'flex-1 items-center rounded-full bg-accent py-3'
+              : 'flex-1 items-center rounded-full bg-accent/40 py-3'
+          }>
+          {crear.isPending ? (
+            <ActivityIndicator color={colors.sand[50]} />
+          ) : (
+            <Text className="text-sm font-semibold text-sand-50">Publicar obra</Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -190,7 +237,7 @@ export default function MisObrasScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
           <Text className="text-base font-semibold text-ink">Tus obras</Text>
@@ -200,7 +247,8 @@ export default function MisObrasScreen() {
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
             <Text className="text-sm text-stone-800">
-              Tu galería. Las obras a la venta tienen precio fijo y se compran con &quot;La quiero&quot;: el pago queda reservado y se cobra cuando la enviás.
+              Tu galería. Las obras a la venta tienen precio fijo y se compran con &quot;La quiero&quot;: el pago queda
+              reservado y se cobra cuando la enviás.
             </Text>
             {limites.data && (
               <Text className="text-xs text-stone-700">
@@ -226,7 +274,10 @@ export default function MisObrasScreen() {
               obras.data.map((obra) => {
                 const foto = obra.medios[0];
                 return (
-                  <View key={obra.id} className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-3" style={NOTE_SHADOW}>
+                  <View
+                    key={obra.id}
+                    className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-3"
+                    style={NOTE_SHADOW}>
                     {foto ? (
                       <Image source={{ uri: foto.miniatura_url ?? foto.url }} className="h-16 w-16 rounded-lg" />
                     ) : (
@@ -241,18 +292,30 @@ export default function MisObrasScreen() {
                     </View>
                     {obra.estado !== 'vendida' && (
                       <Pressable
+                        accessibilityRole="button"
                         onPress={() => cambiarEstado(obra)}
                         hitSlop={6}
                         className="rounded-full bg-sand-200 px-3 py-1.5"
-                        accessibilityLabel={obra.estado === 'disponible' ? `Pasar ${obra.titulo} a exhibición` : `Poner ${obra.titulo} a la venta`}>
-                        <Text className="text-xs font-semibold text-ink">{obra.estado === 'disponible' ? 'Exhibir' : 'Vender'}</Text>
+                        accessibilityLabel={
+                          obra.estado === 'disponible'
+                            ? `Pasar ${obra.titulo} a exhibición`
+                            : `Poner ${obra.titulo} a la venta`
+                        }>
+                        <Text className="text-xs font-semibold text-ink">
+                          {obra.estado === 'disponible' ? 'Exhibir' : 'Vender'}
+                        </Text>
                       </Pressable>
                     )}
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() =>
                         Alert.alert('Borrar obra', `"${obra.titulo}" deja de aparecer en tu galería.`, [
                           { text: 'Cancelar', style: 'cancel' },
-                          { text: 'Borrar', style: 'destructive', onPress: () => borrar.mutate(obra.id, { onError: fallo }) },
+                          {
+                            text: 'Borrar',
+                            style: 'destructive',
+                            onPress: () => borrar.mutate(obra.id, { onError: fallo }),
+                          },
                         ])
                       }
                       hitSlop={8}
@@ -269,7 +332,10 @@ export default function MisObrasScreen() {
             ) : (
               obras.data &&
               obras.data.length > 0 && (
-                <Pressable onPress={() => setCreando(true)} className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setCreando(true)}
+                  className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3">
                   <Ionicons name="add" size={18} color={colors.sand[50]} />
                   <Text className="text-sm font-semibold text-sand-50">Agregar obra</Text>
                 </Pressable>

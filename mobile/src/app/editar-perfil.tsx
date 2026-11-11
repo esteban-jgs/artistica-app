@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, Te
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CATEGORIAS, unirCategorias } from '@/lib/categorias';
+import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { actualizarMiPerfil, aPerfilDeLaApp } from '@/lib/perfiles';
 import { hasForbiddenContact, PROVINCES, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -36,6 +37,17 @@ export default function EditarPerfilScreen() {
   const [priceLow, setPriceLow] = useState(String(profile.priceLow));
   const [priceHigh, setPriceHigh] = useState(String(profile.priceHigh));
   const [openUntil, setOpenUntil] = useState(profile.openUntil);
+  const sucio =
+    role !== profile.role ||
+    category !== profile.category ||
+    bio !== profile.bio ||
+    about !== profile.about ||
+    place !== profile.place ||
+    commissionsOpen !== profile.commissionsOpen ||
+    priceLow !== String(profile.priceLow) ||
+    priceHigh !== String(profile.priceHigh) ||
+    openUntil !== profile.openUntil;
+  const permitirSalida = useConfirmarSalida(sucio);
 
   const low = Number(priceLow);
   const high = Number(priceHigh);
@@ -75,6 +87,7 @@ export default function EditarPerfilScreen() {
           ...(profile.isArtist ? { categorias: unirCategorias(changes.category, changes.role) } : {}),
         });
         setProfile(aPerfilDeLaApp(saved, { ...profile, ...changes }));
+        permitirSalida();
         router.back();
       } catch (cause) {
         setServerError(cause instanceof Error ? cause.message : 'No pudimos guardar. Intentá de nuevo.');
@@ -83,6 +96,7 @@ export default function EditarPerfilScreen() {
       return;
     }
     updateProfile(changes);
+    permitirSalida();
     router.back();
   };
 
@@ -92,14 +106,17 @@ export default function EditarPerfilScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
           <Text className="text-base font-semibold text-ink">Editar perfil</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={save}
             disabled={error !== null || saving}
-            className={error === null && !saving ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
+            className={
+              error === null && !saving ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'
+            }>
             <Text className="text-sm font-semibold text-sand-50">{saving ? 'Guardando…' : 'Guardar'}</Text>
           </Pressable>
         </View>
@@ -118,7 +135,9 @@ export default function EditarPerfilScreen() {
                       onPress={() => setCategory(item)}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: item === category }}
-                      className={item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
+                      className={
+                        item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'
+                      }>
                       <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
                         {item}
                       </Text>
@@ -131,6 +150,7 @@ export default function EditarPerfilScreen() {
             {profile.isArtist && (
               <Field label="Qué hacés">
                 <TextInput
+                  accessibilityLabel="Qué hacés"
                   value={role}
                   onChangeText={setRole}
                   placeholder="Ilustradora, ceramista, muralista…"
@@ -143,6 +163,7 @@ export default function EditarPerfilScreen() {
 
             <Field label={`Bio corta · ${bio.length}/${BIO_MAX}`}>
               <TextInput
+                accessibilityLabel="Bio corta"
                 value={bio}
                 onChangeText={setBio}
                 placeholder="Una línea que te presente"
@@ -155,6 +176,7 @@ export default function EditarPerfilScreen() {
 
             <Field label={`Sobre mí · ${about.length}/${ABOUT_MAX}`}>
               <TextInput
+                accessibilityLabel="Sobre mí"
                 value={about}
                 onChangeText={setAbout}
                 placeholder="Tu trayectoria, tu estilo, qué tipo de encargos tomás"
@@ -170,9 +192,12 @@ export default function EditarPerfilScreen() {
               <View className="flex-row flex-wrap gap-2">
                 {PROVINCES.map((item) => (
                   <Pressable
+                    accessibilityRole="button"
                     key={item}
                     onPress={() => setPlace(item)}
-                    className={item === place ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
+                    className={
+                      item === place ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'
+                    }>
                     <Text className={item === place ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
                       {item}
                     </Text>
@@ -201,6 +226,7 @@ export default function EditarPerfilScreen() {
                     <View className="flex-1 gap-1">
                       <Text className="text-xs text-stone-700">Desde (miles de ₡)</Text>
                       <TextInput
+                        accessibilityLabel="Precio desde, en miles de colones"
                         value={priceLow}
                         onChangeText={setPriceLow}
                         keyboardType="number-pad"
@@ -211,6 +237,7 @@ export default function EditarPerfilScreen() {
                     <View className="flex-1 gap-1">
                       <Text className="text-xs text-stone-700">Hasta (miles de ₡)</Text>
                       <TextInput
+                        accessibilityLabel="Precio hasta, en miles de colones"
                         value={priceHigh}
                         onChangeText={setPriceHigh}
                         keyboardType="number-pad"
@@ -224,6 +251,7 @@ export default function EditarPerfilScreen() {
                     <View className="gap-1">
                       <Text className="text-xs text-stone-700">Tomando pedidos hasta</Text>
                       <TextInput
+                        accessibilityLabel="Tomando pedidos hasta"
                         value={openUntil}
                         onChangeText={setOpenUntil}
                         placeholder="noviembre"
@@ -237,7 +265,7 @@ export default function EditarPerfilScreen() {
               </Field>
             )}
 
-            {(error ?? serverError) && <Text className="text-sm text-accent">{error ?? serverError}</Text>}
+            {(error ?? serverError) && <Text className="text-sm text-accent-dark">{error ?? serverError}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

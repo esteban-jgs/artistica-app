@@ -83,14 +83,24 @@ export default function MetricasScreen() {
     }
     if (panel.isError) {
       if (panel.error instanceof ApiError && panel.error.status === 403) {
-        return <EmptyState icon="stats-chart-outline" title="Las métricas son para artistas" message="Activá tu perfil de artista desde tu perfil." />;
+        return (
+          <EmptyState
+            icon="stats-chart-outline"
+            title="Las métricas son para artistas"
+            message="Activá tu perfil de artista desde tu perfil."
+          />
+        );
       }
       return <ErrorState onRetry={() => panel.refetch()} />;
     }
     if (!datos) return null;
 
     const porDia = datos.por_dia.map((d) => ({ label: diaCorto(d.dia), detail: diaCorto(d.dia), value: d.vistas }));
-    const consultasDia = datos.por_dia.map((d) => ({ label: diaCorto(d.dia), detail: diaCorto(d.dia), value: d.consultas }));
+    const consultasDia = datos.por_dia.map((d) => ({
+      label: diaCorto(d.dia),
+      detail: diaCorto(d.dia),
+      value: d.consultas,
+    }));
     const cadaCuanto = datos.por_dia.length > 10 ? 5 : 1;
 
     return (
@@ -157,7 +167,11 @@ export default function MetricasScreen() {
         {datos.consultas_por_dia_semana && (
           <Tarjeta title="Qué días te consultan">
             <BarChart
-              data={datos.consultas_por_dia_semana.map((value, i) => ({ label: DIAS_SEMANA[i], detail: DIAS_SEMANA_LARGO[i], value }))}
+              data={datos.consultas_por_dia_semana.map((value, i) => ({
+                label: DIAS_SEMANA[i],
+                detail: DIAS_SEMANA_LARGO[i],
+                value,
+              }))}
               unit="consultas"
               height={90}
             />
@@ -190,7 +204,8 @@ export default function MetricasScreen() {
           <View className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
             <Ionicons name="lock-closed-outline" size={18} color={colors.stone[800]} />
             <Text className="flex-1 text-sm text-stone-800">
-              Con el plan Estudio ves todo tu historial, tus publicaciones más vistas, qué obras te traen consultas y qué días, a qué hora y desde dónde te consultan.
+              Con el plan Estudio ves todo tu historial, tus publicaciones más vistas, qué obras te traen consultas y
+              qué días, a qué hora y desde dónde te consultan.
             </Text>
           </View>
         )}
@@ -223,7 +238,9 @@ export default function MetricasScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: dias === p }}
               className={dias === p ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
-              <Text className={dias === p ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>Últimos {p} días</Text>
+              <Text className={dias === p ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                Últimos {p} días
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -233,7 +250,7 @@ export default function MetricasScreen() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
             <Text className="text-base font-semibold" style={{ color }}>

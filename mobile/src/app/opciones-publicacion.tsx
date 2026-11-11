@@ -36,13 +36,9 @@ export default function OpcionesPublicacionScreen() {
 
   const handleClose = () => {
     backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(
-      sheetHeight,
-      { duration: 220, easing: Easing.in(Easing.cubic) },
-      (finished) => {
-        if (finished) runOnJS(router.back)();
-      },
-    );
+    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
+      if (finished) runOnJS(router.back)();
+    });
   };
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
@@ -91,9 +87,7 @@ export default function OpcionesPublicacionScreen() {
         <Pressable className="flex-1 bg-ink/40" onPress={handleClose} />
       </Animated.View>
 
-      <Animated.View
-        className="rounded-t-3xl bg-sand-50"
-        style={[{ maxHeight: sheetHeight }, sheetStyle]}>
+      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ maxHeight: sheetHeight }, sheetStyle]}>
         <SafeAreaView edges={['bottom']}>
           <GestureDetector gesture={dragGesture}>
             <View className="items-center py-3">
@@ -102,21 +96,30 @@ export default function OpcionesPublicacionScreen() {
           </GestureDetector>
 
           <View className="border-t border-sand-300 py-2">
-            <Pressable onPress={handleHide} className="flex-row items-center gap-4 px-5 py-3.5">
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleHide}
+              className="flex-row items-center gap-4 px-5 py-3.5">
               <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                 <Ionicons name="eye-off-outline" size={18} color={colors.ink[700]} />
               </View>
               <Text className="text-sm font-medium text-ink">Ocultar esta publicación</Text>
             </Pressable>
 
-            <Pressable onPress={handleReport} className="flex-row items-center gap-4 px-5 py-3.5">
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleReport}
+              className="flex-row items-center gap-4 px-5 py-3.5">
               <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                 <Ionicons name="flag-outline" size={18} color={colors.ink[700]} />
               </View>
               <Text className="text-sm font-medium text-ink">Reportar publicación</Text>
             </Pressable>
 
-            <Pressable onPress={handleClose} className="flex-row items-center gap-4 px-5 py-3.5">
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleClose}
+              className="flex-row items-center gap-4 px-5 py-3.5">
               <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                 <Ionicons name="close-outline" size={18} color={colors.ink[700]} />
               </View>

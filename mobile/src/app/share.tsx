@@ -52,17 +52,12 @@ export default function CompartirScreen() {
 
   const handleClose = () => {
     backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(
-      sheetHeight,
-      { duration: 220, easing: Easing.in(Easing.cubic) },
-      (finished) => {
-        if (finished) runOnJS(router.back)();
-      },
-    );
+    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
+      if (finished) runOnJS(router.back)();
+    });
   };
 
-  const handleContact = (id: string) =>
-    setSentTo((current) => (current.includes(id) ? current : [...current, id]));
+  const handleContact = (id: string) => setSentTo((current) => (current.includes(id) ? current : [...current, id]));
 
   const handleAction = async (id: string) => {
     if (id === 'tag') {
@@ -106,9 +101,7 @@ export default function CompartirScreen() {
         <Pressable className="flex-1 bg-ink/40" onPress={handleClose} />
       </Animated.View>
 
-      <Animated.View
-        className="rounded-t-3xl bg-sand-50"
-        style={[{ maxHeight: sheetHeight }, sheetStyle]}>
+      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ maxHeight: sheetHeight }, sheetStyle]}>
         <SafeAreaView edges={['bottom']}>
           <GestureDetector gesture={dragGesture}>
             <View className="items-center py-3">
@@ -118,13 +111,9 @@ export default function CompartirScreen() {
 
           <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
             <Text className="text-base font-semibold text-ink">
-              {isTagging
-                ? 'Etiquetar a un amigo'
-                : authorName
-                  ? `Compartir obra de ${authorName}`
-                  : 'Compartir'}
+              {isTagging ? 'Etiquetar a un amigo' : authorName ? `Compartir obra de ${authorName}` : 'Compartir'}
             </Text>
-            <Pressable onPress={handleClose}>
+            <Pressable onPress={handleClose} accessibilityRole="button" accessibilityLabel="Cerrar">
               <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
             </Pressable>
           </View>
@@ -164,6 +153,7 @@ export default function CompartirScreen() {
             <View className="border-t border-sand-300 py-2">
               {SHARE_ACTIONS.map((action) => (
                 <Pressable
+                  accessibilityRole="button"
                   key={action.id}
                   onPress={() => handleAction(action.id)}
                   className="flex-row items-center gap-4 px-5 py-3.5">

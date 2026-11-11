@@ -49,7 +49,10 @@ export default function IngresarScreen() {
   const forgotPassword = () => {
     // Se responde igual exista o no la cuenta, para no revelar que correos estan registrados
     if (supabase && email.trim() !== '') supabase.auth.resetPasswordForEmail(email.trim()).catch(() => {});
-    Alert.alert('Revisá tu correo', `Si ${email.trim() || 'tu correo'} tiene cuenta, te mandamos un enlace para cambiar la contraseña.`);
+    Alert.alert(
+      'Revisá tu correo',
+      `Si ${email.trim() || 'tu correo'} tiene cuenta, te mandamos un enlace para cambiar la contraseña.`,
+    );
   };
 
   const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
@@ -58,7 +61,7 @@ export default function IngresarScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center px-5 py-3">
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
         </View>
@@ -76,6 +79,7 @@ export default function IngresarScreen() {
             <View className="gap-2">
               <Text className="text-xs font-semibold uppercase text-stone-700">Correo</Text>
               <TextInput
+                accessibilityLabel="Correo"
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
@@ -92,6 +96,7 @@ export default function IngresarScreen() {
               <Text className="text-xs font-semibold uppercase text-stone-700">Contraseña</Text>
               <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
                 <TextInput
+                  accessibilityLabel="Contraseña"
                   value={password}
                   onChangeText={(text) => {
                     setPassword(text);
@@ -102,29 +107,42 @@ export default function IngresarScreen() {
                   className="flex-1 px-4 py-3 text-base text-ink"
                 />
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => setShowPassword((value) => !value)}
                   hitSlop={8}
                   accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
-                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.stone[700]} />
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={colors.stone[700]}
+                  />
                 </Pressable>
               </View>
-              <Pressable onPress={forgotPassword} className="self-end py-1">
+              <Pressable accessibilityRole="button" onPress={forgotPassword} className="self-end py-1">
                 <Text className="text-xs font-semibold text-stone-800">¿Olvidaste tu contraseña?</Text>
               </Pressable>
             </View>
 
-            {error && <Text className="text-sm text-accent">{error}</Text>}
+            {error && <Text className="text-sm text-accent-dark">{error}</Text>}
 
             <Pressable
+              accessibilityRole="button"
               onPress={submit}
               disabled={!canSubmit}
-              className={canSubmit ? 'items-center rounded-full bg-accent py-3.5' : 'items-center rounded-full bg-accent/40 py-3.5'}>
+              className={
+                canSubmit
+                  ? 'items-center rounded-full bg-accent py-3.5'
+                  : 'items-center rounded-full bg-accent/40 py-3.5'
+              }>
               <Text className="text-base font-semibold text-sand-50">{sending ? 'Ingresando…' : 'Ingresar'}</Text>
             </Pressable>
 
-            <Pressable onPress={() => router.replace('/registro')} className="items-center py-2">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.replace('/registro')}
+              className="items-center py-2">
               <Text className="text-sm text-stone-800">
-                ¿No tenés cuenta? <Text className="font-semibold text-accent">Creala gratis</Text>
+                ¿No tenés cuenta? <Text className="font-semibold text-accent-dark">Creala gratis</Text>
               </Text>
             </Pressable>
           </ScrollView>

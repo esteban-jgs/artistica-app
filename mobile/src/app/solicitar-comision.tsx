@@ -25,6 +25,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Image } from '@/components/image';
+import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { abrirConsulta } from '@/lib/consultas';
 import { haptics } from '@/lib/haptics';
 import { type Party, useCommissionsStore } from '@/stores/commissions-store';
@@ -58,14 +59,33 @@ export default function SolicitarComisionScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable refs, not reactive deps
   }, []);
 
+  const [idea, setIdea] = useState('');
+  const [consultaId, setConsultaId] = useState<string | null>(null);
+
   const handleClose = () => {
     backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(
-      sheetHeight,
-      { duration: 220, easing: Easing.in(Easing.cubic) },
-      (finished) => {
-        if (finished) runOnJS(router.back)();
+    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
+      if (finished) runOnJS(router.back)();
+    });
+  };
+
+  // Lo escrito no se pierde sin preguntar: ni con la X, ni tocando afuera, ni
+  // arrastrando la hoja, ni con el atras del sistema
+  const sucio = idea.trim() !== '' && consultaId === null;
+  const permitirSalida = useConfirmarSalida(sucio, 'Tu consulta todavía no se envió.');
+  const intentarCerrar = () => {
+    if (sucio) {
+      // Si la arrastraron para cerrarla, vuelve a su lugar mientras se pregunta
+      sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
+      backdropOpacity.value = withTiming(1, { duration: 200 });
+    }
+    confirmarDescarte(
+      sucio,
+      () => {
+        permitirSalida();
+        handleClose();
       },
+      'Tu consulta todavía no se envió.',
     );
   };
 
@@ -83,15 +103,13 @@ export default function SolicitarComisionScreen() {
     .onEnd((event) => {
       const shouldDismiss = event.translationY > 36 || event.velocityY > 700;
       if (shouldDismiss) {
-        runOnJS(handleClose)();
+        runOnJS(intentarCerrar)();
       } else {
         sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
         backdropOpacity.value = withTiming(1, { duration: 200 });
       }
     });
 
-  const [idea, setIdea] = useState('');
-  const [consultaId, setConsultaId] = useState<string | null>(null);
   const [referenceAttached, setReferenceAttached] = useState(Boolean(postImage));
   const createConsulta = useCommissionsStore((state) => state.createConsulta);
   const artistPost = usePostsStore((state) => state.posts.find((post) => post.name === artistName));
@@ -157,15 +175,11 @@ export default function SolicitarComisionScreen() {
       <Animated.View
         pointerEvents="box-none"
         style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, backdropStyle]}>
-        <Pressable className="flex-1 bg-ink/40" onPress={handleClose} />
+        <Pressable className="flex-1 bg-ink/40" onPress={intentarCerrar} />
       </Animated.View>
 
-      <Animated.View
-        className="rounded-t-3xl bg-sand-50"
-        style={[{ height: sheetHeight }, sheetStyle]}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}>
+      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: sheetHeight }, sheetStyle]}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <SafeAreaView edges={['bottom']} className="flex-1">
             <GestureDetector gesture={dragGesture}>
               <View className="items-center py-3">
@@ -177,7 +191,7 @@ export default function SolicitarComisionScreen() {
               <Text className="text-base font-semibold text-ink">
                 {artistName ? `Solicitar comisión a ${artistName}` : 'Solicitar comisión'}
               </Text>
-              <Pressable onPress={handleClose}>
+              <Pressable onPress={intentarCerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
                 <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
               </Pressable>
             </View>
@@ -191,10 +205,13 @@ export default function SolicitarComisionScreen() {
                 <Text className="text-center text-sm text-stone-700">
                   Te va a responder con una cotización por el chat de esta consulta. La seguís en Mensajes.
                 </Text>
-                <Pressable onPress={viewConsulta} className="mt-2 rounded-full bg-accent px-6 py-3">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={viewConsulta}
+                  className="mt-2 rounded-full bg-accent px-6 py-3">
                   <Text className="text-sm font-semibold text-sand-50">Ver mi consulta</Text>
                 </Pressable>
-                <Pressable onPress={handleClose} className="py-2">
+                <Pressable accessibilityRole="button" onPress={handleClose} className="py-2">
                   <Text className="text-sm font-semibold text-stone-800">Seguir explorando</Text>
                 </Pressable>
               </View>
@@ -223,22 +240,25 @@ export default function SolicitarComisionScreen() {
                   <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
                     <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
                     <View className="flex-1 gap-0.5">
-                      <Text className="text-xs font-semibold uppercase text-stone-700">
-                        Quiero algo así
-                      </Text>
+                      <Text className="text-xs font-semibold uppercase text-stone-700">Quiero algo así</Text>
                       {postCaption && (
                         <Text className="text-xs text-stone-700" numberOfLines={2}>
                           {postCaption}
                         </Text>
                       )}
                     </View>
-                    <Pressable onPress={() => setReferenceAttached(false)} hitSlop={8}>
+                    <Pressable
+                      onPress={() => setReferenceAttached(false)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Quitar la publicación de referencia">
                       <Ionicons name="close-circle" size={20} color={colors.stone[700]} />
                     </Pressable>
                   </View>
                 ) : (
                   postImage && (
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => setReferenceAttached(true)}
                       className="flex-row items-center gap-2 self-start rounded-full bg-sand-100 px-3 py-2">
                       <Ionicons name="image-outline" size={16} color={colors.accent.DEFAULT} />
@@ -250,6 +270,7 @@ export default function SolicitarComisionScreen() {
                 <View className="gap-2">
                   <Text className="text-xs font-semibold uppercase text-stone-700">Contame tu idea</Text>
                   <TextInput
+                    accessibilityLabel="Tu idea"
                     value={idea}
                     onChangeText={(text) => {
                       setIdea(text);
@@ -268,14 +289,19 @@ export default function SolicitarComisionScreen() {
                 {error && (
                   <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
                     <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-                    <Text className="flex-1 text-xs text-accent">{error}</Text>
+                    <Text className="flex-1 text-xs text-accent-dark">{error}</Text>
                   </View>
                 )}
 
                 <Pressable
+                  accessibilityRole="button"
                   onPress={handleSend}
                   disabled={!idea.trim() || sending}
-                  className={idea.trim() && !sending ? 'items-center rounded-full bg-accent py-3' : 'items-center rounded-full bg-accent/40 py-3'}>
+                  className={
+                    idea.trim() && !sending
+                      ? 'items-center rounded-full bg-accent py-3'
+                      : 'items-center rounded-full bg-accent/40 py-3'
+                  }>
                   {sending ? (
                     <ActivityIndicator color={colors.sand[50]} />
                   ) : (

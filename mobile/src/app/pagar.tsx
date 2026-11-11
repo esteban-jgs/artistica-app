@@ -29,9 +29,12 @@ function PagarDemo() {
   const [phase, setPhase] = useState<'review' | 'processing' | 'done'>('review');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   if (!commission?.quote) {
     return (
@@ -61,7 +64,10 @@ function PagarDemo() {
         <Text className="text-center text-sm text-stone-700">
           {commission.counterpart.name} ya puede empezar. Te avisamos cuando entregue la vista previa.
         </Text>
-        <Pressable onPress={() => router.back()} className="mt-3 rounded-full bg-accent px-8 py-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          className="mt-3 rounded-full bg-accent px-8 py-3">
           <Text className="text-sm font-semibold text-sand-50">Volver al encargo</Text>
         </Pressable>
       </SafeAreaView>
@@ -72,7 +78,7 @@ function PagarDemo() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} disabled={phase === 'processing'}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={phase === 'processing'}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
           <Text className="text-base font-semibold text-ink">Pagar anticipo</Text>
@@ -140,6 +146,7 @@ function PagarDemo() {
 
         <View className="border-t border-sand-300 px-5 pb-2 pt-3">
           <Pressable
+            accessibilityRole="button"
             onPress={pay}
             disabled={phase === 'processing'}
             className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3.5">
@@ -198,7 +205,10 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
             ? `${datos?.artista.nombre ?? 'El artista'} ya puede empezar. Te avisamos cuando entregue la vista previa.`
             : 'El saldo queda retenido y se cobra recién cuando apruebes el trabajo.'}
         </Text>
-        <Pressable onPress={() => router.back()} className="mt-3 rounded-full bg-accent px-8 py-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          className="mt-3 rounded-full bg-accent px-8 py-3">
           <Text className="text-sm font-semibold text-sand-50">Volver al encargo</Text>
         </Pressable>
       </SafeAreaView>
@@ -209,16 +219,20 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} disabled={pago.isPending}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={pago.isPending}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">{cobro === 'anticipo' ? 'Pagar anticipo' : 'Autorizar saldo'}</Text>
+          <Text className="text-base font-semibold text-ink">
+            {cobro === 'anticipo' ? 'Pagar anticipo' : 'Autorizar saldo'}
+          </Text>
           <View style={{ width: 60 }} />
         </View>
 
         <ScrollView contentContainerClassName="gap-5 p-5">
           <View className="items-center gap-1 rounded-2xl bg-sand-50 p-5">
-            <Text className="text-xs font-semibold uppercase text-stone-700">{cobro === 'anticipo' ? 'Anticipo' : 'Saldo'}</Text>
+            <Text className="text-xs font-semibold uppercase text-stone-700">
+              {cobro === 'anticipo' ? 'Anticipo' : 'Saldo'}
+            </Text>
             <Text className="font-serif text-4xl italic text-ink">{monto ? colones(monto) : '…'}</Text>
             {datos && <Text className="text-center text-xs text-stone-700">{datos.descripcion}</Text>}
           </View>
@@ -231,8 +245,16 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
                 onPress={() => setMetodo(item.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: metodo === item.id }}
-                className={metodo === item.id ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4' : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'}>
-                <Ionicons name="card-outline" size={20} color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]} />
+                className={
+                  metodo === item.id
+                    ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4'
+                    : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'
+                }>
+                <Ionicons
+                  name="card-outline"
+                  size={20}
+                  color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]}
+                />
                 <View className="flex-1">
                   <Text className="text-sm font-semibold text-ink">{item.label}</Text>
                   <Text className="text-xs text-stone-700">{item.detalle}</Text>
@@ -248,7 +270,7 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
           {(resultado?.resultado === 'rechazado' || error) && (
             <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
               <Ionicons name="close-circle-outline" size={18} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-sm text-accent">{resultado?.mensaje ?? error}</Text>
+              <Text className="flex-1 text-sm text-accent-dark">{resultado?.mensaje ?? error}</Text>
             </View>
           )}
           {resultado?.resultado === 'requiere_accion' && (
@@ -263,9 +285,14 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
 
         <View className="border-t border-sand-300 p-5">
           <Pressable
+            accessibilityRole="button"
             onPress={pay}
             disabled={pago.isPending || !datos}
-            className={pago.isPending ? 'items-center rounded-full bg-accent/60 py-3.5' : 'items-center rounded-full bg-accent py-3.5'}>
+            className={
+              pago.isPending
+                ? 'items-center rounded-full bg-accent/60 py-3.5'
+                : 'items-center rounded-full bg-accent py-3.5'
+            }>
             {pago.isPending ? (
               <ActivityIndicator color={colors.sand[50]} />
             ) : (
@@ -282,7 +309,17 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
 
 // "La quiero": reserva una obra disponible autorizando su precio. Se cobra
 // cuando el artista la despacha; si la pasarela rechaza, no queda pedido
-function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio: string; titulo?: string; artista?: string }) {
+function PagarObra({
+  obraId,
+  precio,
+  titulo,
+  artista,
+}: {
+  obraId: string;
+  precio: string;
+  titulo?: string;
+  artista?: string;
+}) {
   const queryClient = useQueryClient();
   const [metodo, setMetodo] = useState<string>(METODOS_DEMO[0].id);
   const [resultado, setResultado] = useState<ResultadoPago | null>(null);
@@ -313,7 +350,7 @@ function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} disabled={compra.isPending}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={compra.isPending}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
           <Text className="text-base font-semibold text-ink">La quiero</Text>
@@ -327,7 +364,8 @@ function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio
             {artista && <Text className="text-xs text-stone-700">De {artista}</Text>}
           </View>
           <Text className="text-sm text-stone-800">
-            El monto queda reservado en tu tarjeta y se cobra recién cuando el artista envía la obra. Si no la envía, la reserva se libera.
+            El monto queda reservado en tu tarjeta y se cobra recién cuando el artista envía la obra. Si no la envía, la
+            reserva se libera.
           </Text>
 
           <View className="gap-2">
@@ -338,8 +376,16 @@ function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio
                 onPress={() => setMetodo(item.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: metodo === item.id }}
-                className={metodo === item.id ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4' : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'}>
-                <Ionicons name="card-outline" size={20} color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]} />
+                className={
+                  metodo === item.id
+                    ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4'
+                    : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'
+                }>
+                <Ionicons
+                  name="card-outline"
+                  size={20}
+                  color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]}
+                />
                 <View className="flex-1">
                   <Text className="text-sm font-semibold text-ink">{item.label}</Text>
                   <Text className="text-xs text-stone-700">{item.detalle}</Text>
@@ -351,7 +397,7 @@ function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio
           {(resultado?.resultado === 'rechazado' || compra.error) && (
             <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
               <Ionicons name="close-circle-outline" size={18} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-sm text-accent">
+              <Text className="flex-1 text-sm text-accent-dark">
                 {resultado?.mensaje ?? compra.error?.message ?? 'No se pudo completar la compra.'}
               </Text>
             </View>
@@ -360,9 +406,14 @@ function PagarObra({ obraId, precio, titulo, artista }: { obraId: string; precio
 
         <View className="border-t border-sand-300 p-5">
           <Pressable
+            accessibilityRole="button"
             onPress={comprar}
             disabled={compra.isPending}
-            className={compra.isPending ? 'items-center rounded-full bg-accent/60 py-3.5' : 'items-center rounded-full bg-accent py-3.5'}>
+            className={
+              compra.isPending
+                ? 'items-center rounded-full bg-accent/60 py-3.5'
+                : 'items-center rounded-full bg-accent py-3.5'
+            }>
             {compra.isPending ? (
               <ActivityIndicator color={colors.sand[50]} />
             ) : (

@@ -59,7 +59,9 @@ function openArtwork(post: Post) {
       authorRole: post.role,
       authorColor: post.color,
       acceptsCommissions: post.acceptsCommissions ? '1' : '0',
-      ...(post.remote ? { authorHandle: post.remote.handle, ...(post.remote.obraId ? { obraId: post.remote.obraId } : {}) } : {}),
+      ...(post.remote
+        ? { authorHandle: post.remote.handle, ...(post.remote.obraId ? { obraId: post.remote.obraId } : {}) }
+        : {}),
     },
   });
 }
@@ -162,6 +164,7 @@ export default function ExplorarScreen() {
         }
         renderItem={({ item }) => (
           <Pressable
+            accessibilityRole="button"
             onPress={() => openArtwork(item)}
             accessibilityLabel={`Obra de ${item.name}`}
             className="m-1 flex-1 overflow-hidden rounded-2xl">
@@ -194,6 +197,7 @@ export default function ExplorarScreen() {
         <View className="flex-row items-center gap-2 rounded-full bg-sand-50 px-4 py-3">
           <Ionicons name="search" size={18} color={colors.stone[700]} />
           <TextInput
+            accessibilityLabel="Buscar artistas u obras"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar artistas, obras…"
@@ -206,13 +210,18 @@ export default function ExplorarScreen() {
             accessibilityState={{ checked: onlyOpen }}
             accessibilityLabel="Solo abiertos a comisiones"
             hitSlop={8}
-            className={onlyOpen ? 'h-7 w-7 items-center justify-center rounded-full bg-accent' : 'h-7 w-7 items-center justify-center rounded-full'}>
+            className={
+              onlyOpen
+                ? 'h-7 w-7 items-center justify-center rounded-full bg-accent'
+                : 'h-7 w-7 items-center justify-center rounded-full'
+            }>
             <Ionicons name="options-outline" size={18} color={onlyOpen ? colors.sand[50] : colors.stone[700]} />
           </Pressable>
         </View>
 
         {onlyOpen && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => setOnlyOpen(false)}
             className="flex-row items-center gap-1.5 self-start rounded-full bg-gold/20 px-3 py-1.5">
             <Ionicons name="cash-outline" size={14} color={colors.ink.DEFAULT} />
@@ -224,13 +233,10 @@ export default function ExplorarScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
           {CATEGORIES.map((item) => (
             <Pressable
+              accessibilityRole="button"
               key={item}
               onPress={() => setCategory(item)}
-              className={
-                item === category
-                  ? 'rounded-full bg-accent px-4 py-2'
-                  : 'rounded-full bg-sand-50 px-4 py-2'
-              }>
+              className={item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
               <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
                 {item}
               </Text>

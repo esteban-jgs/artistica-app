@@ -61,6 +61,9 @@ export default function SeguidoresScreen() {
         contentContainerStyle={{ paddingTop: headerOffset + 8, paddingBottom: bottom + 24, paddingHorizontal: 20 }}
         ItemSeparatorComponent={() => <View className="h-3" />}
         ListEmptyComponent={empty}
+        refreshing={query.isRefetching && !query.isFetchingNextPage}
+        onRefresh={() => query.refetch()}
+        progressViewOffset={headerOffset}
         onEndReached={() => {
           if (query.hasNextPage && !query.isFetchingNextPage) query.fetchNextPage();
         }}
@@ -73,6 +76,7 @@ export default function SeguidoresScreen() {
         }
         renderItem={({ item }) => (
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: '/artista/[id]', params: { id: item.handle } })}
             className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-3 active:bg-sand-200"
             style={NOTE_SHADOW}>
@@ -95,7 +99,7 @@ export default function SeguidoresScreen() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
             <Text className="text-base font-semibold" style={{ color }}>

@@ -41,3 +41,14 @@ python3 -I e2e/api/prueba_api.py .env ../backend/.env f03 f06  # algunos
 ```
 
 Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y publicar), `f04` (Explorar y búsqueda), `f05` (me gusta y seguir), `f06` (comentarios), `f08` (perfil de un artista, seguir y seguidores), `f09` (servicios del artista), `f10` (onboarding), `f11` (consulta y chat), `f12` (encargo completo con pagos), `f13` (evento con fecha, lugar, anticipo y saldo), `f14` (obra disponible: La quiero y despacho), `f15` (contraoferta, rechazo, cancelación, listas de pedidos y disputa), `metricas` (vistas y panel del artista), `similares` (obras con estilo parecido) y `reportes` (reportar contenido y miniaturas). Las cuentas y los ids quedan en `api/estado.json`, ignorado por git, y se reusan en la siguiente corrida.
+
+## Auditorías
+
+Se corren desde `mobile/`, sin emulador, antes de cada entrega:
+
+```sh
+python3 e2e/auditoria/etiquetas.py src   # botones sin nombre o sin rol, y campos sin etiqueta
+node e2e/auditoria/contraste.js          # contraste WCAG de los colores de texto
+```
+
+`etiquetas.py` es una revisión aproximada del JSX. Un `useRef<TextInput>` aparece como falso positivo.

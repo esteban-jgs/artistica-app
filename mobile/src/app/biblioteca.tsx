@@ -89,6 +89,7 @@ export default function BibliotecaScreen() {
         }
         renderItem={({ item }) => (
           <Pressable
+            accessibilityRole="button"
             onPress={() => openArtwork(item)}
             accessibilityLabel={`Obra de ${item.name}`}
             className="m-1.5 flex-1 overflow-hidden rounded-xl"
@@ -126,7 +127,7 @@ export default function BibliotecaScreen() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
             <Text className="text-base font-semibold" style={{ color }}>

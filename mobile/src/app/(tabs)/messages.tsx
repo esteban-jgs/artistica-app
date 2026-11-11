@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
+import { EmptyState as EstadoVacio, ErrorState } from '@/components/empty-state';
 import { GlassBackdrop } from '@/components/glass-header';
 import { Avatar } from '@/components/avatar';
 import { StatusBadge } from '@/components/status-badge';
@@ -17,7 +19,7 @@ import {
 } from '@/stores/commissions-store';
 import { colones } from '@/lib/artistas';
 import { contraparte, type Consulta, useBandeja, useNoLeidos } from '@/lib/consultas';
-import { type Aviso, useAvisos } from '@/lib/avisos';
+import { type Avisos, useAvisos } from '@/lib/avisos';
 import { proximoPaso, usePedidos } from '@/lib/pedidos';
 import { colorDe } from '@/lib/publicaciones';
 import { haceCuanto } from '@/lib/tiempo';
@@ -47,13 +49,9 @@ function openNotification(item: AppNotification) {
   }
 }
 
+// El mismo estado vacio que el resto de la app
 function EmptyState({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
-  return (
-    <View className="items-center gap-3 rounded-2xl bg-sand-50 px-4 py-12" style={NOTE_SHADOW}>
-      <Ionicons name={icon} size={28} color={colors.stone[700]} />
-      <Text className="text-center text-sm text-stone-700">{text}</Text>
-    </View>
-  );
+  return <EstadoVacio icon={icon} title={text} />;
 }
 
 const ESTADO_CONSULTA: Record<Consulta['estado'], string> = {
@@ -78,14 +76,12 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
     );
   }
   if (bandeja.isError) {
-    return (
-      <Pressable onPress={() => bandeja.refetch()}>
-        <EmptyState icon="cloud-offline-outline" text="No pudimos cargar tus chats. Tocá para reintentar." />
-      </Pressable>
-    );
+    return <ErrorState onRetry={() => bandeja.refetch()} />;
   }
   if (consultas.length === 0) {
-    return <EmptyState icon="chatbubbles-outline" text="Tus conversaciones aparecen acá cuando consultás a un artista." />;
+    return (
+      <EmptyState icon="chatbubbles-outline" text="Tus conversaciones aparecen acá cuando consultás a un artista." />
+    );
   }
   return (
     <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
@@ -95,6 +91,7 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
         const unread = consulta.no_leidos > 0;
         return (
           <Pressable
+            accessibilityRole="button"
             key={consulta.id}
             onPress={() => router.push({ pathname: '/chat/[id]', params: { id: consulta.id } })}
             className={
@@ -126,7 +123,7 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
         );
       })}
       {bandeja.hasNextPage && (
-        <Pressable onPress={() => bandeja.fetchNextPage()} className="items-center py-3">
+        <Pressable accessibilityRole="button" onPress={() => bandeja.fetchNextPage()} className="items-center py-3">
           <Text className="text-sm font-semibold text-stone-700">
             {bandeja.isFetchingNextPage ? 'Cargando…' : 'Ver más conversaciones'}
           </Text>
@@ -151,11 +148,7 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
     );
   }
   if (pedidos.isError) {
-    return (
-      <Pressable onPress={() => pedidos.refetch()}>
-        <EmptyState icon="cloud-offline-outline" text="No pudimos cargar tus encargos. Tocá para reintentar." />
-      </Pressable>
-    );
+    return <ErrorState onRetry={() => pedidos.refetch()} />;
   }
   if (lista.length === 0) {
     return <EmptyState icon="document-text-outline" text="Tus encargos aparecen acá cuando un artista te cotiza." />;
@@ -167,6 +160,7 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
         const paso = proximoPaso(pedido);
         return (
           <Pressable
+            accessibilityRole="button"
             key={pedido.id}
             onPress={() => router.push({ pathname: '/comision/[id]', params: { id: pedido.id } })}
             className="gap-2 rounded-2xl bg-sand-50 p-4 active:bg-sand-200"
@@ -174,14 +168,18 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
             <View className="flex-row items-center gap-3">
               <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
               <View className="flex-1">
-                <Text className="text-xs text-stone-700">{pedido.soy === 'cliente' ? `Pedido a ${otro.nombre}` : `Encargo de ${otro.nombre}`}</Text>
+                <Text className="text-xs text-stone-700">
+                  {pedido.soy === 'cliente' ? `Pedido a ${otro.nombre}` : `Encargo de ${otro.nombre}`}
+                </Text>
                 <Text className="font-semibold text-ink" numberOfLines={1}>
                   {pedido.descripcion}
                 </Text>
               </View>
             </View>
             <View className="flex-row items-center justify-between">
-              <Text className={paso.mio ? 'flex-1 text-xs font-semibold text-accent' : 'flex-1 text-xs text-stone-700'} numberOfLines={1}>
+              <Text
+                className={paso.mio ? 'flex-1 text-xs font-semibold text-accent-dark' : 'flex-1 text-xs text-stone-700'}
+                numberOfLines={1}>
                 {paso.texto}
               </Text>
               <Text className="text-xs font-semibold text-ink">{colones(pedido.monto_total)}</Text>
@@ -190,25 +188,43 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
         );
       })}
       {pedidos.hasNextPage && (
-        <Pressable onPress={() => pedidos.fetchNextPage()} className="items-center py-3">
-          <Text className="text-sm font-semibold text-sand-50">{pedidos.isFetchingNextPage ? 'Cargando…' : 'Ver más encargos'}</Text>
+        <Pressable accessibilityRole="button" onPress={() => pedidos.fetchNextPage()} className="items-center py-3">
+          <Text className="text-sm font-semibold text-sand-50">
+            {pedidos.isFetchingNextPage ? 'Cargando…' : 'Ver más encargos'}
+          </Text>
         </Pressable>
       )}
     </View>
   );
 }
 
-function NotisApi({ avisos }: { avisos: Aviso[] }) {
+function NotisApi({ estado }: { estado: Avisos }) {
+  const avisos = estado.lista;
+  if (estado.error) return <ErrorState onRetry={estado.reintentar} />;
+  if (estado.cargando) {
+    return (
+      <View className="items-center py-12">
+        <ActivityIndicator color={colors.sand[50]} />
+      </View>
+    );
+  }
   if (avisos.length === 0) {
-    return <EmptyState icon="notifications-outline" text="Estás al día: no hay mensajes sin leer ni encargos esperándote." />;
+    return (
+      <EmptyState icon="notifications-outline" text="Estás al día: no hay mensajes sin leer ni encargos esperándote." />
+    );
   }
   return (
     <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
       {avisos.map((aviso, index) => (
         <Pressable
+          accessibilityRole="button"
           key={aviso.id}
           onPress={aviso.ir}
-          className={index < avisos.length - 1 ? 'flex-row items-center gap-3 border-b border-sand-300 py-3' : 'flex-row items-center gap-3 py-3'}>
+          className={
+            index < avisos.length - 1
+              ? 'flex-row items-center gap-3 border-b border-sand-300 py-3'
+              : 'flex-row items-center gap-3 py-3'
+          }>
           <Avatar initial={aviso.quien.charAt(0).toUpperCase()} color={colorDe(aviso.handle)} />
           <View className="flex-1">
             <Text className="text-sm text-ink">
@@ -230,7 +246,11 @@ export default function MensajesScreen() {
   const [headerHeight, setHeaderHeight] = useState(0);
   // El titulo pasa a crema cuando aparece el vidrio oscuro.
   const titleStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(Math.min(Math.max(scrollY.value / 24, 0), 1), [0, 1], [colors.ink.DEFAULT, colors.sand[50]]),
+    color: interpolateColor(
+      Math.min(Math.max(scrollY.value / 24, 0), 1),
+      [0, 1],
+      [colors.ink.DEFAULT, colors.sand[50]],
+    ),
   }));
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const tab: Tab = tabParam === 'chats' || tabParam === 'notificaciones' ? tabParam : 'comisiones';
@@ -257,15 +277,23 @@ export default function MensajesScreen() {
   // Con una cuenta real, los chats salen de la API; comisiones y notis siguen con la demo
   const isDemo = useProfileStore((state) => state.isDemo);
   const noLeidos = useNoLeidos(!isDemo);
-  const unreadChats = isDemo
-    ? conversations.filter((chat) => chat.unread > 0).length
-    : (noLeidos.data?.consultas ?? 0);
+  const unreadChats = isDemo ? conversations.filter((chat) => chat.unread > 0).length : (noLeidos.data?.consultas ?? 0);
   const pedidosApi = usePedidos(!isDemo);
   const pendingCommissions = isDemo
     ? commissions.filter((item) => nextStepOf(item).mine).length
     : (pedidosApi.data?.pages.flatMap((page) => page.items) ?? []).filter((p) => proximoPaso(p).mio).length;
   const avisos = useAvisos(!isDemo);
-  const unreadNotifications = isDemo ? notifications.filter((item) => !item.read).length : avisos.length;
+  const queryClient = useQueryClient();
+  const [refrescando, setRefrescando] = useState(false);
+  const refrescar = async () => {
+    setRefrescando(true);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['consultas'] }),
+      queryClient.invalidateQueries({ queryKey: ['pedidos'] }),
+    ]);
+    setRefrescando(false);
+  };
+  const unreadNotifications = isDemo ? notifications.filter((item) => !item.read).length : avisos.lista.length;
 
   const toggleSearch = () => {
     setSearching((value) => !value);
@@ -286,7 +314,18 @@ export default function MensajesScreen() {
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: headerHeight }}
         contentContainerClassName="px-5 pb-32"
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          isDemo ? undefined : (
+            <RefreshControl
+              refreshing={refrescando}
+              onRefresh={refrescar}
+              progressViewOffset={headerHeight}
+              tintColor={colors.sand[50]}
+              colors={[colors.accent.DEFAULT]}
+            />
+          )
+        }>
         {tab === 'chats' && !isDemo && <ChatsApi matches={matches} />}
 
         {tab === 'chats' &&
@@ -307,6 +346,7 @@ export default function MensajesScreen() {
                 const last = chat.messages.at(-1);
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     key={chat.id}
                     onPress={() => router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
                     className={
@@ -358,6 +398,7 @@ export default function MensajesScreen() {
               const step = nextStepOf(item);
               return (
                 <Pressable
+                  accessibilityRole="button"
                   key={item.id}
                   onPress={() => router.push({ pathname: '/comision/[id]', params: { id: item.id } })}
                   className="mb-3 gap-2 rounded-2xl bg-sand-50 p-4"
@@ -366,7 +407,9 @@ export default function MensajesScreen() {
                     <Avatar initial={item.counterpart.initial} color={item.counterpart.color} size={36} />
                     <View className="flex-1">
                       <Text className="text-xs text-stone-700">
-                        {item.myRole === 'cliente' ? `Pedido a ${item.counterpart.name}` : `Encargo de ${item.counterpart.name}`}
+                        {item.myRole === 'cliente'
+                          ? `Pedido a ${item.counterpart.name}`
+                          : `Encargo de ${item.counterpart.name}`}
                       </Text>
                       <Text className="font-semibold text-ink" numberOfLines={1}>
                         {item.title}
@@ -376,7 +419,7 @@ export default function MensajesScreen() {
                   </View>
                   <View className="flex-row items-center justify-between">
                     <Text
-                      className={step.mine ? 'text-xs font-semibold text-accent' : 'text-xs text-stone-700'}
+                      className={step.mine ? 'text-xs font-semibold text-accent-dark' : 'text-xs text-stone-700'}
                       numberOfLines={1}>
                       {step.text}
                     </Text>
@@ -389,7 +432,7 @@ export default function MensajesScreen() {
             })
           ))}
 
-        {tab === 'notificaciones' && !isDemo && <NotisApi avisos={avisos} />}
+        {tab === 'notificaciones' && !isDemo && <NotisApi estado={avisos} />}
 
         {tab === 'notificaciones' &&
           isDemo &&
@@ -399,6 +442,7 @@ export default function MensajesScreen() {
             <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
               {notificationList.map((item, index) => (
                 <Pressable
+                  accessibilityRole="button"
                   key={item.id}
                   onPress={() => openNotification(item)}
                   className={
@@ -451,6 +495,7 @@ export default function MensajesScreen() {
           <View className="mx-5 mb-3 flex-row items-center gap-2 rounded-full bg-sand-50 px-4 py-2.5">
             <Ionicons name="search" size={16} color={colors.stone[700]} />
             <TextInput
+              accessibilityLabel="Buscar en mensajes"
               value={query}
               onChangeText={setQuery}
               autoFocus
@@ -464,6 +509,7 @@ export default function MensajesScreen() {
         <View className="mx-5 mb-4 flex-row rounded-full bg-ink p-1">
           {tabs.map((item) => (
             <Pressable
+              accessibilityRole="button"
               key={item.id}
               onPress={() => setTab(item.id)}
               className={

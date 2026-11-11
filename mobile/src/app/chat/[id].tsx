@@ -1,7 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -33,10 +43,16 @@ function Bubble({ message }: { message: Message }) {
   return (
     <View className={mine ? 'items-end' : 'items-start'}>
       <View
-        className={mine ? 'max-w-[80%] gap-2 rounded-2xl rounded-br-md bg-accent p-3' : 'max-w-[80%] gap-2 rounded-2xl rounded-bl-md bg-sand-50 p-3'}>
+        className={
+          mine
+            ? 'max-w-[80%] gap-2 rounded-2xl rounded-br-md bg-accent p-3'
+            : 'max-w-[80%] gap-2 rounded-2xl rounded-bl-md bg-sand-50 p-3'
+        }>
         {message.image && (
           <Pressable
             onPress={() => router.push({ pathname: '/ver-obra', params: { image: message.image } })}
+            accessibilityRole="imagebutton"
+            accessibilityLabel="Ver imagen"
             className="overflow-hidden rounded-xl">
             <Image source={{ uri: message.image }} style={{ width: 220, height: 160 }} />
           </Pressable>
@@ -90,14 +106,19 @@ function ChatDemo() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
         <View className="flex-row items-center gap-3 border-b border-sand-300 px-4 py-2.5">
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
           <Pressable
+            accessibilityRole="button"
             onPress={() =>
               router.push({
                 pathname: '/artista/[id]',
-                params: { id: conversation.counterpart.name, name: conversation.counterpart.name, color: conversation.counterpart.color },
+                params: {
+                  id: conversation.counterpart.name,
+                  name: conversation.counterpart.name,
+                  color: conversation.counterpart.color,
+                },
               })
             }
             className="flex-1 flex-row items-center gap-3">
@@ -113,11 +134,12 @@ function ChatDemo() {
 
         {commission && step && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: '/comision/[id]', params: { id: commission.id } })}
             className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3">
             <StatusBadge status={commission.status} />
             <Text
-              className={step.mine ? 'flex-1 text-xs font-semibold text-accent' : 'flex-1 text-xs text-stone-700'}
+              className={step.mine ? 'flex-1 text-xs font-semibold text-accent-dark' : 'flex-1 text-xs text-stone-700'}
               numberOfLines={1}>
               {step.text}
             </Text>
@@ -147,6 +169,7 @@ function ChatDemo() {
 
           <View className="flex-row items-end gap-2 border-t border-sand-300 px-4 py-2.5">
             <TextInput
+              accessibilityLabel="Mensaje"
               value={draft}
               onChangeText={setDraft}
               placeholder="Escribí un mensaje"
@@ -155,10 +178,15 @@ function ChatDemo() {
               className="max-h-28 flex-1 rounded-2xl bg-sand-50 px-4 py-2.5 text-sm text-ink"
             />
             <Pressable
+              accessibilityRole="button"
               onPress={send}
               disabled={!draft.trim()}
               accessibilityLabel="Enviar"
-              className={draft.trim() ? 'h-10 w-10 items-center justify-center rounded-full bg-accent' : 'h-10 w-10 items-center justify-center rounded-full bg-accent/40'}>
+              className={
+                draft.trim()
+                  ? 'h-10 w-10 items-center justify-center rounded-full bg-accent'
+                  : 'h-10 w-10 items-center justify-center rounded-full bg-accent/40'
+              }>
               <Ionicons name="send" size={16} color={colors.sand[50]} />
             </Pressable>
           </View>
@@ -184,7 +212,11 @@ function BurbujaApi({ mensaje }: { mensaje: MensajeApi }) {
   return (
     <View className={mine ? 'items-end gap-1' : 'items-start gap-1'}>
       <View
-        className={mine ? 'max-w-[80%] gap-2 rounded-2xl rounded-br-md bg-accent p-3' : 'max-w-[80%] gap-2 rounded-2xl rounded-bl-md bg-sand-50 p-3'}>
+        className={
+          mine
+            ? 'max-w-[80%] gap-2 rounded-2xl rounded-br-md bg-accent p-3'
+            : 'max-w-[80%] gap-2 rounded-2xl rounded-bl-md bg-sand-50 p-3'
+        }>
         <Text className={mine ? 'text-sm text-sand-50' : 'text-sm text-ink'}>{mensaje.texto}</Text>
         <Text className={mine ? 'self-end text-[10px] text-sand-100' : 'self-end text-[10px] text-stone-600'}>
           {hora(mensaje.created_at)}
@@ -243,10 +275,11 @@ function ChatApi({ id }: { id: string }) {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
         <View className="flex-row items-center gap-3 border-b border-sand-300 px-4 py-2.5">
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
           <Pressable
+            accessibilityRole="button"
             onPress={() => otro?.es_artista && router.push({ pathname: '/artista/[id]', params: { id: otro.handle } })}
             className="flex-1 flex-row items-center gap-3">
             <Avatar
@@ -262,7 +295,11 @@ function ChatApi({ id }: { id: string }) {
             </View>
           </Pressable>
           {datos?.estado === 'abierta' && (
-            <Pressable onPress={confirmarDescarte} hitSlop={8} accessibilityLabel="Descartar consulta">
+            <Pressable
+              accessibilityRole="button"
+              onPress={confirmarDescarte}
+              hitSlop={8}
+              accessibilityLabel="Descartar consulta">
               <Ionicons name="close-circle-outline" size={22} color={colors.stone[800]} />
             </Pressable>
           )}
@@ -270,10 +307,13 @@ function ChatApi({ id }: { id: string }) {
 
         {pedido.data && paso && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: '/comision/[id]', params: { id: pedido.data!.id } })}
             className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3">
             <Ionicons name="document-text-outline" size={16} color={colors.accent.DEFAULT} />
-            <Text className={paso.mio ? 'flex-1 text-xs font-semibold text-accent' : 'flex-1 text-xs text-stone-700'} numberOfLines={1}>
+            <Text
+              className={paso.mio ? 'flex-1 text-xs font-semibold text-accent-dark' : 'flex-1 text-xs text-stone-700'}
+              numberOfLines={1}>
               {paso.texto}
             </Text>
             <Text className="text-xs font-semibold text-ink">Ver encargo</Text>
@@ -282,6 +322,7 @@ function ChatApi({ id }: { id: string }) {
         )}
         {datos?.estado === 'abierta' && datos.soy === 'artista' && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: '/cotizar', params: { consultaId: id } })}
             className="mx-4 mt-3 flex-row items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3">
             <Ionicons name="pricetag-outline" size={16} color={colors.sand[50]} />
@@ -328,7 +369,7 @@ function ChatApi({ id }: { id: string }) {
           {sendError && (
             <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
               <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-xs text-accent">{sendError}</Text>
+              <Text className="flex-1 text-xs text-accent-dark">{sendError}</Text>
             </View>
           )}
 
@@ -339,6 +380,7 @@ function ChatApi({ id }: { id: string }) {
           ) : (
             <View className="flex-row items-end gap-2 border-t border-sand-300 px-4 py-2.5">
               <TextInput
+                accessibilityLabel="Mensaje"
                 value={draft}
                 onChangeText={(text) => {
                   setDraft(text);
@@ -351,10 +393,15 @@ function ChatApi({ id }: { id: string }) {
                 className="max-h-28 flex-1 rounded-2xl bg-sand-50 px-4 py-2.5 text-sm text-ink"
               />
               <Pressable
+                accessibilityRole="button"
                 onPress={send}
                 disabled={!draft.trim() || enviar.isPending}
                 accessibilityLabel="Enviar"
-                className={draft.trim() ? 'h-10 w-10 items-center justify-center rounded-full bg-accent' : 'h-10 w-10 items-center justify-center rounded-full bg-accent/40'}>
+                className={
+                  draft.trim()
+                    ? 'h-10 w-10 items-center justify-center rounded-full bg-accent'
+                    : 'h-10 w-10 items-center justify-center rounded-full bg-accent/40'
+                }>
                 {enviar.isPending ? (
                   <ActivityIndicator size="small" color={colors.sand[50]} />
                 ) : (

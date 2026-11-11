@@ -259,12 +259,12 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
                   router.push({
                     pathname: '/solicitar-comision',
                     params: {
-                    artistName: post.name,
-                    postImage: post.image,
-                    postCaption: post.caption,
-                    artistId: post.remote?.artistId ?? '',
-                    obraId: post.remote?.obraId ?? '',
-                  },
+                      artistName: post.name,
+                      postImage: post.image,
+                      postCaption: post.caption,
+                      artistId: post.remote?.artistId ?? '',
+                      obraId: post.remote?.obraId ?? '',
+                    },
                   })
                 }
                 accessibilityRole="button"
@@ -337,7 +337,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
           {post.caption}
         </Text>
 
-        <Pressable onPress={() => setCaptionExpanded((value) => !value)} hitSlop={4}>
+        <Pressable accessibilityRole="button" onPress={() => setCaptionExpanded((value) => !value)} hitSlop={4}>
           <Text className="text-xs font-semibold text-stone-700">{captionExpanded ? 'Ver menos' : 'Ver más'}</Text>
         </Pressable>
 
@@ -363,7 +363,7 @@ export default function InicioScreen() {
   const isDemoAccount = useProfileStore((state) => state.isDemo);
   // Con una cuenta real, el punto de la campana sale de los mismos avisos que la pestana Notis
   const avisos = useAvisos(!isDemoAccount);
-  const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.length > 0;
+  const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.lista.length > 0;
   const [tab, setTabState] = useState<Tab>('seguidos');
   const setTab = (next: Tab) => {
     if (next !== tab) haptics.select();
@@ -483,6 +483,7 @@ export default function InicioScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push('/create')}
             className="mb-8 flex-row items-center gap-3 rounded-3xl bg-sand-50 p-4 active:bg-sand-200"
             style={NOTE_SHADOW}>
@@ -534,6 +535,9 @@ export default function InicioScreen() {
                 style={[{ flexDirection: 'row', gap: 8, overflow: 'hidden' }, miniToggleStyle]}>
                 <Pressable
                   onPress={() => setTab('seguidos')}
+                  accessibilityRole="tab"
+                  accessibilityLabel="Seguidos"
+                  accessibilityState={{ selected: tab === 'seguidos' }}
                   className={
                     tab === 'seguidos'
                       ? 'h-7 w-7 items-center justify-center rounded-full bg-accent/15'
@@ -547,6 +551,9 @@ export default function InicioScreen() {
                 </Pressable>
                 <Pressable
                   onPress={() => setTab('para-ti')}
+                  accessibilityRole="tab"
+                  accessibilityLabel="Para ti"
+                  accessibilityState={{ selected: tab === 'para-ti' }}
                   className={
                     tab === 'para-ti'
                       ? 'h-7 w-7 items-center justify-center rounded-full bg-accent/15'

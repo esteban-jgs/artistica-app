@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { api } from '@/lib/api';
 import type { Servicio } from '@/lib/artistas';
@@ -87,11 +88,12 @@ function CotizarDemo() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
           <Text className="text-base font-semibold text-ink">Cotización</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={submit}
             disabled={error !== null}
             className={error === null ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
@@ -111,6 +113,7 @@ function CotizarDemo() {
 
             <Field label="Qué incluye">
               <TextInput
+                accessibilityLabel="Qué incluye la pieza"
                 value={description}
                 onChangeText={setDescription}
                 placeholder="Técnica, tamaño, formato de entrega…"
@@ -126,6 +129,7 @@ function CotizarDemo() {
               <View className="flex-row items-center rounded-xl bg-sand-50 px-4">
                 <Text className="text-base text-stone-700">₡</Text>
                 <TextInput
+                  accessibilityLabel="Precio total en colones"
                   value={price}
                   onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
                   placeholder="35000"
@@ -142,6 +146,7 @@ function CotizarDemo() {
                 <Field label="Revisiones">
                   <View className="flex-row items-center justify-between rounded-xl bg-sand-50 px-2 py-1.5">
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => setRevisions((value) => Math.max(0, value - 1))}
                       hitSlop={6}
                       accessibilityLabel="Menos revisiones"
@@ -150,6 +155,7 @@ function CotizarDemo() {
                     </Pressable>
                     <Text className="text-base font-semibold text-ink">{revisions}</Text>
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => setRevisions((value) => Math.min(MAX_REVISIONS, value + 1))}
                       hitSlop={6}
                       accessibilityLabel="Más revisiones"
@@ -162,6 +168,7 @@ function CotizarDemo() {
               <View className="flex-1">
                 <Field label="Entrega">
                   <TextInput
+                    accessibilityLabel="Fecha de entrega"
                     value={deliveryDate}
                     onChangeText={setDeliveryDate}
                     maxLength={30}
@@ -175,6 +182,7 @@ function CotizarDemo() {
               <View className="flex-row gap-2">
                 {DEPOSIT_OPTIONS.map((option) => (
                   <Pressable
+                    accessibilityRole="button"
                     key={option}
                     onPress={() => setDepositPercent(option)}
                     className={
@@ -208,7 +216,7 @@ function CotizarDemo() {
               </View>
             )}
 
-            {error && (description !== '' || price !== '') && <Text className="text-sm text-accent">{error}</Text>}
+            {error && (description !== '' || price !== '') && <Text className="text-sm text-accent-dark">{error}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -289,6 +297,9 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
   const [ahora] = useState(() => Date.now());
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const permitirSalida = useConfirmarSalida(
+    description !== (previo?.descripcion ?? '') || price !== (previo ? String(Math.round(Number(previo.monto_total))) : ''),
+  );
 
   const amount = Number(price.replace(/\D/g, ''));
   const error = (() => {
@@ -323,6 +334,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
       queryClient.invalidateQueries({ queryKey: ['pedidos'] });
       queryClient.invalidateQueries({ queryKey: ['consultas'] });
       haptics.success();
+      permitirSalida();
       router.replace({ pathname: '/comision/[id]', params: { id: pedido.id } });
     } catch (cause) {
       haptics.error();
@@ -338,11 +350,12 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} disabled={sending}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={sending}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
           <Text className="text-base font-semibold text-ink">{pedidoId ? 'Corregir cotización' : 'Cotización'}</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={submit}
             disabled={error !== null || sending}
             className={
@@ -384,6 +397,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
 
             <Field label="Qué incluye">
               <TextInput
+                accessibilityLabel="Qué incluye"
                 value={description}
                 onChangeText={setDescription}
                 placeholder="Tamaño, técnica, cuántas personas o mascotas, formato de entrega…"
@@ -397,6 +411,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
 
             <Field label="Precio total (₡)">
               <TextInput
+                accessibilityLabel="Precio total en colones"
                 value={price}
                 onChangeText={(text) => setPrice(text.replace(/\D/g, ''))}
                 keyboardType="number-pad"
@@ -411,6 +426,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
               <View className="flex-row gap-2">
                 {DEPOSIT_OPTIONS.map((option) => (
                   <Pressable
+                    accessibilityRole="button"
                     key={option}
                     onPress={() => setDepositPercent(option)}
                     className={
@@ -438,6 +454,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
               <Field label="Fecha y lugar del evento">
                 <View className="flex-row gap-2">
                   <TextInput
+                    accessibilityLabel="Fecha del evento"
                     value={dia}
                     onChangeText={setDia}
                     placeholder="dd/mm/aaaa"
@@ -447,6 +464,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                     className={`${inputClass} flex-1`}
                   />
                   <TextInput
+                    accessibilityLabel="Hora del evento"
                     value={hora}
                     onChangeText={setHora}
                     placeholder="hh:mm"
@@ -457,6 +475,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                   />
                 </View>
                 <TextInput
+                  accessibilityLabel="Lugar del evento"
                   value={lugar}
                   onChangeText={setLugar}
                   placeholder="Lugar (opcional)"
@@ -470,6 +489,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                 <View className="flex-row gap-2">
                   {PLAZOS.map((dias) => (
                     <Pressable
+                      accessibilityRole="button"
                       key={dias}
                       onPress={() => setPlazo(dias)}
                       className={
@@ -486,7 +506,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
               </Field>
             )}
 
-            {(error ?? serverError) && <Text className="text-sm text-accent">{error ?? serverError}</Text>}
+            {(error ?? serverError) && <Text className="text-sm text-accent-dark">{error ?? serverError}</Text>}
             <Text className="text-xs text-stone-700">
               La tarifa de servicio de tu plan se descuenta de lo que recibís; el cliente ve el precio total.
             </Text>

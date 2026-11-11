@@ -21,7 +21,7 @@ export function GlassButton({
 }) {
   if (variant === 'primary') {
     return (
-      <Pressable onPress={onPress} style={style}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={style}>
         {({ pressed }) => (
           <View style={[styles.primary, pressed && styles.primaryPressed]}>
             {icon}
@@ -34,7 +34,7 @@ export function GlassButton({
 
   if (variant === 'glass') {
     return (
-      <Pressable onPress={onPress} style={[styles.glassWrap, style]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={[styles.glassWrap, style]}>
         {({ pressed }) => (
           <GlassSurface tone="light" radius={17} style={pressed && styles.glassPressed}>
             <View style={styles.glassContent}>
@@ -48,7 +48,7 @@ export function GlassButton({
   }
 
   return (
-    <Pressable onPress={onPress} style={style}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={style}>
       {({ pressed }) => (
         <View style={[styles.ghost, pressed && styles.ghostPressed]}>
           <Text style={styles.ghostLabel}>{label}</Text>

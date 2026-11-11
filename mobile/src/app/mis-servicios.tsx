@@ -19,6 +19,7 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@/components/skeleton';
 import { colones, type Servicio } from '@/lib/artistas';
 import { useLimites, useMisServicios, useServicios } from '@/lib/catalogo';
+import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { hasForbiddenContact } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
@@ -37,6 +38,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
   const [precio, setPrecio] = useState('');
   const [tipo, setTipo] = useState<Servicio['tipo']>('encargo');
   const [error, setError] = useState<string | null>(null);
+  const permitirSalida = useConfirmarSalida(titulo.trim() !== '' || descripcion.trim() !== '' || precio !== '');
 
   const monto = Number(precio);
   const problema = (() => {
@@ -59,6 +61,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
       {
         onSuccess: () => {
           haptics.success();
+          permitirSalida();
           onListo();
         },
         // Por ejemplo, el limite de servicios activos del plan Taller
@@ -71,8 +74,17 @@ function Formulario({ onListo }: { onListo: () => void }) {
   return (
     <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
       <Text className="text-sm font-semibold text-ink">Nuevo servicio</Text>
-      <TextInput value={titulo} onChangeText={setTitulo} placeholder="Retrato digital" placeholderTextColor={colors.stone[700]} maxLength={120} className={inputClass} />
       <TextInput
+        accessibilityLabel="Nombre del servicio"
+        value={titulo}
+        onChangeText={setTitulo}
+        placeholder="Retrato digital"
+        placeholderTextColor={colors.stone[700]}
+        maxLength={120}
+        className={inputClass}
+      />
+      <TextInput
+        accessibilityLabel="Descripción del servicio"
         value={descripcion}
         onChangeText={setDescripcion}
         placeholder="Qué incluye, tamaños, plazos habituales (opcional)"
@@ -83,6 +95,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
         textAlignVertical="top"
       />
       <TextInput
+        accessibilityLabel="Precio base en colones"
         value={precio}
         onChangeText={(text) => setPrecio(text.replace(/\D/g, ''))}
         placeholder="Precio base en colones"
@@ -94,24 +107,43 @@ function Formulario({ onListo }: { onListo: () => void }) {
       <View className="flex-row gap-2">
         {TIPOS.map((item) => (
           <Pressable
+            accessibilityRole="button"
             key={item.id}
             onPress={() => setTipo(item.id)}
-            className={item.id === tipo ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3' : 'flex-1 rounded-xl border-2 border-transparent bg-sand-100 p-3'}>
+            className={
+              item.id === tipo
+                ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3'
+                : 'flex-1 rounded-xl border-2 border-transparent bg-sand-100 p-3'
+            }>
             <Text className="text-sm font-semibold text-ink">{item.label}</Text>
             <Text className="text-xs text-stone-700">{item.detalle}</Text>
           </Pressable>
         ))}
       </View>
-      {(error ?? (titulo || precio ? problema : null)) && <Text className="text-xs text-accent">{error ?? problema}</Text>}
+      {(error ?? (titulo || precio ? problema : null)) && (
+        <Text className="text-xs text-accent-dark">{error ?? problema}</Text>
+      )}
       <View className="flex-row gap-2">
-        <Pressable onPress={onListo} className="flex-1 items-center rounded-full bg-sand-200 py-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={onListo}
+          className="flex-1 items-center rounded-full bg-sand-200 py-3">
           <Text className="text-sm font-semibold text-ink">Cancelar</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={guardar}
           disabled={problema !== null || crear.isPending}
-          className={problema === null ? 'flex-1 items-center rounded-full bg-accent py-3' : 'flex-1 items-center rounded-full bg-accent/40 py-3'}>
-          {crear.isPending ? <ActivityIndicator color={colors.sand[50]} /> : <Text className="text-sm font-semibold text-sand-50">Publicar servicio</Text>}
+          className={
+            problema === null
+              ? 'flex-1 items-center rounded-full bg-accent py-3'
+              : 'flex-1 items-center rounded-full bg-accent/40 py-3'
+          }>
+          {crear.isPending ? (
+            <ActivityIndicator color={colors.sand[50]} />
+          ) : (
+            <Text className="text-sm font-semibold text-sand-50">Publicar servicio</Text>
+          )}
         </Pressable>
       </View>
     </View>
@@ -136,7 +168,7 @@ export default function MisServiciosScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
           <Text className="text-base font-semibold text-ink">Tus servicios</Text>
@@ -146,7 +178,8 @@ export default function MisServiciosScreen() {
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
             <Text className="text-sm text-stone-800">
-              Lo que los clientes pueden pedirte. Cada servicio activo aparece en tu perfil con un botón para solicitarlo.
+              Lo que los clientes pueden pedirte. Cada servicio activo aparece en tu perfil con un botón para
+              solicitarlo.
             </Text>
             {limites.data && (
               <Text className="text-xs text-stone-700">
@@ -170,9 +203,15 @@ export default function MisServiciosScreen() {
               />
             ) : (
               servicios.data.map((servicio) => (
-                <View key={servicio.id} className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+                <View
+                  key={servicio.id}
+                  className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-4"
+                  style={NOTE_SHADOW}>
                   <View className="flex-1">
-                    <Text className={servicio.activo ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-stone-600'}>
+                    <Text
+                      className={
+                        servicio.activo ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-stone-600'
+                      }>
                       {servicio.titulo}
                     </Text>
                     <Text className="text-xs text-stone-700">
@@ -182,16 +221,23 @@ export default function MisServiciosScreen() {
                   </View>
                   <Switch
                     value={servicio.activo}
-                    onValueChange={(activo) => actualizar.mutate({ id: servicio.id, cambios: { activo } }, { onError: fallo })}
+                    onValueChange={(activo) =>
+                      actualizar.mutate({ id: servicio.id, cambios: { activo } }, { onError: fallo })
+                    }
                     trackColor={{ false: colors.sand[300], true: colors.accent.DEFAULT }}
                     thumbColor={colors.sand[50]}
                     accessibilityLabel={servicio.activo ? `Pausar ${servicio.titulo}` : `Activar ${servicio.titulo}`}
                   />
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() =>
                       Alert.alert('Borrar servicio', `"${servicio.titulo}" deja de aparecer en tu perfil.`, [
                         { text: 'Cancelar', style: 'cancel' },
-                        { text: 'Borrar', style: 'destructive', onPress: () => borrar.mutate(servicio.id, { onError: fallo }) },
+                        {
+                          text: 'Borrar',
+                          style: 'destructive',
+                          onPress: () => borrar.mutate(servicio.id, { onError: fallo }),
+                        },
                       ])
                     }
                     hitSlop={8}
@@ -207,7 +253,10 @@ export default function MisServiciosScreen() {
             ) : (
               servicios.data &&
               servicios.data.length > 0 && (
-                <Pressable onPress={() => setCreando(true)} className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setCreando(true)}
+                  className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3">
                   <Ionicons name="add" size={18} color={colors.sand[50]} />
                   <Text className="text-sm font-semibold text-sand-50">Nuevo servicio</Text>
                 </Pressable>

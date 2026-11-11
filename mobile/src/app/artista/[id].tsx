@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, RefreshControl, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
-import { EmptyState, ErrorState } from '@/components/empty-state';
+import { EmptyState, ErrorInline, ErrorState } from '@/components/empty-state';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
@@ -168,6 +169,8 @@ function ArtistaDemo() {
             <Pressable
               key={item.id}
               onPress={() => openObra(item)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={item.caption ? `Obra: ${item.caption}` : 'Ver obra'}
               style={[
                 NOTE_SHADOW,
                 {
@@ -198,11 +201,14 @@ function ArtistaDemo() {
             Responde en {stats.responseDays}d · {stats.delivered} entregadas · {stats.followers} seguidores
           </Text>
           <Pressable
+            accessibilityRole="button"
             onPress={() => {
               haptics.tap();
               toggleFollow(displayName);
             }}
-            className={isFollowing ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'}>
+            className={
+              isFollowing ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'
+            }>
             <Text className={isFollowing ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
               {isFollowing ? 'Siguiendo' : 'Seguir'}
             </Text>
@@ -231,18 +237,21 @@ function ArtistaDemo() {
               {stats.isOpen ? `Tomando pedidos hasta ${stats.openUntil}.` : 'Por ahora no está tomando pedidos nuevos.'}
             </Text>
             <Pressable
-              onPress={() =>
-                router.push({ pathname: '/solicitar-comision', params: { artistName: displayName } })
-              }
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/solicitar-comision', params: { artistName: displayName } })}
               disabled={!stats.isOpen}
-              className={stats.isOpen ? 'items-center rounded-full bg-accent py-3' : 'items-center rounded-full bg-accent/40 py-3'}>
+              className={
+                stats.isOpen
+                  ? 'items-center rounded-full bg-accent py-3'
+                  : 'items-center rounded-full bg-accent/40 py-3'
+              }>
               <Text className="text-sm font-semibold text-sand-50">Solicitar comisión</Text>
             </Pressable>
           </View>
         </View>
 
         <View className="mt-6 flex-row gap-6 rounded-xl bg-sand-50 px-4 pt-3" style={NOTE_SHADOW}>
-          <Pressable onPress={() => setTab('portafolio')} className="pb-3">
+          <Pressable accessibilityRole="button" onPress={() => setTab('portafolio')} className="pb-3">
             <Text
               className={
                 tab === 'portafolio'
@@ -252,7 +261,7 @@ function ArtistaDemo() {
               Portafolio
             </Text>
           </Pressable>
-          <Pressable onPress={() => setTab('sobre-mi')} className="pb-3">
+          <Pressable accessibilityRole="button" onPress={() => setTab('sobre-mi')} className="pb-3">
             <Text
               className={
                 tab === 'sobre-mi'
@@ -278,10 +287,12 @@ function ArtistaDemo() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>{displayName}</Text>
+            <Text className="text-base font-semibold" style={{ color }}>
+              {displayName}
+            </Text>
             <View style={{ width: 24 }} />
           </>
         )}
@@ -315,6 +326,13 @@ function ArtistaApi({ handle }: { handle: string }) {
   const ownHandle = useProfileStore((state) => state.profile.handle);
   const { perfil, social, publicaciones, obras, servicios } = useArtista(handle, true);
   const seguir = useSeguir(handle);
+  const queryClient = useQueryClient();
+  const [refrescando, setRefrescando] = useState(false);
+  const refrescar = async () => {
+    setRefrescando(true);
+    await queryClient.invalidateQueries({ queryKey: ['artista', handle] });
+    setRefrescando(false);
+  };
 
   // El perfil propio se ve en la pestana Perfil, con sus opciones de edicion
   useEffect(() => {
@@ -367,7 +385,7 @@ function ArtistaApi({ handle }: { handle: string }) {
     <GlassHeader scrollY={scrollY}>
       {(headerColor) => (
         <>
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={headerColor} />
           </Pressable>
           <Text className="text-base font-semibold" style={{ color: headerColor }}>
@@ -375,6 +393,7 @@ function ArtistaApi({ handle }: { handle: string }) {
           </Text>
           {datos ? (
             <Pressable
+              accessibilityRole="button"
               onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'perfil', id: datos.id } })}
               hitSlop={8}
               accessibilityLabel={`Reportar el perfil de @${handle}`}>
@@ -395,7 +414,11 @@ function ArtistaApi({ handle }: { handle: string }) {
         <View className="gap-4 px-5" style={{ paddingTop: headerOffset + 16 }}>
           {perfil.isError ? (
             perfil.error instanceof Error && 'status' in perfil.error && perfil.error.status === 404 ? (
-              <EmptyState icon="person-outline" title="No encontramos este perfil" message={`@${handle} no existe o cambió de nombre.`} />
+              <EmptyState
+                icon="person-outline"
+                title="No encontramos este perfil"
+                message={`@${handle} no existe o cambió de nombre.`}
+              />
             ) : (
               <ErrorState onRetry={() => perfil.refetch()} />
             )
@@ -412,10 +435,7 @@ function ArtistaApi({ handle }: { handle: string }) {
     );
   }
 
-  const meta = [
-    datos?.provincia,
-    social.data ? `${social.data.seguidores} seguidores` : null,
-  ].filter(Boolean);
+  const meta = [datos?.provincia, social.data ? `${social.data.seguidores} seguidores` : null].filter(Boolean);
 
   return (
     <View className="flex-1 bg-sand-100">
@@ -426,11 +446,21 @@ function ArtistaApi({ handle }: { handle: string }) {
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: headerOffset }}
-        contentContainerClassName="px-5 pb-8">
+        contentContainerClassName="px-5 pb-8"
+        refreshControl={
+          <RefreshControl
+            refreshing={refrescando}
+            onRefresh={refrescar}
+            progressViewOffset={headerOffset}
+            colors={[colors.accent.DEFAULT]}
+          />
+        }>
         <View className="flex-row justify-center pt-4" style={{ paddingLeft: featured.length > 0 ? 36 : 0 }}>
           <View style={[NOTE_SHADOW, { width: 104 }]} className="rounded-xl">
             <Pin color={roleColor.fg} />
-            <View className="items-center justify-center overflow-hidden rounded-xl bg-sand-50" style={{ width: 104, height: 120 }}>
+            <View
+              className="items-center justify-center overflow-hidden rounded-xl bg-sand-50"
+              style={{ width: 104, height: 120 }}>
               <Avatar initial={(datos?.nombre ?? handle).charAt(0).toUpperCase()} color={color} size={64} />
             </View>
           </View>
@@ -438,6 +468,8 @@ function ArtistaApi({ handle }: { handle: string }) {
             <Pressable
               key={item.id}
               onPress={() => openObra(item)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={item.caption ? `Obra: ${item.caption}` : 'Ver obra'}
               style={[
                 NOTE_SHADOW,
                 {
@@ -472,10 +504,16 @@ function ArtistaApi({ handle }: { handle: string }) {
             {meta.length > 0 && <Text className="text-xs text-stone-700">{meta.join(' · ')}</Text>}
             {social.data && (
               <>
-                <Pressable onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'seguidores' } })} hitSlop={6}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'seguidores' } })}
+                  hitSlop={6}>
                   <Text className="text-xs font-semibold text-stone-800">Ver seguidores</Text>
                 </Pressable>
-                <Pressable onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'siguiendo' } })} hitSlop={6}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'siguiendo' } })}
+                  hitSlop={6}>
                   <Text className="text-xs font-semibold text-stone-800">Sigue a {social.data.siguiendo}</Text>
                 </Pressable>
               </>
@@ -483,6 +521,7 @@ function ArtistaApi({ handle }: { handle: string }) {
           </View>
           {datos?.es_artista && (
             <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 haptics.tap();
                 seguir.mutate(!loSigo);
@@ -514,6 +553,8 @@ function ArtistaApi({ handle }: { handle: string }) {
               </View>
               {servicios.isPending ? (
                 <Skeleton height={44} radius={12} />
+              ) : servicios.isError ? (
+                <ErrorInline texto="No pudimos cargar sus servicios." onRetry={() => servicios.refetch()} />
               ) : (
                 activos.map((servicio) => (
                   <View key={servicio.id} className="flex-row items-center gap-3 rounded-xl bg-sand-100 p-3">
@@ -523,16 +564,22 @@ function ArtistaApi({ handle }: { handle: string }) {
                         {TIPO_SERVICIO[servicio.tipo]} · desde {colones(servicio.precio_base)}
                       </Text>
                     </View>
-                    <Pressable onPress={() => solicitar(servicio)} className="rounded-full bg-accent px-4 py-2">
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => solicitar(servicio)}
+                      className="rounded-full bg-accent px-4 py-2">
                       <Text className="text-xs font-semibold text-sand-50">Solicitar</Text>
                     </Pressable>
                   </View>
                 ))
               )}
-              {!servicios.isPending && activos.length === 0 && (
+              {!servicios.isPending && !servicios.isError && activos.length === 0 && (
                 <Text className="text-xs text-stone-700">Todavía no publicó servicios. Igual podés escribirle.</Text>
               )}
-              <Pressable onPress={() => solicitar()} className="items-center rounded-full bg-sand-200 py-3">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => solicitar()}
+                className="items-center rounded-full bg-sand-200 py-3">
                 <Text className="text-sm font-semibold text-ink">Consultar algo distinto</Text>
               </Pressable>
             </View>
@@ -550,6 +597,10 @@ function ArtistaApi({ handle }: { handle: string }) {
             <View className="mt-4">
               <Skeleton height={180} radius={12} />
             </View>
+          ) : publicaciones.isError ? (
+            <View className="mt-4">
+              <ErrorState onRetry={() => publicaciones.refetch()} />
+            </View>
           ) : portfolio.length === 0 ? (
             <View className="mt-4">
               <EmptyState icon="images-outline" title="Todavía no publicó obras" />
@@ -563,6 +614,10 @@ function ArtistaApi({ handle }: { handle: string }) {
             <View className="mt-4">
               <Skeleton height={120} radius={12} />
             </View>
+          ) : obras.isError ? (
+            <View className="mt-4">
+              <ErrorState onRetry={() => obras.refetch()} />
+            </View>
           ) : listaObras.length === 0 ? (
             <View className="mt-4">
               <EmptyState icon="color-palette-outline" title="Sin obras en su galería" />
@@ -574,6 +629,7 @@ function ArtistaApi({ handle }: { handle: string }) {
                 const uri = imagen ? (imagen.miniatura_url ?? imagen.url) : null;
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     key={obra.id}
                     onPress={() => uri && openObra({ image: uri, caption: obra.titulo, obraId: obra.id })}
                     className="flex-row gap-3 rounded-xl bg-sand-50 p-3"
@@ -593,10 +649,16 @@ function ArtistaApi({ handle }: { handle: string }) {
                       </Text>
                       {obra.estado === 'disponible' && obra.precio && (
                         <Pressable
+                          accessibilityRole="button"
                           onPress={() =>
                             router.push({
                               pathname: '/pagar',
-                              params: { obraId: obra.id, precio: obra.precio ?? '', titulo: obra.titulo, artista: datos?.nombre ?? handle },
+                              params: {
+                                obraId: obra.id,
+                                precio: obra.precio ?? '',
+                                titulo: obra.titulo,
+                                artista: datos?.nombre ?? handle,
+                              },
                             })
                           }
                           className="mt-1 self-start rounded-full bg-gold px-3 py-1.5">

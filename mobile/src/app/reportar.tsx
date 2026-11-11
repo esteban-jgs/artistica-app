@@ -1,10 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/lib/api';
+import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { MOTIVOS, type MotivoReporte, type ObjetivoReporte, reportar } from '@/lib/reportes';
 import { useProfileStore } from '@/stores/profile-store';
@@ -28,6 +38,7 @@ export default function ReportarScreen() {
   const [detalle, setDetalle] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
+  useConfirmarSalida((motivo !== null || detalle.trim() !== '') && !listo, 'El reporte todavía no se envió.');
   const [error, setError] = useState<string | null>(null);
   const que = QUE[params.tipo] ?? 'este contenido';
 
@@ -74,7 +85,10 @@ export default function ReportarScreen() {
         <Text className="text-center text-sm text-stone-700">
           Una persona del equipo de moderación va a revisar {que}. Nada se oculta solo por un reporte.
         </Text>
-        <Pressable onPress={() => router.back()} className="mt-3 rounded-full bg-accent px-8 py-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          className="mt-3 rounded-full bg-accent px-8 py-3">
           <Text className="text-sm font-semibold text-sand-50">Listo</Text>
         </Pressable>
       </SafeAreaView>
@@ -85,15 +99,22 @@ export default function ReportarScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-          <Pressable onPress={() => router.back()} disabled={enviando}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={enviando}>
             <Text className="text-base text-stone-800">Cancelar</Text>
           </Pressable>
           <Text className="text-base font-semibold text-ink">Reportar</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={enviar}
             disabled={!motivo || enviando}
-            className={motivo && !enviando ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
-            {enviando ? <ActivityIndicator size="small" color={colors.sand[50]} /> : <Text className="text-sm font-semibold text-sand-50">Enviar</Text>}
+            className={
+              motivo && !enviando ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'
+            }>
+            {enviando ? (
+              <ActivityIndicator size="small" color={colors.sand[50]} />
+            ) : (
+              <Text className="text-sm font-semibold text-sand-50">Enviar</Text>
+            )}
           </Pressable>
         </View>
 
@@ -109,7 +130,11 @@ export default function ReportarScreen() {
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: motivo === item.id }}
-                className={motivo === item.id ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4' : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'}>
+                className={
+                  motivo === item.id
+                    ? 'flex-row items-center gap-3 rounded-2xl border-2 border-accent bg-sand-50 p-4'
+                    : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'
+                }>
                 <Ionicons
                   name={motivo === item.id ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
@@ -124,6 +149,7 @@ export default function ReportarScreen() {
 
             {motivo && (
               <TextInput
+                accessibilityLabel="Detalle del reporte"
                 value={detalle}
                 onChangeText={(text) => {
                   setDetalle(text);
@@ -137,7 +163,7 @@ export default function ReportarScreen() {
                 textAlignVertical="top"
               />
             )}
-            {error && <Text className="text-sm text-accent">{error}</Text>}
+            {error && <Text className="text-sm text-accent-dark">{error}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
