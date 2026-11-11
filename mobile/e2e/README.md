@@ -59,6 +59,23 @@ python3 -I e2e/api/semilla_demo.py .env ../backend/.env ~/fotos-de-prueba  # ima
 
 Es reanudable: lo hecho y las cuentas (`demo.*@artistica.test`, con sus claves para ingresar) quedan en `api/semilla.json`, ignorado por git. Si se corta, volver a correrlo sigue donde quedó sin duplicar. Las imágenes pasan por Gemini (D37), así que solo imágenes de prueba; puede que algunas terminen marcadas en la cola de moderación.
 
+## Casos para moderación
+
+`api/casos_moderacion.py` deja casos reales para probar el panel de `admin/`, con las cuentas de la semilla (correrlo después de `semilla_demo.py`). Solo usa la anon key de `.env` y las cuentas de `api/semilla.json`, no la service key:
+
+| Caso | Qué queda |
+|---|---|
+| Plagio | Sofía sube como suya una obra con la misma imagen que "Miku en otoño" de Valeria; el worker la marca como posible duplicado |
+| Reportes de personas | Un comentario de Diego con acoso (reporta Sofía), otro con spam (reporta Valeria) y una publicación de Diego como posible IA (reporta Andrea) |
+| Disputa | Andrea encarga un splash art a Diego, él pide un SINPE por fuera, entrega un boceto y ella abre la disputa con el anticipo cobrado y el saldo autorizado |
+
+```sh
+python3 -I e2e/api/casos_moderacion.py .env                  # usa ~/fotos-demo/01.jpg como original
+python3 -I e2e/api/casos_moderacion.py .env otra/imagen.jpg
+```
+
+Es reanudable: lo hecho queda en `api/casos.json`, ignorado por git.
+
 ## Auditorías
 
 Se corren desde `mobile/`, sin emulador, antes de cada entrega:
