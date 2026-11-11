@@ -285,48 +285,123 @@ function SeccionChat({ pedidoId }: { pedidoId: string }) {
 }
 
 type Destino = 'completado' | 'cancelado';
+type Devolucion = 'nada' | 'todo' | 'monto';
+
+const redondear = (n: number) => Math.round(n * 100) / 100;
+
+/** Lo que cambia de manos segun como se cierra y cuanto se devuelve. */
+function calcularPlata(pedido: Pedido, destino: Destino | null, devuelto: number) {
+  const cobrado = pedido.cobros
+    .filter((c) => c.estado === 'capturado')
+    .reduce((s, c) => s + reembolsable(c.monto, c.monto_reembolsado), 0);
+  const autorizado = pedido.cobros.filter((c) => c.estado === 'autorizado').reduce((s, c) => s + Number(c.monto), 0);
+  // Completar cobra lo autorizado; cancelar lo libera
+  const alArtista = redondear((destino === 'completado' ? cobrado + autorizado : cobrado) - devuelto);
+  const pagaCliente = redondear((destino === 'completado' ? cobrado + autorizado : cobrado) - devuelto);
+  return { cobrado: redondear(cobrado), autorizado: redondear(autorizado), alArtista, pagaCliente };
+}
+
+/** La API pide la devolucion por cobro: se reparte entre los cobros ya cobrados, en orden. */
+function repartir(cobros: Cobro[], total: number) {
+  let resta = redondear(total);
+  const reembolsos: { cobro_id: string; monto: string }[] = [];
+  for (const c of cobros) {
+    if (resta <= 0) break;
+    if (c.estado !== 'capturado') continue;
+    const parte = Math.min(resta, reembolsable(c.monto, c.monto_reembolsado));
+    if (parte > 0) {
+      reembolsos.push({ cobro_id: c.id, monto: String(redondear(parte)) });
+      resta = redondear(resta - parte);
+    }
+  }
+  return reembolsos;
+}
+
+const FRASES = {
+  artista: 'Revisamos el chat, las entregas y los pagos. El trabajo se entregó según lo acordado, así que el pedido se completa y el artista recibe su pago.',
+  cliente: 'Revisamos el chat, las entregas y los pagos. No se entregó lo acordado, así que el pedido se cancela y se le devuelve al cliente lo que pagó.',
+  parcial: 'Revisamos el chat, las entregas y los pagos. Se entregó una parte de lo acordado, así que el pago se reparte entre las dos partes.',
+  contacto: 'Recordatorio: pedir pagos o datos de contacto fuera de ArtísTica no está permitido. Si se repite, la cuenta puede suspenderse.',
+};
 
 function FormularioResolucion({ pedido }: { pedido: Pedido }) {
   const avisar = useAvisar();
   const resolver = useResolverDisputa(pedido.id);
+  const chat = useMensajes(pedido.id);
+  const huboContacto = chat.data?.pages.some((p) => p.items.some((m) => m.aviso_contacto)) ?? false;
+
   const [destino, setDestino] = useState<Destino | null>(null);
+  const [devolucion, setDevolucion] = useState<Devolucion>('nada');
+  const [monto, setMonto] = useState('');
   const [texto, setTexto] = useState('');
-  // Monto a devolver por cobro, como lo escribe la persona
-  const [montos, setMontos] = useState<Record<string, string>>({});
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [confirmar, setConfirmar] = useState(false);
 
-  const devolvibles = useMemo(
-    () => pedido.cobros.filter((c) => c.estado === 'capturado' && reembolsable(c.monto, c.monto_reembolsado) > 0),
-    [pedido.cobros],
-  );
-  const reembolsos = Object.entries(montos)
-    .filter(([, v]) => v.trim() !== '' && Number(v) > 0)
-    .map(([cobro_id, v]) => ({ cobro_id, monto: String(Number(v)) }));
-  const totalDevuelto = reembolsos.reduce((s, r) => s + Number(r.monto), 0);
-  const sucio = (destino !== null || texto.trim() !== '' || reembolsos.length > 0) && !resolver.isSuccess;
+  const base = calcularPlata(pedido, destino, 0);
+  const maximo = base.cobrado;
+  const devuelto = devolucion === 'todo' ? maximo : devolucion === 'monto' ? Math.min(Number(monto) || 0, maximo) : 0;
+  const plata = calcularPlata(pedido, destino, devuelto);
+  const reembolsos = useMemo(() => repartir(pedido.cobros, devuelto), [pedido.cobros, devuelto]);
+  const sucio = (destino !== null || texto.trim() !== '' || devolucion !== 'nada') && !resolver.isSuccess;
   const guardia = useGuardiaDeCambios(sucio);
+  const nombreArtista = pedido.artista.nombre.split(' ')[0] || 'El artista';
+  const nombreCliente = pedido.cliente.nombre.split(' ')[0] || 'el cliente';
+
+  const limpiarError = (campo: string) => setErrores(({ [campo]: _, ...resto }) => resto);
+
+  const sumarFrase = (frase: string) => {
+    setTexto((t) => (t.includes(frase) ? t : t.trim() ? `${t.trim()}\n\n${frase}` : frase));
+    limpiarError('texto');
+  };
+
+  const atajo = (tipo: 'artista' | 'cliente' | 'mitad') => {
+    setErrores({});
+    if (tipo === 'artista') {
+      setDestino('completado');
+      setDevolucion('nada');
+      setMonto('');
+    } else if (tipo === 'cliente') {
+      setDestino('cancelado');
+      setDevolucion(maximo > 0 ? 'todo' : 'nada');
+      setMonto('');
+    } else {
+      // La mitad del total, hasta donde alcance lo ya cobrado
+      const total = calcularPlata(pedido, 'completado', 0).pagaCliente;
+      setDestino('completado');
+      setDevolucion('monto');
+      setMonto(String(redondear(Math.min(total / 2, maximo))));
+    }
+    // La frase de la decision anterior se cambia por la nueva; lo escrito a mano queda
+    const nueva = FRASES[tipo === 'mitad' ? 'parcial' : tipo];
+    setTexto((t) => {
+      const anterior = [FRASES.artista, FRASES.cliente, FRASES.parcial].find((f) => t.includes(f));
+      if (anterior) return t.replace(anterior, nueva);
+      return t.trim() ? `${nueva}\n\n${t.trim()}` : nueva;
+    });
+  };
+
+  // Combinaciones validas pero que casi siempre son un descuido
+  const avisos: string[] = [];
+  if (destino === 'cancelado' && devuelto === 0 && plata.cobrado > 0)
+    avisos.push(`Se cancela, pero ${nombreArtista} se queda con ${dinero(plata.cobrado, pedido.moneda)} ya cobrados. Si no entregó nada, lo normal es devolverlo.`);
+  if (destino === 'completado' && devuelto > 0 && plata.alArtista <= 0)
+    avisos.push('Se completa pero se devuelve todo: el artista no recibe nada. ¿No es una cancelación?');
+  if (huboContacto && !texto.includes(FRASES.contacto))
+    avisos.push('En el chat hubo un intento de pasar un contacto o un pago por fuera. Conviene sumar el recordatorio a la resolución.');
 
   const validar = () => {
     const e: Record<string, string> = {};
     if (!destino) e.destino = 'Elegí cómo se cierra el pedido.';
     if (!texto.trim()) e.texto = 'Escribí la resolución: la ven las dos partes.';
-    for (const c of devolvibles) {
-      const v = montos[c.id]?.trim();
-      if (!v) continue;
-      const n = Number(v);
-      const max = reembolsable(c.monto, c.monto_reembolsado);
-      if (Number.isNaN(n) || n <= 0) e[c.id] = 'Escribí un monto mayor que cero o dejalo vacío.';
-      else if (n > max) e[c.id] = `No puede pasar de ${dinero(max, pedido.moneda)}.`;
-      else if (Math.round(n * 100) !== n * 100) e[c.id] = 'Hasta dos decimales.';
+    if (devolucion === 'monto') {
+      const n = Number(monto);
+      if (!monto.trim() || Number.isNaN(n) || n <= 0) e.monto = 'Escribí cuánto se devuelve, o elegí "Nada".';
+      else if (n > maximo) e.monto = `No puede pasar de lo cobrado: ${dinero(maximo, pedido.moneda)}.`;
+      else if (Math.round(n * 100) !== n * 100) e.monto = 'Hasta dos decimales.';
     }
     setErrores(e);
     return Object.keys(e).length === 0;
   };
-
-  // Al corregir un campo, su error se va: no queda un aviso viejo a la vista
-  const limpiarError = (campo: string) =>
-    setErrores(({ [campo]: _, ...resto }) => resto);
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -346,25 +421,40 @@ function FormularioResolucion({ pedido }: { pedido: Pedido }) {
     }
   };
 
+  const tarifa = Number(pedido.tarifa_porcentaje);
+
   return (
     <form className="tarjeta tarjeta-accion" onSubmit={enviar} noValidate>
       {guardia.dialogo}
       <h2>Resolver la disputa</h2>
 
+      <div className="atajos" role="group" aria-label="Decisiones rápidas">
+        <button type="button" className="boton boton-secundario" onClick={() => atajo('artista')}>
+          A favor del artista
+        </button>
+        <button type="button" className="boton boton-secundario" onClick={() => atajo('cliente')}>
+          A favor del cliente
+        </button>
+        <button type="button" className="boton boton-secundario" onClick={() => atajo('mitad')} disabled={maximo <= 0}>
+          Mitad y mitad
+        </button>
+      </div>
+      {maximo <= 0 && <p className="ayuda">Todavía no hay nada cobrado: no se puede devolver, solo completar o cancelar.</p>}
+
       <fieldset className="opciones" aria-describedby={errores.destino ? 'error-destino' : undefined}>
-        <legend>Cómo se cierra el pedido</legend>
+        <legend>1. ¿Cómo se cierra el pedido?</legend>
         <label className={`opcion${destino === 'completado' ? ' activo' : ''}`}>
           <input type="radio" name="destino" checked={destino === 'completado'} onChange={() => { setDestino('completado'); limpiarError('destino'); }} />
           <span>
-            <strong>Completado</strong>
-            <span className="ayuda">Se da por entregado: se cobra lo que estaba autorizado y el artista recibe su pago.</span>
+            <strong>Se da por entregado</strong>
+            <span className="ayuda">El pedido se completa. Lo que estaba autorizado se cobra y el artista recibe su pago.</span>
           </span>
         </label>
         <label className={`opcion${destino === 'cancelado' ? ' activo' : ''}`}>
           <input type="radio" name="destino" checked={destino === 'cancelado'} onChange={() => { setDestino('cancelado'); limpiarError('destino'); }} />
           <span>
-            <strong>Cancelado</strong>
-            <span className="ayuda">Se cancela: lo autorizado se libera. Lo ya cobrado solo vuelve si lo devolvés abajo.</span>
+            <strong>No se entregó</strong>
+            <span className="ayuda">El pedido se cancela. Lo autorizado se libera; lo ya cobrado solo vuelve si lo devolvés abajo.</span>
           </span>
         </label>
         {errores.destino && (
@@ -374,17 +464,123 @@ function FormularioResolucion({ pedido }: { pedido: Pedido }) {
         )}
       </fieldset>
 
+      <fieldset className="opciones" disabled={maximo <= 0}>
+        <legend>2. ¿Cuánto se le devuelve a {nombreCliente}?</legend>
+        <div className="segmentado">
+          {(
+            [
+              ['nada', 'Nada'],
+              ['todo', `Todo (${dinero(maximo, pedido.moneda)})`],
+              ['monto', 'Otro monto'],
+            ] as const
+          ).map(([valor, etiqueta]) => (
+            <label key={valor} className={devolucion === valor ? 'activo' : ''}>
+              <input type="radio" name="devolucion" checked={devolucion === valor} onChange={() => { setDevolucion(valor); limpiarError('monto'); }} />
+              {etiqueta}
+            </label>
+          ))}
+        </div>
+        {devolucion === 'monto' && (
+          <div className="campo">
+            <label htmlFor="monto-devolver">Monto a devolver (de {dinero(maximo, pedido.moneda)} cobrados)</label>
+            <div className="fila-botones">
+              <input
+                id="monto-devolver"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                value={monto}
+                // Solo digitos y un punto decimal: nada de letras ni signos
+                onChange={(e) => {
+                  limpiarError('monto');
+                  setMonto(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'));
+                }}
+                aria-invalid={Boolean(errores.monto)}
+                aria-describedby={errores.monto ? 'error-monto' : undefined}
+              />
+              {[25, 50, 75].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  className="boton boton-secundario"
+                  onClick={() => {
+                    limpiarError('monto');
+                    setMonto(String(redondear((maximo * pct) / 100)));
+                  }}>
+                  {pct} %
+                </button>
+              ))}
+            </div>
+            {errores.monto && (
+              <span id="error-monto" className="texto-error">
+                {errores.monto}
+              </span>
+            )}
+          </div>
+        )}
+      </fieldset>
+
+      {destino && (
+        <div className="resumen-plata" aria-live="polite">
+          <h3 className="subtitulo">Así queda la plata</h3>
+          <dl className="datos">
+            <Dato etiqueta={nombreArtista}>
+              <strong className="num">{dinero(Math.max(plata.alArtista, 0), pedido.moneda)}</strong>
+              <span className="ayuda">antes de la tarifa de ArtísTica ({tarifa} %)</span>
+            </Dato>
+            <Dato etiqueta={nombreCliente}>
+              {devuelto > 0 ? (
+                <>
+                  <strong className="num">recupera {dinero(devuelto, pedido.moneda)}</strong>
+                  <span className="ayuda">en total paga {dinero(Math.max(plata.pagaCliente, 0), pedido.moneda)}</span>
+                </>
+              ) : (
+                <strong className="num">paga {dinero(Math.max(plata.pagaCliente, 0), pedido.moneda)}</strong>
+              )}
+            </Dato>
+            {destino === 'cancelado' && plata.autorizado > 0 && (
+              <Dato etiqueta="Se libera">
+                <span className="num">{dinero(plata.autorizado, pedido.moneda)}</span>
+                <span className="ayuda">autorizado y sin cobrar: no se le cobra a nadie</span>
+              </Dato>
+            )}
+          </dl>
+        </div>
+      )}
+
+      {avisos.map((a) => (
+        <p key={a} className="nota nota-aviso" role="status">
+          {a}
+        </p>
+      ))}
+
       <div className="campo">
-        <label htmlFor="resolucion">Resolución</label>
+        <label htmlFor="resolucion">3. Resolución</label>
+        <div className="frases" role="group" aria-label="Frases para sumar">
+          <button type="button" className="frase" onClick={() => sumarFrase(FRASES.artista)}>
+            + Entregado
+          </button>
+          <button type="button" className="frase" onClick={() => sumarFrase(FRASES.cliente)}>
+            + No entregado
+          </button>
+          <button type="button" className="frase" onClick={() => sumarFrase(FRASES.parcial)}>
+            + Entrega parcial
+          </button>
+          <button type="button" className={`frase${huboContacto ? ' frase-destacada' : ''}`} onClick={() => sumarFrase(FRASES.contacto)}>
+            + Recordatorio de pagos por fuera
+          </button>
+        </div>
         <textarea
           id="resolucion"
-          rows={4}
+          rows={5}
           maxLength={RESOLUCION_MAXIMA}
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onBlur={() =>
-            setErrores(({ texto: _, ...resto }) => (texto.trim() ? resto : { ...resto, texto: 'Escribí la resolución: la ven las dos partes.' }))
-          }
+          onChange={(e) => {
+            setTexto(e.target.value);
+            if (e.target.value.trim()) limpiarError('texto');
+          }}
+          onBlur={() => !texto.trim() && setErrores((x) => ({ ...x, texto: 'Escribí la resolución: la ven las dos partes.' }))}
           aria-invalid={Boolean(errores.texto)}
           aria-describedby="resolucion-ayuda"
         />
@@ -392,52 +588,6 @@ function FormularioResolucion({ pedido }: { pedido: Pedido }) {
           {errores.texto ?? `La ven las dos partes. ${texto.length}/${RESOLUCION_MAXIMA}`}
         </span>
       </div>
-
-      <fieldset className="opciones">
-        <legend>Devoluciones (opcional)</legend>
-        {devolvibles.length === 0 ? (
-          <p className="ayuda">No hay cobros ya cobrados para devolver.</p>
-        ) : (
-          devolvibles.map((c) => {
-            const max = reembolsable(c.monto, c.monto_reembolsado);
-            return (
-              <div className="campo" key={c.id}>
-                <label htmlFor={`devolver-${c.id}`}>
-                  {tipoCobro(c.tipo)}: devolver hasta {dinero(max, pedido.moneda)}
-                </label>
-                <div className="fila-botones">
-                  <input
-                    id={`devolver-${c.id}`}
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="0"
-                    value={montos[c.id] ?? ''}
-                    // Solo digitos y un punto decimal: nada de letras ni signos
-                    onChange={(e) => {
-                      limpiarError(c.id);
-                      setMontos((m) => ({ ...m, [c.id]: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') }));
-                    }}
-                    aria-invalid={Boolean(errores[c.id])}
-                    aria-describedby={errores[c.id] ? `error-${c.id}` : undefined}
-                  />
-                  <button type="button" className="boton boton-secundario" onClick={() => {
-                      limpiarError(c.id);
-                      setMontos((m) => ({ ...m, [c.id]: String(max) }));
-                    }}>
-                    Todo
-                  </button>
-                </div>
-                {errores[c.id] && (
-                  <span id={`error-${c.id}`} className="texto-error">
-                    {errores[c.id]}
-                  </span>
-                )}
-              </div>
-            );
-          })
-        )}
-      </fieldset>
 
       <button type="submit" className="boton boton-primario" disabled={resolver.isPending}>
         Revisar y resolver
@@ -452,17 +602,17 @@ function FormularioResolucion({ pedido }: { pedido: Pedido }) {
         onConfirmar={ejecutar}
         onCancelar={() => setConfirmar(false)}>
         <p>
-          El pedido se cierra como <strong>{destino === 'completado' ? 'completado' : 'cancelado'}</strong>
-          {reembolsos.length > 0 ? (
+          El pedido se cierra como <strong>{destino === 'completado' ? 'entregado' : 'no entregado'}</strong>.{' '}
+          {nombreArtista} recibe <strong>{dinero(Math.max(plata.alArtista, 0), pedido.moneda)}</strong>
+          {devuelto > 0 ? (
             <>
               {' '}
-              y se devuelven <strong>{dinero(totalDevuelto, pedido.moneda)}</strong> al cliente
+              y a {nombreCliente} se le devuelven <strong>{dinero(devuelto, pedido.moneda)}</strong>
             </>
-          ) : (
-            ' sin devoluciones'
-          )}
-          . Se ejecuta en la pasarela y no se puede deshacer.
+          ) : null}
+          .
         </p>
+        <p>Se ejecuta en la pasarela y no se puede deshacer.</p>
       </Confirmar>
     </form>
   );

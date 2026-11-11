@@ -1183,3 +1183,51 @@ select:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Formulario de disputa */
+.atajos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.resumen-plata {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radio-chico);
+  background: var(--superficie-2);
+}
+
+.frases {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.frase {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--borde-fuerte);
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.frase:hover {
+  background: var(--superficie-2);
+}
+
+.frase-destacada {
+  border-style: solid;
+  border-color: var(--aviso);
+  background: var(--aviso-fondo);
+  color: var(--aviso);
+  font-weight: 600;
+}
+
+fieldset:disabled {
+  opacity: 0.6;
+}
