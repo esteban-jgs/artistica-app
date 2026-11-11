@@ -29,6 +29,7 @@ from src.services.paginacion import (
     traer_pagina,
 )
 from src.services.publicaciones import PublicacionDetalle, detallar
+from src.services.visibilidad import perfil_activo
 
 # Nombres de los flujos dentro del cursor compuesto
 FLUJOS = frozenset(o.value for o in Origen)
@@ -43,6 +44,7 @@ async def seguidos(
     siguiendo = select(Follow.seguido_id).where(Follow.seguidor_id == usuario.id)
     stmt: Select[tuple[Publicacion]] = select(Publicacion).where(
         Publicacion.deleted_at.is_(None),
+        perfil_activo(Publicacion.artista_id),
         or_(
             Publicacion.artista_id == usuario.id,
             Publicacion.artista_id.in_(siguiendo),
@@ -75,7 +77,11 @@ def _consulta(
     condicion: ColumnElement[bool] = (
         seguidores < umbral if origen == Origen.NUEVO_TALENTO else seguidores >= umbral
     )
-    stmt = select(Publicacion).where(Publicacion.deleted_at.is_(None), condicion)
+    stmt = select(Publicacion).where(
+        Publicacion.deleted_at.is_(None),
+        perfil_activo(Publicacion.artista_id),
+        condicion,
+    )
     if categorias:
         filtro = list(categorias)
         stmt = (

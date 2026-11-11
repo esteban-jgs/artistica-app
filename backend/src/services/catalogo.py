@@ -43,6 +43,7 @@ from src.services.medios import (
 )
 from src.services.paginacion import ParametrosPagina, traer_pagina
 from src.services.perfiles import bloquear_perfil
+from src.services.visibilidad import perfil_activo
 from src.storage import Almacenamiento
 
 TRABAJO_ANALIZAR_OBRA = "analizar_obra"
@@ -87,7 +88,8 @@ class LimitesArtista:
 
 
 async def _artista_por_handle(session: AsyncSession, handle: str) -> Profile:
-    stmt = select(Profile).where(Profile.handle == handle)
+    """El artista de la vista publica. Una cuenta suspendida da 404."""
+    stmt = select(Profile).where(Profile.handle == handle, perfil_activo(Profile.id))
     perfil = (await session.execute(stmt)).scalar_one_or_none()
     if perfil is None:
         raise ResourceNotFound("Artista no encontrado")
@@ -273,8 +275,13 @@ async def crear_obra(
 
 
 async def obtener_obra(session: AsyncSession, obra_id: uuid.UUID) -> ObraDetalle:
-    """Vista publica: cualquier estado, pero nunca una obra borrada."""
-    stmt = select(Obra).where(Obra.id == obra_id, Obra.deleted_at.is_(None))
+    """Vista publica: cualquier estado, pero nunca una obra borrada ni de una
+    cuenta suspendida."""
+    stmt = select(Obra).where(
+        Obra.id == obra_id,
+        Obra.deleted_at.is_(None),
+        perfil_activo(Obra.artista_id),
+    )
     obra = (await session.execute(stmt)).scalar_one_or_none()
     if obra is None:
         raise ResourceNotFound("Obra no encontrada")
@@ -452,11 +459,12 @@ async def crear_servicio(
 async def obtener_servicio(
     session: AsyncSession, servicio_id: uuid.UUID
 ) -> ServicioDetalle:
-    """Vista publica: solo un servicio activo y sin borrar."""
+    """Vista publica: solo un servicio activo, sin borrar y de una cuenta activa."""
     stmt = select(Servicio).where(
         Servicio.id == servicio_id,
         Servicio.activo.is_(True),
         Servicio.deleted_at.is_(None),
+        perfil_activo(Servicio.artista_id),
     )
     servicio = (await session.execute(stmt)).scalar_one_or_none()
     if servicio is None:

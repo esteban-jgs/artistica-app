@@ -30,6 +30,7 @@ from src.services.medios import (
     tomar_medios_sueltos,
 )
 from src.services.paginacion import ParametrosPagina, traer_pagina
+from src.services.visibilidad import perfil_activo
 from src.storage import Almacenamiento
 
 MOTIVO_OBRA_INVALIDA = "La obra no existe o no es tuya"
@@ -196,9 +197,11 @@ async def crear(
 async def obtener(
     session: AsyncSession, publicacion_id: uuid.UUID, usuario: Profile | None
 ) -> PublicacionDetalle:
-    """Vista publica: nunca una publicacion borrada."""
+    """Vista publica: nunca una publicacion borrada ni de una cuenta suspendida."""
     stmt = select(Publicacion).where(
-        Publicacion.id == publicacion_id, Publicacion.deleted_at.is_(None)
+        Publicacion.id == publicacion_id,
+        Publicacion.deleted_at.is_(None),
+        perfil_activo(Publicacion.artista_id),
     )
     publicacion = (await session.execute(stmt)).scalar_one_or_none()
     if publicacion is None:
@@ -250,8 +253,8 @@ async def listar_de(
     parametros: ParametrosPagina,
     usuario: Profile | None,
 ) -> tuple[list[PublicacionDetalle], str | None]:
-    """Las publicaciones de un artista, sin las borradas."""
-    stmt = select(Profile.id).where(Profile.handle == handle)
+    """Las publicaciones de un artista, sin las borradas. Suspendido da 404."""
+    stmt = select(Profile.id).where(Profile.handle == handle, perfil_activo(Profile.id))
     artista_id = (await session.execute(stmt)).scalar_one_or_none()
     if artista_id is None:
         raise ResourceNotFound("Artista no encontrado")

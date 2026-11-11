@@ -40,6 +40,7 @@ from src.models import (
 from src.payments.contrato import CuentaConectada, EstadoCuenta, PasarelaDePagos
 from src.payments.errores import ErrorPasarela
 from src.services import medios as servicio_medios
+from src.services.visibilidad import perfil_activo
 from src.storage import Almacenamiento
 
 logger = logging.getLogger(__name__)
@@ -80,6 +81,17 @@ async def bloquear_perfil(session: AsyncSession, perfil_id: uuid.UUID) -> Profil
     perfil = (await session.execute(stmt)).scalar_one_or_none()
     if perfil is None:
         raise ResourceNotFound(f"profiles {perfil_id} no existe")
+    return perfil
+
+
+async def perfil_publico(session: AsyncSession, handle: str) -> Profile:
+    """El perfil de la vista publica. Una cuenta suspendida da 404."""
+    stmt = select(Profile).where(
+        Profile.handle == handle.strip().lower(), perfil_activo(Profile.id)
+    )
+    perfil = (await session.execute(stmt)).scalar_one_or_none()
+    if perfil is None:
+        raise ResourceNotFound("Perfil no encontrado")
     return perfil
 
 

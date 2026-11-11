@@ -1,7 +1,15 @@
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import (
+    AnyHttpUrl,
+    Field,
+    PostgresDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Valores de ENVIRONMENT que activan las reglas de produccion
 ENTORNOS_PRODUCCION = frozenset({"production", "prod"})
@@ -33,6 +41,9 @@ class Settings(BaseSettings):
     URL_PUBLICA_API: AnyHttpUrl | None = None
     # Corre el loop de jobs dentro de la API (Render no da workers gratuitos)
     JOBS_EN_PROCESO: bool = False
+    # Origenes que pueden llamar a la API desde un navegador (el panel de
+    # moderacion), separados por comas. Vacia: sin CORS. Nunca "*"
+    ORIGENES_CORS: Annotated[list[str], NoDecode] = []
     # Pasarse a Estudio sin cobro. Solo para la demo: apagado en produccion.
     ESTUDIO_AUTOSERVICIO: bool = True
 
@@ -112,6 +123,16 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", case_sensitive=True, extra="ignore"
     )
 
+    @field_validator("ORIGENES_CORS", mode="before")
+    @classmethod
+    def _origenes_desde_texto(cls, valor: object) -> object:
+        """Acepta `https://a.com,https://b.com`. Sin barra final ni vacios."""
+        if isinstance(valor, str):
+            valor = valor.split(",")
+        if isinstance(valor, list | tuple):
+            return [str(o).strip().rstrip("/") for o in valor if str(o).strip()]
+        return valor
+
     @model_validator(mode="after")
     def _rechazar_combinaciones_inseguras(self) -> "Settings":
         # Se normaliza igual que en las fabricas de pasarela y almacenamiento
@@ -149,6 +170,11 @@ class Settings(BaseSettings):
         # Un archivo final en el bucket publico se descargaria sin pagar
         if self.BUCKET_ENTREGABLES.strip() == self.BUCKET_MEDIOS.strip():
             errores.append("BUCKET_ENTREGABLES tiene que ser distinto de BUCKET_MEDIOS")
+        if any("*" in origen for origen in self.ORIGENES_CORS):
+            errores.append(
+                "ORIGENES_CORS no admite comodines: lista cada origen, "
+                "por ejemplo https://panel.artistica.cr"
+            )
         if errores:
             raise ValueError("; ".join(errores))
         return self

@@ -5,7 +5,6 @@ Las rutas /perfiles/yo van antes que /perfiles/{handle}.
 """
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
 
 from src.api.deps import (
     AlmacenamientoDeMedios,
@@ -16,10 +15,8 @@ from src.api.deps import (
     Usuario,
 )
 from src.core.config import settings
-from src.core.exceptions import ResourceNotFound
 from src.domain import perfiles as dominio
 from src.domain.politicas import PoliticasPedido
-from src.models import Profile
 from src.schemas.perfiles import (
     ActualizacionPerfil,
     CambioPlan,
@@ -170,8 +167,4 @@ async def obtener_perfil_publico(
     handle: str,
     session: Sesion,
 ) -> PerfilPublico:
-    stmt = select(Profile).where(Profile.handle == handle.strip().lower())
-    perfil = (await session.execute(stmt)).scalar_one_or_none()
-    if perfil is None:
-        raise ResourceNotFound("Perfil no encontrado")
-    return PerfilPublico.desde(perfil)
+    return PerfilPublico.desde(await servicio.perfil_publico(session, handle))

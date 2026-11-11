@@ -1,5 +1,6 @@
 """Endpoints de moderacion: disputas abiertas, su evidencia y su resolucion, y
-los eventos de la pasarela que necesitan revision, y la cola de reportes.
+los eventos de la pasarela que necesitan revision, la cola de reportes y las
+cuentas: buscar, ver su detalle, suspender y reactivar.
 
 Todos exigen un perfil admin: un cliente, un artista o un tercero reciben 403.
 Ninguna respuesta lleva la referencia de la pasarela ni una url de
@@ -13,9 +14,16 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from src.api.deps import Admin, AlmacenamientoDeMedios, Pasarela, Sesion
 from src.api.paginacion import Pagina, Paginacion
+from src.api.v1.busqueda import Termino
 from src.core.config import settings
 from src.domain.enums import EstadoReporte
 from src.domain.politicas import PoliticasPedido
+from src.schemas.cuentas import (
+    CuentaDetalle,
+    PerfilCuenta,
+    ReactivacionCuenta,
+    SuspensionCuenta,
+)
 from src.schemas.pagos import EventoPasarelaRespuesta
 from src.schemas.pedidos import (
     DescargaRespuesta,
@@ -24,7 +32,7 @@ from src.schemas.pedidos import (
     ResolucionDisputa,
 )
 from src.schemas.reportes import ReporteRespuesta, ResolucionReporte
-from src.services import consultas, contratacion, reportes, webhooks
+from src.services import consultas, contratacion, cuentas, reportes, webhooks
 from src.services import pedidos as servicio
 
 router = APIRouter(prefix="/moderacion", tags=["moderacion"])
@@ -169,3 +177,58 @@ async def resolver_reporte(
         ) from exc
     await session.commit()
     return ReporteRespuesta.desde(reporte)
+
+
+@router.get("/cuentas")
+async def buscar_cuentas(
+    termino: Termino,
+    _admin: Admin,
+    session: Sesion,
+    paginacion: Paginacion,
+) -> Pagina[PerfilCuenta]:
+    """Cuentas por handle o nombre, de la mas nueva a la mas vieja. Por correo no
+    se busca: vive en Supabase Auth."""
+    perfiles, siguiente = await cuentas.buscar(session, termino, paginacion)
+    return Pagina(
+        items=[PerfilCuenta.desde(p) for p in perfiles], siguiente_cursor=siguiente
+    )
+
+
+@router.get("/cuentas/{perfil_id}")
+async def detalle_de_cuenta(
+    perfil_id: uuid.UUID, _admin: Admin, session: Sesion
+) -> CuentaDetalle:
+    return CuentaDetalle.desde(await cuentas.detalle(session, perfil_id))
+
+
+@router.post("/cuentas/{perfil_id}/suspension")
+async def suspender_cuenta(
+    perfil_id: uuid.UUID,
+    datos: SuspensionCuenta,
+    admin: Admin,
+    session: Sesion,
+) -> PerfilCuenta:
+    """Su contenido se oculta, no se borra. Una cuenta admin o la propia dan 422."""
+    try:
+        perfil = await cuentas.suspender(
+            session, admin, perfil_id, datos.motivo, datetime.now(UTC)
+        )
+    except cuentas.CuentaNoSuspendible as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+    await session.commit()
+    return PerfilCuenta.desde(perfil)
+
+
+@router.delete("/cuentas/{perfil_id}/suspension")
+async def reactivar_cuenta(
+    perfil_id: uuid.UUID,
+    admin: Admin,
+    session: Sesion,
+    datos: ReactivacionCuenta | None = None,
+) -> PerfilCuenta:
+    motivo = datos.motivo if datos is not None else None
+    perfil = await cuentas.reactivar(session, admin, perfil_id, motivo)
+    await session.commit()
+    return PerfilCuenta.desde(perfil)

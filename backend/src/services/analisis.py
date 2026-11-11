@@ -34,6 +34,7 @@ from src.models import (
 )
 from src.services.catalogo import ObraDetalle
 from src.services.medios import medios_de_obras
+from src.services.visibilidad import perfil_activo
 from src.storage import Almacenamiento, obtener_almacenamiento
 
 Sesiones = async_sessionmaker[AsyncSession]
@@ -277,7 +278,9 @@ async def obras_similares(
     origen = (
         await session.execute(
             select(Obra.artista_id, Obra.style_embedding.is_not(None)).where(
-                Obra.id == obra_id, Obra.deleted_at.is_(None)
+                Obra.id == obra_id,
+                Obra.deleted_at.is_(None),
+                perfil_activo(Obra.artista_id),
             )
         )
     ).first()
@@ -298,6 +301,7 @@ async def obras_similares(
                 Obra.id != obra_id,
                 Obra.artista_id != artista_id,
                 Obra.deleted_at.is_(None),
+                perfil_activo(Obra.artista_id),
                 Obra.style_embedding.is_not(None),
             )
             .order_by(Obra.style_embedding.cosine_distance(referencia), Obra.id)
