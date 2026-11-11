@@ -9,7 +9,7 @@ autenticacion.
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 
 from src.api.deps import Admin, AlmacenamientoDeMedios, Pasarela, Sesion
 from src.api.paginacion import Pagina, Paginacion
@@ -17,7 +17,12 @@ from src.core.config import settings
 from src.domain.enums import EstadoReporte
 from src.domain.politicas import PoliticasPedido
 from src.schemas.pagos import EventoPasarelaRespuesta
-from src.schemas.pedidos import MensajeModeracion, PedidoRespuesta, ResolucionDisputa
+from src.schemas.pedidos import (
+    DescargaRespuesta,
+    MensajeModeracion,
+    PedidoRespuesta,
+    ResolucionDisputa,
+)
 from src.schemas.reportes import ReporteRespuesta, ResolucionReporte
 from src.services import consultas, contratacion, reportes, webhooks
 from src.services import pedidos as servicio
@@ -93,11 +98,34 @@ async def resolver_disputa(
     return PedidoRespuesta.desde(detalle_, almacenamiento)
 
 
+@router.get("/pedidos/{pedido_id}/entregables/{entregable_id}/descarga")
+async def descargar_entregable(
+    pedido_id: uuid.UUID,
+    entregable_id: uuid.UUID,
+    _admin: Admin,
+    session: Sesion,
+    almacenamiento: AlmacenamientoDeMedios,
+    response: Response,
+) -> DescargaRespuesta:
+    """El archivo final de un pedido en disputa: la misma URL firmada y corta que
+    reciben las partes."""
+    descarga = await contratacion.descargar_entregable_para_moderacion(
+        session,
+        almacenamiento,
+        pedido_id,
+        entregable_id,
+        segundos=settings.DESCARGA_FIRMADA_SEGUNDOS,
+    )
+    # Ningun intermediario guarda la URL firmada
+    response.headers["Cache-Control"] = "no-store"
+    return DescargaRespuesta.desde(descarga)
+
+
 @router.get("/pagos/eventos")
 async def eventos_con_error(
     _admin: Admin, session: Sesion, paginacion: Paginacion
 ) -> Pagina[EventoPasarelaRespuesta]:
-    """Discrepancias, eventos sin cobro y los que no se pudieron procesar, del
+    """Discrepancias de conciliacion y eventos que no se pudieron procesar, del
     mas nuevo al mas viejo."""
     eventos, siguiente = await webhooks.con_error(session, paginacion)
     return Pagina(
@@ -111,12 +139,15 @@ async def cola_de_reportes(
     _admin: Admin,
     session: Sesion,
     paginacion: Paginacion,
+    almacenamiento: AlmacenamientoDeMedios,
     estado: EstadoReporte = EstadoReporte.PENDIENTE,
 ) -> Pagina[ReporteRespuesta]:
-    """Los reportes de personas y de la IA, del mas viejo al mas nuevo."""
+    """Los reportes de personas y de la IA, del mas viejo al mas nuevo, con lo
+    reportado, quien lo reporto y el original si lo hay."""
     filas, siguiente = await reportes.cola(session, estado, paginacion)
     return Pagina(
-        items=[ReporteRespuesta.desde(r) for r in filas], siguiente_cursor=siguiente
+        items=[ReporteRespuesta.desde_detalle(d, almacenamiento) for d in filas],
+        siguiente_cursor=siguiente,
     )
 
 

@@ -828,8 +828,35 @@ async def descargar_entregable(
     """URL firmada del archivo final, solo para el cliente o el artista."""
     pedido = await pedidos.pedido_visible(session, usuario, pedido_id)
     _exigir_rol(pedido, usuario, Rol.CLIENTE, Rol.ARTISTA)
+    return await _firmar_final(
+        session, almacenamiento, pedido.id, entregable_id, segundos
+    )
+
+
+async def descargar_entregable_para_moderacion(
+    session: AsyncSession,
+    almacenamiento: Almacenamiento,
+    pedido_id: uuid.UUID,
+    entregable_id: uuid.UUID,
+    *,
+    segundos: int,
+) -> DescargaFirmada:
+    """Lo mismo para moderacion, que no es parte del pedido. Quien llama ya
+    exigio que sea admin. Un entregable de otro pedido da 404."""
+    return await _firmar_final(
+        session, almacenamiento, pedido_id, entregable_id, segundos
+    )
+
+
+async def _firmar_final(
+    session: AsyncSession,
+    almacenamiento: Almacenamiento,
+    pedido_id: uuid.UUID,
+    entregable_id: uuid.UUID,
+    segundos: int,
+) -> DescargaFirmada:
     entregable, medio = await pedidos.entregable_del_pedido(
-        session, pedido.id, entregable_id
+        session, pedido_id, entregable_id
     )
     if entregable.tipo is not TipoEntregable.FINAL:
         raise ReglaDeNegocioViolada(
