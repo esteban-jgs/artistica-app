@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,7 +17,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@/lib/api';
 import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
-import { MOTIVOS, type MotivoReporte, type ObjetivoReporte, reportar } from '@/lib/reportes';
+import { Avatar } from '@/components/avatar';
+import type { PerfilResumido } from '@/lib/artistas';
+import { colorDe, TERMINO_MINIMO } from '@/lib/publicaciones';
+import {
+  buscarArtistas,
+  DETALLE_MAXIMO,
+  detalleConOriginal,
+  LUGAR_DEL_ORIGINAL,
+  MOTIVOS,
+  type MotivoReporte,
+  type ObjetivoReporte,
+  reportar,
+} from '@/lib/reportes';
+import { useDebounced } from '@/lib/use-debounced';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -36,9 +50,11 @@ export default function ReportarScreen() {
   const isDemo = useProfileStore((state) => state.isDemo);
   const [motivo, setMotivo] = useState<MotivoReporte | null>(null);
   const [detalle, setDetalle] = useState('');
+  // Plagio: el artista al que le copiaron, si es de ArtísTica
+  const [original, setOriginal] = useState<PerfilResumido | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
-  useConfirmarSalida((motivo !== null || detalle.trim() !== '') && !listo, 'El reporte todavía no se envió.');
+  useConfirmarSalida((motivo !== null || detalle.trim() !== '' || original !== null) && !listo, 'El reporte todavía no se envió.');
   const [error, setError] = useState<string | null>(null);
   const que = QUE[params.tipo] ?? 'este contenido';
 
@@ -55,12 +71,13 @@ export default function ReportarScreen() {
     }
     setEnviando(true);
     setError(null);
+    const texto = detalleConOriginal(motivo === 'plagio' ? (original?.handle ?? null) : null, detalle);
     try {
       await reportar({
         objetivo_tipo: params.tipo,
         objetivo_id: params.id,
         motivo,
-        ...(detalle.trim() ? { detalle: detalle.trim() } : {}),
+        ...(texto ? { detalle: texto } : {}),
       });
       haptics.success();
       setListo(true);
@@ -147,6 +164,10 @@ export default function ReportarScreen() {
               </Pressable>
             ))}
 
+            {motivo === 'plagio' && (
+              <ElegirOriginal original={original} onElegir={setOriginal} isDemo={isDemo} />
+            )}
+
             {motivo && (
               <TextInput
                 accessibilityLabel="Detalle del reporte"
@@ -155,10 +176,16 @@ export default function ReportarScreen() {
                   setDetalle(text);
                   setError(null);
                 }}
-                placeholder={motivo === 'otro' ? 'Contanos qué pasa' : 'Algo más que debamos saber (opcional)'}
+                placeholder={
+                  motivo === 'otro'
+                    ? 'Contanos qué pasa'
+                    : motivo === 'plagio' && !original
+                      ? 'Si el original no está en ArtísTica, contanos dónde lo viste (opcional)'
+                      : 'Algo más que debamos saber (opcional)'
+                }
                 placeholderTextColor={colors.stone[700]}
                 multiline
-                maxLength={500}
+                maxLength={motivo === 'plagio' ? DETALLE_MAXIMO - LUGAR_DEL_ORIGINAL : DETALLE_MAXIMO}
                 className="min-h-20 rounded-xl bg-sand-50 px-4 py-3 text-sm text-ink"
                 textAlignVertical="top"
               />
@@ -167,6 +194,91 @@ export default function ReportarScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+// Buscar al artista original entre los de ArtísTica. Es opcional: el original
+// puede estar afuera, y entonces se cuenta en el detalle
+function ElegirOriginal({
+  original,
+  onElegir,
+  isDemo,
+}: {
+  original: PerfilResumido | null;
+  onElegir: (perfil: PerfilResumido | null) => void;
+  isDemo: boolean;
+}) {
+  const [termino, setTermino] = useState('');
+  const busqueda = useDebounced(termino.trim());
+  const activa = !isDemo && busqueda.length >= TERMINO_MINIMO;
+  const { data, isFetching, isError } = useQuery({
+    queryKey: ['reportar', 'artistas', busqueda],
+    queryFn: ({ signal }) => buscarArtistas(busqueda, signal),
+    enabled: activa,
+  });
+  const artistas = (data?.items ?? []).filter((p) => p.es_artista).slice(0, 5);
+
+  if (original) {
+    return (
+      <View className="gap-2">
+        <Text className="text-sm text-stone-800">¿A quién le copiaron?</Text>
+        <View className="flex-row items-center gap-3 rounded-2xl bg-sand-50 p-3">
+          <Avatar initial={original.nombre.charAt(0).toUpperCase()} color={colorDe(original.handle)} size={36} />
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-ink">{original.nombre}</Text>
+            <Text className="text-xs text-stone-700">@{original.handle}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Quitar a ${original.nombre} como artista original`}
+            onPress={() => onElegir(null)}
+            hitSlop={8}>
+            <Text className="text-sm font-semibold text-accent-dark">Quitar</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View className="gap-2">
+      <Text className="text-sm text-stone-800">¿A quién le copiaron? (opcional)</Text>
+      <TextInput
+        accessibilityLabel="Buscar al artista original"
+        value={termino}
+        onChangeText={setTermino}
+        placeholder={isDemo ? 'En la demo no se busca' : 'Buscá su nombre o @usuario'}
+        placeholderTextColor={colors.stone[700]}
+        editable={!isDemo}
+        autoCapitalize="none"
+        autoCorrect={false}
+        className="rounded-xl bg-sand-50 px-4 py-3 text-sm text-ink"
+      />
+      {activa && isFetching && artistas.length === 0 && <ActivityIndicator color={colors.accent.DEFAULT} />}
+      {activa && isError && (
+        <Text className="text-xs text-accent-dark">No pudimos buscar ahora. Podés contarlo en el detalle.</Text>
+      )}
+      {activa && !isFetching && !isError && artistas.length === 0 && (
+        <Text className="text-xs text-stone-700">Ningún artista con ese nombre. Si es de afuera, contalo en el detalle.</Text>
+      )}
+      {artistas.map((perfil) => (
+        <Pressable
+          key={perfil.handle}
+          accessibilityRole="button"
+          accessibilityLabel={`Elegir a ${perfil.nombre}, @${perfil.handle}, como artista original`}
+          onPress={() => {
+            onElegir(perfil);
+            setTermino('');
+          }}
+          className="flex-row items-center gap-3 rounded-2xl bg-sand-50 p-3 active:opacity-70">
+          <Avatar initial={perfil.nombre.charAt(0).toUpperCase()} color={colorDe(perfil.handle)} size={36} />
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-ink">{perfil.nombre}</Text>
+            <Text className="text-xs text-stone-700">@{perfil.handle}</Text>
+          </View>
+        </Pressable>
+      ))}
     </View>
   );
 }
