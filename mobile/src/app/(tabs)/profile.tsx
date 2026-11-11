@@ -187,6 +187,19 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.stone[600]} />
       </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/plan')}
+        className="mt-3 flex-row items-center gap-3 rounded-xl bg-sand-50 p-4 active:bg-sand-200"
+        style={NOTE_SHADOW}>
+        <Ionicons name="ribbon-outline" size={20} color={colors.accent.DEFAULT} />
+        <View className="flex-1">
+          <Text className="text-sm font-semibold text-ink">Tu plan</Text>
+          <Text className="text-xs text-stone-700">Taller o Estudio: tarifa, límites y métricas</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.stone[600]} />
+      </Pressable>
     </>
   );
 }

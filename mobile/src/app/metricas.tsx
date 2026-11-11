@@ -201,13 +201,18 @@ export default function MetricasScreen() {
         )}
 
         {datos.plan === 'taller' && datos.consultas_por_hora === null && (
-          <View className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Abre la comparación de planes"
+            onPress={() => router.push('/plan')}
+            className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-4 active:bg-sand-200"
+            style={NOTE_SHADOW}>
             <Ionicons name="lock-closed-outline" size={18} color={colors.stone[800]} />
             <Text className="flex-1 text-sm text-stone-800">
               Con el plan Estudio ves todo tu historial, tus publicaciones más vistas, qué obras te traen consultas y
-              qué días, a qué hora y desde dónde te consultan.
+              qué días, a qué hora y desde dónde te consultan. <Text className="font-semibold text-accent-dark">Ver planes</Text>
             </Text>
-          </View>
+          </Pressable>
         )}
       </View>
     );
