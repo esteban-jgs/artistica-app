@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.exceptions import (
+    EnlaceNoPermitido,
     InvalidStateTransition,
     LimiteExcedido,
     ReglaDeNegocioViolada,
@@ -32,6 +33,7 @@ from src.domain.consultas import (
     VENTANA_LIMITE,
     LimitesConsultas,
     RolEnConsulta,
+    contiene_enlace,
     marca_siguiente,
     requiere_aviso,
     rol_en_consulta,
@@ -342,6 +344,8 @@ async def abrir(
     limites: LimitesConsultas,
 ) -> tuple[ConsultaDetalle, bool]:
     """La consulta y si se creo. Con una en curso igual, se le agrega el mensaje."""
+    if contiene_enlace(texto):
+        raise EnlaceNoPermitido
     # Antes que nada: serializa las consultas del cliente, y con ellas el limite
     cliente = await bloquear_perfil(session, cliente.id)
     artista = await _exigir_artista(session, cliente, artista_id)
@@ -391,6 +395,8 @@ async def enviar(
     texto: str,
     ahora: datetime,
 ) -> MensajeDetalle:
+    if contiene_enlace(texto):
+        raise EnlaceNoPermitido
     # Unico bloqueo: el orden de confirmacion es el orden de las marcas
     consulta = await _consulta(session, usuario, consulta_id, bloquear=True)
     if consulta.estado is EstadoConsulta.DESCARTADA:

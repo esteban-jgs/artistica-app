@@ -331,6 +331,62 @@ async def test_7_09_aviso_suave(cliente, sesion_api, autenticar_como):
     assert historial[1]["aviso"] is None
 
 
+async def test_13_03_enlace_al_abrir_no_crea_nada(cliente, sesion_api, autenticar_como):
+    artista = await _perfil(sesion_api)
+    comprador = await _publico(sesion_api)
+    autenticar_como(comprador.id)
+    r = await _abrir(cliente, artista, texto="Mirá mi referencia: https://x.com/a")
+    assert r.status_code == 422, r.text
+    assert r.json() == {
+        "detail": "No se permiten enlaces en el chat",
+        "codigo": "enlace_no_permitido",
+    }
+    propias = select(Consulta.id).where(Consulta.cliente_id == comprador.id)
+    assert (await sesion_api.scalars(propias)).all() == []
+    mensajes = select(Mensaje.id).where(Mensaje.remitente_id == comprador.id)
+    assert (await sesion_api.scalars(mensajes)).all() == []
+
+
+async def test_13_04_enlace_al_enviar_no_guarda_nada(
+    cliente, sesion_api, autenticar_como
+):
+    artista = await _perfil(sesion_api)
+    comprador = await _publico(sesion_api)
+    autenticar_como(comprador.id)
+    consulta = (await _abrir(cliente, artista)).json()
+
+    r = await cliente.post(
+        _ruta(consulta["id"], "/mensajes"), json={"texto": "escribime a ana@gmail.com"}
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["codigo"] == "enlace_no_permitido"
+    consulta_id = uuid.UUID(consulta["id"])
+    textos = (
+        await sesion_api.scalars(
+            select(Mensaje.texto).where(Mensaje.consulta_id == consulta_id)
+        )
+    ).all()
+    assert textos == ["Hola, me interesa"]
+
+
+async def test_13_05_telefono_y_texto_normal_se_guardan(
+    cliente, sesion_api, autenticar_como
+):
+    artista = await _perfil(sesion_api)
+    comprador = await _publico(sesion_api)
+    autenticar_como(comprador.id)
+    consulta = (await _abrir(cliente, artista)).json()
+    ruta = _ruta(consulta["id"], "/mensajes")
+
+    r = await cliente.post(ruta, json={"texto": "Llamame al 8888-1234"})
+    assert r.status_code == 201, r.text
+    assert r.json()["aviso_contacto"] is True
+
+    r = await cliente.post(ruta, json={"texto": "Son 25.000 colones, gracias"})
+    assert r.status_code == 201, r.text
+    assert r.json()["aviso_contacto"] is False
+
+
 async def test_7_10_acceso_y_estados(cliente, sesion_api, autenticar_como):
     artista = await _perfil(sesion_api)
     comprador = await _publico(sesion_api)

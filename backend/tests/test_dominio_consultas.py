@@ -1,5 +1,6 @@
 """Reglas puras de consultas y chat: aviso de contacto, limites y marcas."""
 
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -10,6 +11,7 @@ from src.core.config import Settings
 from src.domain.consultas import (
     LimitesConsultas,
     RolEnConsulta,
+    contiene_enlace,
     marca_siguiente,
     requiere_aviso,
     rol_en_consulta,
@@ -34,6 +36,62 @@ def test_7_01_requiere_aviso():
     sin_aviso = ("lo entrego en 2026", "mi presupuesto es 50000", "hola")
     assert all(requiere_aviso(t) for t in con_aviso)
     assert not any(requiere_aviso(t) for t in sin_aviso)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "https://x.com",
+        "HTTP://X.COM",
+        "mirá www.algo.net",
+        "algo.cr",
+        "bit.ly/abc",
+        "ejemplo.co/ruta",
+        "Instagram.com/ana",
+        "ana@gmail.com",
+    ],
+)
+def test_13_01_bloquea_enlaces(texto):
+    assert contiene_enlace(texto)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "25.000",
+        "₡25.000",
+        "15.11",
+        "1.5",
+        "listo.gracias",
+        "ok.mañana",
+        "algo.company",
+        "Hola, me interesa un retrato",
+        "8888-1234",
+    ],
+)
+def test_13_02_deja_pasar_lo_que_no_es_enlace(texto):
+    assert not contiene_enlace(texto)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "a" * 2000,
+        "a-" * 1000,
+        "1a" * 1000,
+        "a." * 1000,
+        "a.b" * 666,
+        "a.1" * 666,
+        "_a" * 1000,
+    ],
+    ids=["a*2000", "a-*1000", "1a*1000", "a.*1000", "a.b*666", "a.1*666", "_a*1000"],
+)
+def test_13_06_deteccion_en_tiempo_lineal(texto):
+    """El texto del chat llega a 2000 caracteres y la API no puede quedarse pegada."""
+    inicio = time.perf_counter()
+    contiene_enlace(texto)
+    milisegundos = (time.perf_counter() - inicio) * 1000
+    assert milisegundos < 20
 
 
 def test_7_02_limites_consultas():

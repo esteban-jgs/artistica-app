@@ -48,3 +48,12 @@ class HandleNoDisponible(ReglaDeNegocioViolada):
 
 class CobroNoHabilitado(ReglaDeNegocioViolada):
     """El artista no completo el onboarding de la pasarela."""
+
+
+class EnlaceNoPermitido(ReglaDeNegocioViolada):
+    """El chat no admite enlaces (D38). La app reconoce el rechazo por `codigo`."""
+
+    codigo = "enlace_no_permitido"
+
+    def __init__(self) -> None:
+        super().__init__("No se permiten enlaces en el chat")
