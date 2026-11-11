@@ -1,6 +1,7 @@
 """Analisis de imagenes con IA contra una base migrada. Usa el almacenamiento y la
 IA falsos: ninguna prueba llama a la red. Cada prueba termina en rollback."""
 
+import random
 import uuid
 from datetime import UTC, datetime
 from io import BytesIO
@@ -553,3 +554,101 @@ async def test_19_similares_valida_el_limite_y_responde_404_si_no_existe(
     assert (
         await cliente.get(f"{API}/obras/{obra.id}/similares?limite=20")
     ).status_code == 200
+
+
+# Copias parecidas (lote 18)
+
+
+def _copia_achicada(contenido: bytes) -> bytes:
+    """La misma imagen a la mitad y recomprimida en JPEG."""
+    original = Image.open(BytesIO(contenido))
+    chica = original.resize((original.width // 2, original.height // 2))
+    salida = BytesIO()
+    chica.save(salida, format="JPEG", quality=60)
+    return salida.getvalue()
+
+
+def _imagen_con_bloques(semilla: int) -> bytes:
+    """Una imagen con estructura propia: el dHash de dos semillas distintas difiere."""
+    generador = random.Random(semilla)  # noqa: S311  datos de prueba
+    lienzo = Image.new("L", (36, 32))
+    lienzo.putdata([generador.randrange(256) for _ in range(36 * 32)])
+    grande = lienzo.resize((576, 512), Image.Resampling.BICUBIC).convert("RGB")
+    salida = BytesIO()
+    grande.save(salida, format="PNG")
+    return salida.getvalue()
+
+
+async def test_20_una_copia_achicada_y_recomprimida_es_posible_duplicado(
+    sesion_api, sesiones_prueba, almacen
+):
+    primera, segunda = await _perfil(sesion_api), await _perfil(sesion_api)
+    contenido = _imagen_con_bloques(7)
+    original = await _obra_con_imagen(sesion_api, almacen, primera, contenido)
+    copia = await _obra_con_imagen(
+        sesion_api, almacen, segunda, _copia_achicada(contenido)
+    )
+
+    await _analizar(original, sesiones_prueba, almacen)
+    await _analizar(copia, sesiones_prueba, almacen)
+
+    original = await _recargar(sesion_api, Obra, original.id)
+    copia = await _recargar(sesion_api, Obra, copia.id)
+    # No son iguales, pero casi: antes de este lote la copia se escapaba
+    distancia = bin(int(original.hash_imagen, 16) ^ int(copia.hash_imagen, 16)).count(
+        "1"
+    )
+    assert 0 < distancia <= settings.UMBRAL_HASH_DUPLICADO
+    (reporte,) = await _reportes(sesion_api, copia.id)
+    assert reporte.motivo == f"posible_duplicado: obra {original.id}"
+
+
+async def test_21_dos_imagenes_distintas_no_son_duplicado(
+    sesion_api, sesiones_prueba, almacen
+):
+    primera, segunda = await _perfil(sesion_api), await _perfil(sesion_api)
+    una = await _obra_con_imagen(sesion_api, almacen, primera, _imagen_con_bloques(7))
+    otra = await _obra_con_imagen(sesion_api, almacen, segunda, _imagen_con_bloques(2))
+
+    await _analizar(una, sesiones_prueba, almacen)
+    await _analizar(otra, sesiones_prueba, almacen)
+
+    assert await _reportes(sesion_api, otra.id) == []
+
+
+async def test_22_la_copia_achicada_del_mismo_artista_no_es_duplicado(
+    sesion_api, sesiones_prueba, almacen
+):
+    artista = await _perfil(sesion_api)
+    contenido = _imagen_con_bloques(7)
+    una = await _obra_con_imagen(sesion_api, almacen, artista, contenido)
+    otra = await _obra_con_imagen(
+        sesion_api, almacen, artista, _copia_achicada(contenido)
+    )
+
+    await _analizar(una, sesiones_prueba, almacen)
+    await _analizar(otra, sesiones_prueba, almacen)
+
+    assert await _reportes(sesion_api, otra.id) == []
+
+
+async def test_23_entre_varias_copias_se_elige_la_mas_cercana(
+    sesion_api, sesiones_prueba, almacen
+):
+    a = await _perfil(sesion_api)
+    b = await _perfil(sesion_api)
+    c = await _perfil(sesion_api)
+    contenido = _imagen_con_bloques(7)
+    lejana = await _obra_con_imagen(sesion_api, almacen, a, _copia_achicada(contenido))
+    exacta = await _obra_con_imagen(sesion_api, almacen, b, contenido)
+    nueva = await _obra_con_imagen(sesion_api, almacen, c, contenido)
+    # La lejana es mas vieja, pero la exacta esta a distancia cero
+    lejana.created_at = datetime(2020, 1, 1, tzinfo=UTC)
+    await sesion_api.flush()
+
+    await _analizar(lejana, sesiones_prueba, almacen)
+    await _analizar(exacta, sesiones_prueba, almacen)
+    await _analizar(nueva, sesiones_prueba, almacen)
+
+    motivos = [r.motivo for r in await _reportes(sesion_api, nueva.id)]
+    assert motivos == [f"posible_duplicado: obra {exacta.id}"]

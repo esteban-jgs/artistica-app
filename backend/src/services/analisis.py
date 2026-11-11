@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from io import BytesIO
 
 from PIL import Image, ImageOps
-from sqlalchemy import select
+from sqlalchemy import cast, func, select
+from sqlalchemy.dialects.postgresql import BIT
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.core.config import settings
@@ -231,16 +232,23 @@ async def analizar_obra(
         if obra is None or obra.deleted_at is not None:
             return
         obra.hash_imagen = hash_perceptual
+        # Distancia de Hamming entre los dos dHash de 64 bits, calculada en SQL
+        distancia = func.bit_count(
+            cast(func.concat("x", Obra.hash_imagen), BIT(64)).op("#")(
+                cast(func.concat("x", hash_perceptual), BIT(64))
+            )
+        )
         otra_id = (
             await session.execute(
                 select(Obra.id)
                 .where(
-                    Obra.hash_imagen == hash_perceptual,
+                    Obra.hash_imagen.is_not(None),
+                    distancia <= settings.UMBRAL_HASH_DUPLICADO,
                     Obra.artista_id != artista_id,
                     Obra.id != obra_id,
                     Obra.deleted_at.is_(None),
                 )
-                .order_by(Obra.created_at, Obra.id)
+                .order_by(distancia, Obra.created_at, Obra.id)
                 .limit(1)
             )
         ).scalar_one_or_none()
