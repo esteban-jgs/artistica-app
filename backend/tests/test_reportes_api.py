@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import func, insert, select
+from sqlalchemy import event, func, insert, select
 from sqlalchemy.exc import IntegrityError
 
 from src.core.config import settings
@@ -14,14 +14,20 @@ from src.domain import moderacion as dominio
 from src.models import (
     AccionModeracion,
     Comentario,
+    Consulta,
+    EstadoConsulta,
+    EstadoPedido,
     EstadoReporte,
     MediaAsset,
     Obra,
+    Pedido,
     Profile,
     Publicacion,
     Reporte,
+    Resena,
     RolPerfil,
     Servicio,
+    TipoPedido,
     TipoServicio,
 )
 from src.services import reportes as servicio
@@ -94,6 +100,7 @@ async def _contenido(sesion_api, autor: Profile) -> dict[str, uuid.UUID]:
             subido_en=INICIO,
         ),
     )
+    resena = await _resena(sesion_api, autor)
     return {
         "publicacion": publicacion.id,
         "comentario": comentario.id,
@@ -101,7 +108,43 @@ async def _contenido(sesion_api, autor: Profile) -> dict[str, uuid.UUID]:
         "servicio": servicio.id,
         "perfil": autor.id,
         "medio": medio.id,
+        "resena": resena.id,
     }
+
+
+async def _resena(sesion_api, autor: Profile, calificacion=4, texto="Muy bien"):
+    """Una resena escrita por `autor` sobre un pedido terminado."""
+    artista = await _perfil(sesion_api, RolPerfil.ARTISTA)
+    consulta = await _agregar(
+        sesion_api,
+        Consulta(
+            cliente_id=autor.id, artista_id=artista.id, estado=EstadoConsulta.ABIERTA
+        ),
+    )
+    pedido = await _agregar(
+        sesion_api,
+        Pedido(
+            consulta_id=consulta.id,
+            cliente_id=autor.id,
+            artista_id=artista.id,
+            tipo=TipoPedido.ENCARGO,
+            estado=EstadoPedido.SALDO_PAGADO,
+            descripcion="Retrato",
+            monto_total=Decimal("10000.00"),
+            tarifa_porcentaje=Decimal("10"),
+            anticipo_porcentaje=Decimal("50"),
+        ),
+    )
+    return await _agregar(
+        sesion_api,
+        Resena(
+            pedido_id=pedido.id,
+            autor_id=autor.id,
+            destinatario_id=artista.id,
+            calificacion=calificacion,
+            texto=texto,
+        ),
+    )
 
 
 def _reportar(cliente, tipo, objetivo_id, motivo="spam", **extra):
@@ -160,6 +203,7 @@ def test_01_motivo_completo():
     assert dominio.motivo_completo("spam", "vende cosas") == "spam: vende cosas"
     assert "perfil" not in dominio.TIPOS_RETIRABLES
     assert set(dominio.TIPOS_RETIRABLES) < set(dominio.TIPOS_OBJETIVO)
+    assert "resena" in dominio.TIPOS_RETIRABLES
 
 
 # Reportar
@@ -571,3 +615,320 @@ async def test_22_un_choque_devuelve_el_existente(
         Reporte.objetivo_id == objetivos["obra"]
     )
     assert (await sesion_api.execute(stmt)).scalar_one() == 1
+
+
+# Lote 17: reportes completos
+
+
+def test_21_separar_motivo_es_lo_inverso_de_motivo_completo():
+    assert dominio.separar_motivo("spam") == ("spam", None)
+    assert dominio.separar_motivo("plagio: copia de otra") == (
+        "plagio",
+        "copia de otra",
+    )
+    # Corta en el primero: el detalle conserva sus propios dos puntos
+    assert dominio.separar_motivo("otro: a: b") == ("otro", "a: b")
+    for motivo, detalle in [("spam", None), ("acoso", "me escribe: siempre")]:
+        assert dominio.separar_motivo(dominio.motivo_completo(motivo, detalle)) == (
+            motivo,
+            detalle,
+        )
+
+
+def test_22_obra_de_duplicado():
+    obra = uuid.uuid4()
+    assert dominio.obra_de_duplicado(f"posible_duplicado: obra {obra}") == obra
+    assert dominio.obra_de_duplicado("posible_duplicado: obra no-es-uuid") is None
+    assert dominio.obra_de_duplicado(f"spam: obra {obra}") is None
+    assert dominio.obra_de_duplicado("ia_contenido_sensible: algo") is None
+
+
+async def _imagen(sesion_api, autor, **destino) -> MediaAsset:
+    return await _agregar(
+        sesion_api,
+        MediaAsset(
+            id=uuid.uuid4(),
+            propietario_id=autor.id,
+            tipo="imagen",
+            storage_path=f"{autor.id}/{uuid.uuid4().hex}.webp",
+            thumbnail_path=f"{autor.id}/{uuid.uuid4().hex}-mini.webp",
+            bucket=settings.BUCKET_MEDIOS,
+            subido_en=INICIO,
+            **destino,
+        ),
+    )
+
+
+async def _item(cliente, reporte) -> dict:
+    r = await cliente.get(COLA, params={"tamano": 50})
+    assert r.status_code == 200, r.text
+    return next(i for i in r.json()["items"] if i["id"] == str(reporte.id))
+
+
+async def test_23_la_cola_trae_el_contenido_de_cada_tipo(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    # Dos medios en cada uno: el primero es el de menor orden
+    await _imagen(sesion_api, autor, publicacion_id=objetivos["publicacion"], orden=2)
+    primero_pub = await _imagen(
+        sesion_api, autor, publicacion_id=objetivos["publicacion"], orden=1
+    )
+    await _imagen(sesion_api, autor, obra_id=objetivos["obra"], orden=2)
+    primero_obra = await _imagen(sesion_api, autor, obra_id=objetivos["obra"], orden=1)
+    obra = await _recargar(sesion_api, Obra, objetivos["obra"])
+    obra.descripcion = "Acuarela"
+    servicio_ = await _recargar(sesion_api, Servicio, objetivos["servicio"])
+    servicio_.descripcion = "Retrato a mano"
+    autor.bio = "Pinto colibries"
+    await sesion_api.flush()
+    reportes = {
+        tipo: await _pendiente(sesion_api, tipo, id_, reportante=persona)
+        for tipo, id_ in objetivos.items()
+    }
+    await _admin(sesion_api, autenticar_como)
+
+    items = {tipo: await _item(cliente, r) for tipo, r in reportes.items()}
+
+    def contenido(tipo):
+        c = items[tipo]["contenido"]
+        assert c["tipo"] == tipo
+        assert c["retirado"] is False
+        assert c["creado_en"]
+        return c
+
+    pub = contenido("publicacion")
+    assert (pub["texto"], pub["titulo"], pub["calificacion"]) == ("Hola", None, None)
+    assert pub["imagen_url"].endswith(primero_pub.thumbnail_path)
+    assert contenido("comentario")["texto"] == "Comentario"
+    assert contenido("comentario")["imagen_url"] is None
+    obra_c = contenido("obra")
+    assert (obra_c["titulo"], obra_c["texto"]) == ("Colibri", "Acuarela")
+    assert obra_c["imagen_url"].endswith(primero_obra.thumbnail_path)
+    assert (contenido("servicio")["titulo"], contenido("servicio")["texto"]) == (
+        "Retrato",
+        "Retrato a mano",
+    )
+    perfil_c = contenido("perfil")
+    assert (perfil_c["titulo"], perfil_c["texto"]) == ("Ana", "Pinto colibries")
+    assert perfil_c["imagen_url"] is None
+    assert contenido("medio")["imagen_url"].endswith(".webp")
+    resena = contenido("resena")
+    assert (resena["texto"], resena["calificacion"]) == ("Muy bien", 4)
+    for tipo in objetivos:
+        # Todo lo de la prueba es del mismo perfil, resena incluida
+        autor_resp = items[tipo]["contenido"]["autor"]
+        assert autor_resp["handle"] == autor.handle, tipo
+        assert set(autor_resp) >= {"handle", "nombre", "foto_url"}
+
+
+async def test_24_la_cola_marca_lo_retirado_y_lo_que_ya_no_existe(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    retirada = await _recargar(sesion_api, Obra, objetivos["obra"])
+    retirada.deleted_at = INICIO
+    reporte_retirada = await _pendiente(sesion_api, "obra", objetivos["obra"])
+    # Un id que no apunta a nada: el contenido va en null
+    huerfano = await _pendiente(sesion_api, "publicacion", uuid.uuid4(), minutos=1)
+    await _admin(sesion_api, autenticar_como)
+
+    assert (await _item(cliente, reporte_retirada))["contenido"]["retirado"] is True
+    item = await _item(cliente, huerfano)
+    assert item["contenido"] is None
+    assert item["original"] is None
+
+
+async def test_25_detalle_y_reportante(cliente, sesion_api, autenticar_como):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    persona = await _perfil(sesion_api)
+    autenticar_como(persona.id)
+    creado = await _reportar(
+        cliente, "obra", objetivos["obra"], "acoso", detalle="me insulta: siempre"
+    )
+    assert creado.status_code == 201
+    assert creado.json()["detalle"] == "me insulta: siempre"
+    sin_detalle = await _reportar(cliente, "servicio", objetivos["servicio"])
+    ia = await _pendiente(sesion_api, "medio", objetivos["medio"], minutos=5)
+    ia.motivo = "ia_posible_generada: patron repetido"
+    await sesion_api.flush()
+    await _admin(sesion_api, autenticar_como)
+
+    r = await cliente.get(COLA, params={"tamano": 50})
+    items = {i["id"]: i for i in r.json()["items"]}
+    uno = items[creado.json()["id"]]
+    assert uno["detalle"] == "me insulta: siempre"
+    assert uno["motivo"] == "acoso: me insulta: siempre"
+    assert uno["reportante"]["handle"] == persona.handle
+    assert items[sin_detalle.json()["id"]]["detalle"] is None
+    de_ia = items[str(ia.id)]
+    assert de_ia["origen"] == "ia"
+    assert de_ia["reportante"] is None
+    assert de_ia["detalle"] == "patron repetido"
+    # Los campos de antes siguen
+    base = {"id", "objetivo_tipo", "objetivo_id", "motivo", "estado", "origen"}
+    assert base <= set(uno)
+
+
+async def test_26_un_plagio_lleva_el_original(cliente, sesion_api, autenticar_como):
+    copista = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, copista)
+    original = await _perfil(sesion_api, RolPerfil.ARTISTA)
+    obra_original = await _agregar(
+        sesion_api, Obra(id=uuid.uuid4(), artista_id=original.id, titulo="Aurora")
+    )
+    portada = await _imagen(sesion_api, original, obra_id=obra_original.id, orden=0)
+    autenticar_como((await _perfil(sesion_api)).id)
+
+    r = await _reportar(
+        cliente,
+        "obra",
+        objetivos["obra"],
+        "plagio",
+        original_perfil_id=str(original.id),
+        original_obra_id=str(obra_original.id),
+    )
+    assert r.status_code == 201, r.text
+    reporte = await _recargar(sesion_api, Reporte, uuid.UUID(r.json()["id"]))
+    assert reporte.original_perfil_id == original.id
+    assert reporte.original_obra_id == obra_original.id
+    solo_perfil = await _reportar(
+        cliente, "perfil", copista.id, "plagio", original_perfil_id=str(original.id)
+    )
+    assert solo_perfil.status_code == 201, solo_perfil.text
+    sin_original = await _pendiente(sesion_api, "obra", objetivos["obra"], minutos=9)
+
+    await _admin(sesion_api, autenticar_como)
+    item = await _item(cliente, reporte)
+    assert item["original"]["perfil"]["handle"] == original.handle
+    obra = item["original"]["obra"]
+    assert obra["id"] == str(obra_original.id)
+    assert obra["titulo"] == "Aurora"
+    assert obra["imagen_url"].endswith(portada.thumbnail_path)
+    assert obra["autor"]["handle"] == original.handle
+    assert obra["creado_en"]
+    perfil_solo = await _recargar(
+        sesion_api, Reporte, uuid.UUID(solo_perfil.json()["id"])
+    )
+    assert (await _item(cliente, perfil_solo))["original"]["obra"] is None
+    # Un reporte sin original lo trae en null
+    assert (await _item(cliente, sin_original))["original"] is None
+
+
+async def test_27_el_original_solo_con_plagio_y_si_existe(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    otra = await _perfil(sesion_api)
+    autenticar_como((await _perfil(sesion_api)).id)
+    obra = objetivos["obra"]
+
+    for motivo in ("spam", "otro", "generado_por_ia"):
+        r = await _reportar(
+            cliente, "obra", obra, motivo, original_perfil_id=str(otra.id)
+        )
+        assert r.status_code == 422, motivo
+        r = await _reportar(cliente, "obra", obra, motivo, original_obra_id=str(obra))
+        assert r.status_code == 422, motivo
+    for campo in ("original_perfil_id", "original_obra_id"):
+        r = await _reportar(
+            cliente, "obra", obra, "plagio", **{campo: str(uuid.uuid4())}
+        )
+        assert r.status_code == 404, campo
+    # Una obra original ya retirada tampoco existe
+    retirada = await _recargar(sesion_api, Obra, obra)
+    retirada.deleted_at = INICIO
+    await sesion_api.flush()
+    r = await _reportar(
+        cliente, "perfil", autor.id, "plagio", original_obra_id=str(obra)
+    )
+    assert r.status_code == 404
+    # Nada quedo guardado
+    stmt = select(func.count(Reporte.id)).where(Reporte.objetivo_id == obra)
+    assert (await sesion_api.execute(stmt)).scalar_one() == 0
+
+
+async def test_28_un_posible_duplicado_de_la_ia_trae_la_obra_original(
+    cliente, sesion_api, autenticar_como
+):
+    autor = await _perfil(sesion_api)
+    objetivos = await _contenido(sesion_api, autor)
+    otra = await _perfil(sesion_api, RolPerfil.ARTISTA)
+    anterior = await _agregar(
+        sesion_api, Obra(id=uuid.uuid4(), artista_id=otra.id, titulo="Anterior")
+    )
+    ia = await _pendiente(sesion_api, "obra", objetivos["obra"])
+    ia.motivo = f"posible_duplicado: obra {anterior.id}"
+    roto = await _pendiente(sesion_api, "obra", objetivos["obra"], minutos=1)
+    roto.motivo = f"posible_duplicado: obra {uuid.uuid4()}"
+    await sesion_api.flush()
+    await _admin(sesion_api, autenticar_como)
+
+    item = await _item(cliente, ia)
+    assert item["origen"] == "ia"
+    assert item["original"]["perfil"] is None
+    assert item["original"]["obra"]["id"] == str(anterior.id)
+    assert item["original"]["obra"]["autor"]["handle"] == otra.handle
+    # Si la obra ya no esta, no hay original
+    assert (await _item(cliente, roto))["original"] is None
+
+
+async def test_29_la_cola_no_hace_n_mas_1(
+    cliente, sesion_api, autenticar_como, test_db
+):
+    autor = await _perfil(sesion_api)
+    original = await _perfil(sesion_api, RolPerfil.ARTISTA)
+    await _admin(sesion_api, autenticar_como)
+    creados: list[Reporte] = []
+
+    async def _ronda() -> None:
+        persona = await _perfil(sesion_api)
+        objetivos = await _contenido(sesion_api, autor)
+        obra_original = await _agregar(
+            sesion_api, Obra(id=uuid.uuid4(), artista_id=original.id, titulo="O")
+        )
+        await _imagen(sesion_api, autor, obra_id=objetivos["obra"], orden=0)
+        await _imagen(sesion_api, original, obra_id=obra_original.id, orden=0)
+        await _imagen(
+            sesion_api, autor, publicacion_id=objetivos["publicacion"], orden=0
+        )
+        ronda = [
+            await _pendiente(sesion_api, tipo, id_, reportante=persona)
+            for tipo, id_ in objetivos.items()
+        ]
+        # Dos con original: una obra y un perfil
+        ronda[2].original_obra_id = obra_original.id
+        ronda[4].original_perfil_id = original.id
+        await sesion_api.flush()
+        creados.extend(ronda)
+
+    async def _contar() -> int:
+        contador = 0
+
+        def _sumar(*_args) -> None:
+            nonlocal contador
+            contador += 1
+
+        event.listen(test_db.sync_engine, "before_cursor_execute", _sumar)
+        try:
+            r = await cliente.get(COLA, params={"tamano": 50})
+        finally:
+            event.remove(test_db.sync_engine, "before_cursor_execute", _sumar)
+        assert r.status_code == 200, r.text
+        mios = {str(c.id) for c in creados}
+        vistos = [i for i in r.json()["items"] if i["id"] in mios]
+        assert len(vistos) == len(creados)
+        assert all(i["contenido"] is not None for i in vistos)
+        return contador
+
+    await _ronda()
+    con_una_ronda = await _contar()
+    await _ronda()
+    await _ronda()
+    # Tres veces las filas, las mismas consultas
+    assert await _contar() == con_una_ronda

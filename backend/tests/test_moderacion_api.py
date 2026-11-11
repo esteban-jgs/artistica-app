@@ -9,11 +9,13 @@ import pytest
 from sqlalchemy import event, select
 
 from src.api.deps import get_pasarela
+from src.core.config import settings
 from src.main import app
 from src.models import Disputa, EstadoDisputa, RolPerfil, TipoCobro
 from src.payments.contrato import EstadoOperacion
 from src.payments.errores import PasarelaNoDisponible
 from src.payments.falsa import PasarelaFalsa
+from tests.test_entregables_api import entregar_final, subir_final
 from tests.test_pedidos_api import (
     API,
     Escena,
@@ -530,3 +532,53 @@ async def test_8d_09_la_parte_ve_la_disputa(
     assert disputa["estado"] == "resuelta"
     assert disputa["resolucion"] == "Revisado el chat y las vistas previas"
     assert disputa["resuelta_en"] is not None
+
+
+# 10. Descarga del archivo final por moderacion (lote 17)
+
+
+async def test_17_descarga_del_final_para_moderacion(
+    cliente, autenticar_como, sesion_api, pasarela_falsa, almacenamiento_falso
+):
+    s, http = sesion_api, cliente
+
+    async def final_de_un_encargo() -> tuple[Escena, str]:
+        escena = await encargo(
+            http, autenticar_como, s, pasarela_falsa, hasta="saldo_pagado"
+        )
+        autenticar_como(escena.artista.id)
+        medio_id = await subir_final(http, almacenamiento_falso, escena.pedido_id)
+        r = await entregar_final(http, escena.pedido_id, medio_id)
+        assert r.status_code == 201, r.text
+        return escena, r.json()["finales"][0]["id"]
+
+    escena, final_id = await final_de_un_encargo()
+    otra, otro_final = await final_de_un_encargo()
+
+    def ruta_final(pedido_id, entregable_id) -> str:
+        return ruta_moderacion(pedido_id, f"/entregables/{entregable_id}/descarga")
+
+    autenticar_como((await admin(s)).id)
+    antes = datetime.now(UTC)
+    r = await http.get(ruta_final(escena.pedido_id, final_id))
+    assert r.status_code == 200, r.text
+    assert r.headers["cache-control"] == "no-store"
+    assert set(r.json()) == {"url", "expira_en"}
+    assert f"/firmada/{settings.BUCKET_ENTREGABLES}/" in r.json()["url"]
+    vigencia = timedelta(seconds=settings.DESCARGA_FIRMADA_SEGUNDOS)
+    expira_en = datetime.fromisoformat(r.json()["expira_en"])
+    assert antes + vigencia <= expira_en <= datetime.now(UTC) + vigencia
+
+    # Un entregable de otro pedido, o que no existe, es 404
+    assert (await http.get(ruta_final(escena.pedido_id, otro_final))).status_code == 404
+    assert (await http.get(ruta_final(otra.pedido_id, final_id))).status_code == 404
+    assert (
+        await http.get(ruta_final(escena.pedido_id, uuid.uuid4()))
+    ).status_code == 404
+    assert (await http.get(ruta_final(uuid.uuid4(), final_id))).status_code == 404
+
+    # Solo moderacion: ni las partes ni un tercero la piden por aca
+    for quien in (escena.comprador, escena.artista, await perfil(s)):
+        autenticar_como(quien.id)
+        r = await http.get(ruta_final(escena.pedido_id, final_id))
+        assert r.status_code == 403, r.text

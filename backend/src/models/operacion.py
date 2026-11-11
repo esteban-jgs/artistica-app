@@ -51,6 +51,13 @@ class Reporte(Base, IdMixin, TimestampMixin):
     objetivo_tipo: Mapped[str] = mapped_column(String)
     objetivo_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     motivo: Mapped[str] = mapped_column(String)
+    # En un plagio, el original que se copio. Nulos si no se indico o si ya no existe
+    original_perfil_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    original_obra_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("obras.id", ondelete="SET NULL"), nullable=True
+    )
     estado: Mapped[EstadoReporte] = mapped_column(
         pg_enum(EstadoReporte, "estado_reporte"),
         default=EstadoReporte.PENDIENTE,
