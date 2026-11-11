@@ -12,6 +12,7 @@ import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
 import { Skeleton } from '@/components/skeleton';
+import { ListaResenas, ResumenResenas } from '@/components/resenas-perfil';
 import { colones, type Obra, type Servicio, useArtista, useSeguir } from '@/lib/artistas';
 import { separarCategorias } from '@/lib/categorias';
 import { haptics } from '@/lib/haptics';
@@ -320,7 +321,7 @@ function Pestana({ label, active, onPress }: { label: string; active: boolean; o
 
 // El perfil de un artista con los datos de la API. `id` es su handle
 function ArtistaApi({ handle }: { handle: string }) {
-  const [tab, setTab] = useState<'portafolio' | 'obras' | 'sobre-mi'>('portafolio');
+  const [tab, setTab] = useState<'portafolio' | 'obras' | 'resenas' | 'sobre-mi'>('portafolio');
   const { scrollY, onScroll } = useCorkScroll();
   const headerOffset = useGlassHeaderOffset();
   const ownHandle = useProfileStore((state) => state.profile.handle);
@@ -499,6 +500,7 @@ function ArtistaApi({ handle }: { handle: string }) {
               </Text>
             </View>
           )}
+          <ResumenResenas handle={handle} onPress={() => setTab('resenas')} />
           {datos?.bio ? <Text className="mt-1 text-center text-sm text-stone-800">{datos.bio}</Text> : null}
           <View className="mt-1 flex-row flex-wrap justify-center gap-x-3">
             {meta.length > 0 && <Text className="text-xs text-stone-700">{meta.join(' · ')}</Text>}
@@ -589,6 +591,7 @@ function ArtistaApi({ handle }: { handle: string }) {
         <View className="mt-6 flex-row gap-6 rounded-xl bg-sand-50 px-4 pt-3" style={NOTE_SHADOW}>
           <Pestana label="Portafolio" active={tab === 'portafolio'} onPress={() => setTab('portafolio')} />
           <Pestana label="Obras" active={tab === 'obras'} onPress={() => setTab('obras')} />
+          <Pestana label="Reseñas" active={tab === 'resenas'} onPress={() => setTab('resenas')} />
           <Pestana label="Sobre mí" active={tab === 'sobre-mi'} onPress={() => setTab('sobre-mi')} />
         </View>
 
@@ -671,6 +674,8 @@ function ArtistaApi({ handle }: { handle: string }) {
               })}
             </View>
           ))}
+
+        {tab === 'resenas' && <ListaResenas handle={handle} />}
 
         {tab === 'sobre-mi' && (
           <View className="mt-4 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
