@@ -4,10 +4,17 @@ Cada handler cierra la transaccion con commit despues de llamar al servicio.
 Las rutas /perfiles/yo van antes que /perfiles/{handle}.
 """
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from src.api.deps import Artista, IdUsuario, Pasarela, Sesion, Usuario
+from src.api.deps import (
+    AlmacenamientoDeMedios,
+    Artista,
+    IdUsuario,
+    Pasarela,
+    Sesion,
+    Usuario,
+)
 from src.core.config import settings
 from src.core.exceptions import ResourceNotFound
 from src.domain import perfiles as dominio
@@ -17,6 +24,7 @@ from src.schemas.perfiles import (
     ActualizacionPerfil,
     CambioPlan,
     EstadoOnboardingRespuesta,
+    FotoPerfil,
     PerfilPropio,
     PerfilPublico,
     RegistroPerfil,
@@ -68,6 +76,36 @@ async def hacerse_artista(
     session: Sesion,
 ) -> PerfilPropio:
     perfil = await servicio.hacerse_artista(session, perfil)
+    await session.commit()
+    return PerfilPropio.desde(perfil, _politicas())
+
+
+@router.put("/yo/foto")
+async def poner_foto(
+    datos: FotoPerfil,
+    perfil: Usuario,
+    session: Sesion,
+    almacenamiento: AlmacenamientoDeMedios,
+) -> PerfilPropio:
+    try:
+        perfil = await servicio.poner_foto(
+            session, almacenamiento, perfil, datos.medio_id
+        )
+    except servicio.FotoNoValida as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+    await session.commit()
+    return PerfilPropio.desde(perfil, _politicas())
+
+
+@router.delete("/yo/foto")
+async def quitar_foto(
+    perfil: Usuario,
+    session: Sesion,
+    almacenamiento: AlmacenamientoDeMedios,
+) -> PerfilPropio:
+    perfil = await servicio.quitar_foto(session, almacenamiento, perfil)
     await session.commit()
     return PerfilPropio.desde(perfil, _politicas())
 

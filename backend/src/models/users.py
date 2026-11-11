@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -12,11 +13,14 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.domain.enums import EstadoOnboarding, PlanArtista, RolPerfil
 
 from .base import Base, IdMixin, TimestampMixin, pg_enum
+
+if TYPE_CHECKING:
+    from .medios import MediaAsset
 
 
 class Profile(Base, TimestampMixin):
@@ -56,10 +60,15 @@ class Profile(Base, TimestampMixin):
         default=EstadoOnboarding.NO_INICIADO,
         server_default=EstadoOnboarding.NO_INICIADO.value,
     )
-    # Foto de perfil. Sin uso hasta el lote que la expone
+    # Foto de perfil
     avatar_medio_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("media_assets.id", ondelete="SET NULL", use_alter=True),
         nullable=True,
+    )
+    # selectin y no joined: el perfil se bloquea con FOR UPDATE, y Postgres no
+    # lo admite del lado nulo de un outer join
+    avatar: Mapped["MediaAsset | None"] = relationship(
+        "MediaAsset", foreign_keys=[avatar_medio_id], lazy="selectin"
     )
     # Cuenta suspendida por moderacion. Quien y por que va a acciones_moderacion
     suspendido_en: Mapped[datetime | None] = mapped_column(

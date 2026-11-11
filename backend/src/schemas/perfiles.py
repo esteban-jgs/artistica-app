@@ -17,6 +17,7 @@ from src.domain import perfiles as dominio
 from src.domain.pedidos import tarifa_para_plan
 from src.domain.politicas import PoliticasPedido
 from src.models.users import EstadoOnboarding, PlanArtista, Profile, RolPerfil
+from src.schemas.medios import url_foto
 
 
 def _sin_contacto(texto: str) -> str:
@@ -90,6 +91,12 @@ class ActualizacionPerfil(BaseModel):
         return self
 
 
+class FotoPerfil(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    medio_id: uuid.UUID
+
+
 class CambioPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -109,6 +116,7 @@ class PerfilPublico(BaseModel):
     provincia: str | None
     es_artista: bool
     verificado: bool
+    foto_url: str | None
 
     @classmethod
     def desde(cls, perfil: Profile) -> Self:
@@ -160,4 +168,5 @@ def _campos_publicos(perfil: Profile) -> dict:
         "provincia": perfil.provincia,
         "es_artista": perfil.rol == RolPerfil.ARTISTA,
         "verificado": perfil.is_verified,
+        "foto_url": url_foto(perfil.avatar),
     }

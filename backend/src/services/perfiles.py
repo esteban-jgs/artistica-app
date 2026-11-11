@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.config import settings
 from src.core.exceptions import (
     ActorNoAutorizado,
     CobroNoHabilitado,
@@ -27,9 +28,19 @@ from src.core.exceptions import (
 from src.domain import perfiles as dominio
 from src.domain.pedidos import ESTADOS_TERMINALES, tarifa_para_plan
 from src.domain.politicas import PoliticasPedido
-from src.models import EstadoOnboarding, Pedido, PlanArtista, Profile, RolPerfil
+from src.models import (
+    Entregable,
+    EstadoOnboarding,
+    MediaAsset,
+    Pedido,
+    PlanArtista,
+    Profile,
+    RolPerfil,
+)
 from src.payments.contrato import CuentaConectada, EstadoCuenta, PasarelaDePagos
 from src.payments.errores import ErrorPasarela
+from src.services import medios as servicio_medios
+from src.storage import Almacenamiento
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +53,10 @@ _ONBOARDING_POR_ESTADO = {
     EstadoCuenta.COMPLETADA: EstadoOnboarding.COMPLETADO,
     EstadoCuenta.RECHAZADA: EstadoOnboarding.RECHAZADO,
 }
+
+
+class FotoNoValida(ValueError):
+    """El medio no sirve de foto de perfil. La capa de API lo traduce a 422."""
 
 
 @dataclass(frozen=True)
@@ -90,6 +105,8 @@ async def registrar(
         plan=PlanArtista.TALLER,
         is_verified=False,
         pasarela_onboarding=EstadoOnboarding.NO_INICIADO,
+        # Explicito: en async, una relacion sin cargar levanta MissingGreenlet
+        avatar=None,
     )
     try:
         async with session.begin_nested():
@@ -133,6 +150,73 @@ async def hacerse_artista(session: AsyncSession, perfil: Profile) -> Profile:
         return perfil
     perfil.rol = RolPerfil.ARTISTA
     perfil.plan = PlanArtista.TALLER
+    await session.flush()
+    return perfil
+
+
+# Foto de perfil
+
+
+async def _es_entregable(session: AsyncSession, medio_id: uuid.UUID) -> bool:
+    stmt = select(Entregable.id).where(Entregable.media_asset_id == medio_id).limit(1)
+    return (await session.execute(stmt)).first() is not None
+
+
+async def _eliminar_foto_actual(
+    session: AsyncSession, almacenamiento: Almacenamiento, perfil: Profile
+) -> None:
+    """Borra la foto que tenia. Si moderacion ya la retiro, no hay nada que borrar."""
+    actual = perfil.avatar
+    if actual is not None and actual.deleted_at is None:
+        await servicio_medios.eliminar(session, almacenamiento, perfil.id, actual.id)
+
+
+async def poner_foto(
+    session: AsyncSession,
+    almacenamiento: Almacenamiento,
+    usuario: Profile,
+    medio_id: uuid.UUID,
+) -> Profile:
+    # El orden de bloqueos empieza siempre por el perfil
+    perfil = await bloquear_perfil(session, usuario.id)
+    stmt = (
+        select(MediaAsset)
+        .where(MediaAsset.id == medio_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    medio = (await session.execute(stmt)).scalar_one_or_none()
+    if medio is None:
+        raise ResourceNotFound("Medio no encontrado")
+    if medio.propietario_id != perfil.id:
+        raise FotoNoValida("El medio no es tuyo")
+    if medio.deleted_at is not None:
+        raise FotoNoValida("El medio esta borrado")
+    if medio.bucket != settings.BUCKET_MEDIOS:
+        raise FotoNoValida("La foto tiene que estar en la galeria publica")
+    if medio.subido_en is None:
+        raise FotoNoValida("Confirma la subida antes de usar la imagen")
+    if perfil.avatar_medio_id == medio.id:
+        return perfil
+    if medio.obra_id is not None or medio.publicacion_id is not None:
+        raise FotoNoValida("El medio ya esta asociado a una obra o una publicacion")
+    if await _es_entregable(session, medio.id):
+        raise FotoNoValida("El medio es un entregable de un pedido")
+
+    await _eliminar_foto_actual(session, almacenamiento, perfil)
+    perfil.avatar = medio
+    await session.flush()
+    return perfil
+
+
+async def quitar_foto(
+    session: AsyncSession, almacenamiento: Almacenamiento, usuario: Profile
+) -> Profile:
+    perfil = await bloquear_perfil(session, usuario.id)
+    if perfil.avatar_medio_id is None:
+        return perfil
+    await _eliminar_foto_actual(session, almacenamiento, perfil)
+    perfil.avatar = None
     await session.flush()
     return perfil
 

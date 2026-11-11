@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from src.domain.enums import RolPerfil
 from src.models import Profile
+from src.schemas.medios import url_foto
 from src.services.social import Resumen
 
 
@@ -29,6 +30,7 @@ class PerfilResumido(BaseModel):
     nombre: str
     verificado: bool
     es_artista: bool
+    foto_url: str | None
 
     @classmethod
     def desde(cls, perfil: Profile) -> Self:
@@ -37,4 +39,5 @@ class PerfilResumido(BaseModel):
             nombre=perfil.nombre,
             verificado=perfil.is_verified,
             es_artista=perfil.rol == RolPerfil.ARTISTA,
+            foto_url=url_foto(perfil.avatar),
         )

@@ -21,7 +21,7 @@ from src.core.config import settings
 from src.domain import perfiles as dominio_perfiles
 from src.domain.enums import EstadoObra
 from src.models import Obra, Profile
-from src.schemas.medios import ImagenPublica
+from src.schemas.medios import ImagenPublica, url_foto
 from src.services.publicaciones import PublicacionDetalle
 from src.storage import Almacenamiento
 
@@ -78,6 +78,7 @@ class ArtistaDePublicacion(BaseModel):
     handle: str
     nombre: str
     verificado: bool
+    foto_url: str | None
 
     @classmethod
     def desde(cls, perfil: Profile) -> Self:
@@ -86,6 +87,7 @@ class ArtistaDePublicacion(BaseModel):
             handle=perfil.handle,
             nombre=perfil.nombre,
             verificado=perfil.is_verified,
+            foto_url=url_foto(perfil.avatar),
         )
 
 

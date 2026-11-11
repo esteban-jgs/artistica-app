@@ -306,6 +306,13 @@ async def tomar_medios_sueltos(
     )
     if entregado.first() is not None:
         raise ReglaDeNegocioViolada(MOTIVO_MEDIO_INVALIDO)
+    # Una foto de perfil no pasa a una obra ni a una publicacion. Se lee con los
+    # medios ya bloqueados: poner_foto los toma igual, y no se cruzan
+    es_foto = await session.execute(
+        select(Profile.id).where(Profile.avatar_medio_id.in_(ids)).limit(1)
+    )
+    if es_foto.first() is not None:
+        raise ReglaDeNegocioViolada(MOTIVO_MEDIO_INVALIDO)
     return elegidos
 
 
