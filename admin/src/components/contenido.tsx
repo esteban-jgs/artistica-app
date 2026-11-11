@@ -92,7 +92,7 @@ function Comparacion({ copiaId, originalId }: { copiaId: string; originalId: str
       </p>
       <div className="comparacion">
         <FichaObra obra={primera} etiqueta={{ texto: 'Original: se subió primero', tono: 'ok' }} />
-        <FichaObra obra={segunda} etiqueta={{ texto: 'Posible copia', tono: 'peligro' }} />
+        <FichaObra obra={segunda} etiqueta={{ texto: 'Copia: se subió después', tono: 'peligro' }} />
       </div>
       {mismoArtista && <p className="nota">Las dos son del mismo artista: probablemente la subió dos veces.</p>}
     </div>
@@ -108,13 +108,20 @@ const SIN_VISTA: Record<string, string> = {
 
 /** Qué se reportó: el contenido real cuando la API lo deja ver, y la comparacion si es una posible copia. */
 export function ContenidoReportado({ reporte }: { reporte: Reporte }) {
-  const { detalle } = partesMotivo(reporte.motivo);
+  const { codigo, detalle } = partesMotivo(reporte.motivo);
+  const codigoPlagio = codigo === 'plagio';
   const original = obraOriginal(reporte.motivo);
   const tipo = reporte.objetivo_tipo;
 
   return (
     <section className="contenido-reportado" aria-label="Contenido reportado">
-      <h3 className="subtitulo">{original ? 'Original y posible copia' : 'Lo que se reportó'}</h3>
+      <h3 className="subtitulo">{original ? 'Original y copia' : 'Lo que se reportó'}</h3>
+      {codigoPlagio && reporte.origen === 'usuario' && (
+        <p className="nota nota-aviso">
+          Quien reportó no indicó cuál es el original: la API todavía no lo guarda (E15). Revisá la obra y el perfil del artista
+          antes de decidir.
+        </p>
+      )}
       {reporte.origen === 'ia' && detalle && !original && (
         <p className="nota">
           <strong>La IA dice:</strong> {detalle}
