@@ -1277,3 +1277,37 @@ fieldset:disabled {
   aspect-ratio: 1;
   object-fit: cover;
 }
+
+/* Encabezados que ordenan */
+.orden-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.orden-boton:hover,
+.orden-boton.activa {
+  color: var(--texto);
+}
+
+.orden-icono {
+  font-size: 0.85rem;
+  opacity: 0.5;
+}
+
+.orden-boton.activa .orden-icono {
+  opacity: 1;
+  color: var(--acento);
+}
+
+.num .orden-boton {
+  flex-direction: row-reverse;
+}

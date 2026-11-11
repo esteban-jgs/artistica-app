@@ -4,6 +4,7 @@ import { useAvisar } from '../components/avisos';
 import { useGuardiaDeCambios } from '../components/cambios-sin-guardar';
 import { Confirmar } from '../components/confirmar';
 import { ContenidoReportado } from '../components/contenido';
+import { AvisoOrdenParcial, Encabezado, useOrden } from '../components/orden';
 import { CargarMas, Cargando, ErrorEstado, Vacio } from '../components/estados';
 import { LimiteError } from '../components/limite-error';
 import { CopiarId, Dato, Insignia, type Tono } from '../components/piezas';
@@ -48,6 +49,13 @@ export function Reportes() {
   const todos = consulta.data?.pages.flatMap((p) => p.items) ?? [];
   const visibles = origen === 'todos' ? todos : todos.filter((r) => r.origen === origen);
   const elegido = esUuid(elegidoId) ? todos.find((r) => r.id === elegidoId) : undefined;
+  const { ordenados, orden, alternar } = useOrden(visibles, {
+    recibido: (r) => new Date(r.created_at).getTime(),
+    que: (r) => tipoObjetivo(r.objetivo_tipo),
+    motivo: (r) => motivo(r.motivo),
+    origen: (r) => r.origen,
+    estado: (r) => estadoReporte(r.estado),
+  });
 
   const cambiar = (clave: string, valor: string | null) =>
     setParametros(
@@ -108,15 +116,25 @@ export function Reportes() {
               <table className="tabla tabla-seleccionable">
                 <thead>
                   <tr>
-                    <th scope="col">Recibido</th>
-                    <th scope="col">Qué</th>
-                    <th scope="col">Motivo</th>
-                    <th scope="col">Origen</th>
-                    <th scope="col">Estado</th>
+                    <Encabezado columna="recibido" orden={orden} onAlternar={alternar}>
+                      Recibido
+                    </Encabezado>
+                    <Encabezado columna="que" orden={orden} onAlternar={alternar}>
+                      Qué
+                    </Encabezado>
+                    <Encabezado columna="motivo" orden={orden} onAlternar={alternar}>
+                      Motivo
+                    </Encabezado>
+                    <Encabezado columna="origen" orden={orden} onAlternar={alternar}>
+                      Origen
+                    </Encabezado>
+                    <Encabezado columna="estado" orden={orden} onAlternar={alternar}>
+                      Estado
+                    </Encabezado>
                   </tr>
                 </thead>
                 <tbody>
-                  {visibles.map((r) => (
+                  {ordenados.map((r) => (
                     <tr key={r.id} aria-selected={r.id === elegido?.id} className={r.id === elegido?.id ? 'elegida' : ''}>
                       <td title={fecha(r.created_at)}>
                         <button type="button" className="fila-boton" onClick={() => cambiar('reporte', r.id)}>
@@ -138,6 +156,7 @@ export function Reportes() {
               </table>
             </div>
           )}
+          <AvisoOrdenParcial ordenando={orden !== null} hayMas={Boolean(consulta.hasNextPage)} />
           <CargarMas
             hayMas={Boolean(consulta.hasNextPage)}
             cargando={consulta.isFetchingNextPage}

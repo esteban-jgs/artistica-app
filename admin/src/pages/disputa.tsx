@@ -5,6 +5,7 @@ import { useGuardiaDeCambios } from '../components/cambios-sin-guardar';
 import { Confirmar } from '../components/confirmar';
 import { CargarMas, Cargando, ErrorEstado, NoDisponible, Vacio } from '../components/estados';
 import { LimiteError } from '../components/limite-error';
+import { Encabezado, useOrden } from '../components/orden';
 import { CopiarId, Dato, Insignia, Persona, TextoUsuario, type Tono } from '../components/piezas';
 import { esUuid, mensajeDe } from '../lib/api';
 import {
@@ -163,6 +164,12 @@ function SeccionPedido({ pedido }: { pedido: Pedido }) {
 }
 
 function SeccionCobros({ cobros, moneda }: { cobros: Cobro[]; moneda: string }) {
+  const { ordenados, orden, alternar } = useOrden(cobros, {
+    cobro: (c) => tipoCobro(c.tipo),
+    estado: (c) => estadoCobro(c.estado),
+    monto: (c) => Number(c.monto),
+    reembolsado: (c) => Number(c.monto_reembolsado),
+  });
   return (
     <article className="tarjeta">
       <h2>Cobros</h2>
@@ -173,18 +180,22 @@ function SeccionCobros({ cobros, moneda }: { cobros: Cobro[]; moneda: string }) 
           <table className="tabla">
             <thead>
               <tr>
-                <th scope="col">Cobro</th>
-                <th scope="col">Estado</th>
-                <th scope="col" className="num">
+                <Encabezado columna="cobro" orden={orden} onAlternar={alternar}>
+                  Cobro
+                </Encabezado>
+                <Encabezado columna="estado" orden={orden} onAlternar={alternar}>
+                  Estado
+                </Encabezado>
+                <Encabezado columna="monto" orden={orden} onAlternar={alternar} num>
                   Monto
-                </th>
-                <th scope="col" className="num">
+                </Encabezado>
+                <Encabezado columna="reembolsado" orden={orden} onAlternar={alternar} num>
                   Reembolsado
-                </th>
+                </Encabezado>
               </tr>
             </thead>
             <tbody>
-              {cobros.map((c) => (
+              {ordenados.map((c) => (
                 <tr key={c.id}>
                   <td>
                     {tipoCobro(c.tipo)}

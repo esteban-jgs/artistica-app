@@ -1,5 +1,6 @@
 import { Link, isRouteErrorResponse, useRouteError } from 'react-router';
 import { CargarMas, Cargando, ErrorEstado, NoDisponible, Vacio } from '../components/estados';
+import { AvisoOrdenParcial, Encabezado, useOrden } from '../components/orden';
 import { CopiarId, Insignia } from '../components/piezas';
 import { fecha, hace, legible } from '../lib/formato';
 import { usePagosConError } from '../lib/moderacion';
@@ -7,6 +8,12 @@ import { usePagosConError } from '../lib/moderacion';
 export function Pagos() {
   const { data, isPending, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = usePagosConError();
   const eventos = data?.pages.flatMap((p) => p.items) ?? [];
+  const { ordenados, orden, alternar } = useOrden(eventos, {
+    recibido: (e) => new Date(e.created_at).getTime(),
+    tipo: (e) => legible(e.tipo),
+    proveedor: (e) => e.proveedor,
+    intentos: (e) => e.intentos,
+  });
 
   return (
     <section className="pantalla">
@@ -28,18 +35,24 @@ export function Pagos() {
           <table className="tabla">
             <thead>
               <tr>
-                <th scope="col">Recibido</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Proveedor</th>
-                <th scope="col" className="num">
+                <Encabezado columna="recibido" orden={orden} onAlternar={alternar}>
+                  Recibido
+                </Encabezado>
+                <Encabezado columna="tipo" orden={orden} onAlternar={alternar}>
+                  Tipo
+                </Encabezado>
+                <Encabezado columna="proveedor" orden={orden} onAlternar={alternar}>
+                  Proveedor
+                </Encabezado>
+                <Encabezado columna="intentos" orden={orden} onAlternar={alternar} num>
                   Intentos
-                </th>
+                </Encabezado>
                 <th scope="col">Error</th>
                 <th scope="col">Id</th>
               </tr>
             </thead>
             <tbody>
-              {eventos.map((e) => (
+              {ordenados.map((e) => (
                 <tr key={e.id}>
                   <td title={fecha(e.created_at)}>{hace(e.created_at)}</td>
                   <td>{legible(e.tipo)}</td>
@@ -55,6 +68,7 @@ export function Pagos() {
           </table>
         </div>
       )}
+      <AvisoOrdenParcial ordenando={orden !== null} hayMas={Boolean(hasNextPage)} />
       <CargarMas hayMas={Boolean(hasNextPage)} cargando={isFetchingNextPage} onCargar={() => fetchNextPage()} />
     </section>
   );
