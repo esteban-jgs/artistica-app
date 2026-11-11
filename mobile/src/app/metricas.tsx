@@ -91,7 +91,7 @@ export default function MetricasScreen() {
           />
         );
       }
-      return <ErrorState onRetry={() => panel.refetch()} />;
+      return <ErrorState onRetry={() => panel.refetch()} error={panel.error} />;
     }
     if (!datos) return null;
 

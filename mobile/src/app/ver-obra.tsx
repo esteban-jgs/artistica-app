@@ -9,7 +9,16 @@ import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
 export default function VerObraScreen() {
-  const { image, caption, authorName, authorRole, authorColor, acceptsCommissions, obraId, authorHandle } =
+  const {
+    image: imageParam,
+    caption: captionParam,
+    authorName: authorNameParam,
+    authorRole,
+    authorColor,
+    acceptsCommissions,
+    obraId,
+    authorHandle: authorHandleParam,
+  } =
     useLocalSearchParams<{
       image: string;
       caption?: string;
@@ -28,6 +37,13 @@ export default function VerObraScreen() {
   // Con la obra a la venta se ofrece comprarla al precio fijo
   const obra = useObra(obraId, !isDemo);
   const aLaVenta = obra.data?.estado === 'disponible' && obra.data.precio ? obra.data : null;
+  // Con la obra cargada, la imagen, el titulo y el autor salen del servidor:
+  // un enlace armado no puede mostrar una obra atribuida a otra persona
+  const servidor = obra.data;
+  const image = servidor?.medios[0]?.url ?? imageParam;
+  const caption = servidor?.titulo ?? captionParam;
+  const authorHandle = servidor?.artista_handle ?? authorHandleParam;
+  const authorName = servidor ? `@${servidor.artista_handle}` : authorNameParam;
   // Solo se ofrece ir al artista cuando la obra es de otra persona
   const showArtist = authorHandle
     ? authorHandle !== ownHandle

@@ -570,7 +570,7 @@ function ComisionApi({ id }: { id: string }) {
         <AppBackground scrollY={scrollY} />
         <View className="gap-4 px-5" style={{ paddingTop: headerOffset + 16 }}>
           {pedido.isError ? (
-            <ErrorState onRetry={() => pedido.refetch()} />
+            <ErrorState onRetry={() => pedido.refetch()} error={pedido.error} />
           ) : (
             <View className="gap-3 rounded-xl bg-sand-50 p-5" style={NOTE_SHADOW}>
               <Skeleton width="60%" height={18} />
