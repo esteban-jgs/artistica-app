@@ -29,6 +29,7 @@ import { Avatar } from '@/components/avatar';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@/components/skeleton';
+import { useAltoTeclado } from '@/lib/teclado';
 import { type Comentario, type Respuesta, useComentarios } from '@/lib/comentarios';
 import { haptics } from '@/lib/haptics';
 import { aHandle, colorDe } from '@/lib/publicaciones';
@@ -246,6 +247,9 @@ const INITIAL_COMMENTS: Comment[] = [
 export default function ComentariosScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const sheetHeight = Math.round(windowHeight * 0.75);
+  // En Android la hoja sube sobre el teclado y se achica para seguir entrando
+  const altoTeclado = useAltoTeclado();
+  const altoVisible = altoTeclado ? Math.min(sheetHeight, windowHeight - altoTeclado - 48) : sheetHeight;
 
   const backdropOpacity = useSharedValue(0);
   const sheetTranslateY = useSharedValue(sheetHeight);
@@ -325,6 +329,7 @@ export default function ComentariosScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loadingReplies, setLoadingReplies] = useState<string | null>(null);
   const inputRef = useRef<TextInput>(null);
+  const listaRef = useRef<ScrollView>(null);
 
   const items = useMemo<Item[]>(() => {
     if (!remote) return demo;
@@ -398,6 +403,9 @@ export default function ComentariosScreen() {
       sendDemo(text);
     }
     haptics.tap();
+    // Un comentario nuevo va al final: se baja para que quien comenta lo vea.
+    // Una respuesta ya queda a la vista, debajo del comentario original.
+    if (!replyingTo) setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), 100);
     setDraft('');
     setReplyingTo(null);
   };
@@ -557,16 +565,16 @@ export default function ComentariosScreen() {
   })();
 
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: altoTeclado }}>
       <Animated.View
         pointerEvents="box-none"
         style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, backdropStyle]}>
         <Pressable className="flex-1 bg-ink/40" onPress={intentarCerrar} />
       </Animated.View>
 
-      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: sheetHeight }, sheetStyle]}>
+      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: altoVisible }, sheetStyle]}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <SafeAreaView edges={['bottom']} className="flex-1">
+          <SafeAreaView edges={altoTeclado ? [] : ['bottom']} className="flex-1">
             <GestureDetector gesture={dragGesture}>
               <View className="items-center py-3">
                 <View className="h-1 w-10 rounded-full bg-sand-300" />
@@ -581,6 +589,7 @@ export default function ComentariosScreen() {
             </View>
 
             <ScrollView
+              ref={listaRef}
               className="flex-1"
               contentContainerClassName="gap-5 px-5 py-4"
               keyboardShouldPersistTaps="handled">

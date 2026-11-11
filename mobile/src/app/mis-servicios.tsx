@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -175,7 +174,7 @@ export default function MisServiciosScreen() {
           <View style={{ width: 24 }} />
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
             <Text className="text-sm text-stone-800">
               Lo que los clientes pueden pedirte. Cada servicio activo aparece en tu perfil con un botón para

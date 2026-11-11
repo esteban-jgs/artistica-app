@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -148,7 +147,7 @@ function ChatDemo() {
           </Pressable>
         )}
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView
             ref={scrollRef}
             className="flex-1"
@@ -330,7 +329,7 @@ function ChatApi({ id }: { id: string }) {
           </Pressable>
         )}
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           {cargando ? (
             <View className="flex-1 items-center justify-center">
               <ActivityIndicator color={colors.accent.DEFAULT} />

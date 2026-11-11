@@ -44,13 +44,13 @@ Corre desde `mobile/`. Flujos: `f01` (cuenta y perfil), `f03` (subir imagen y pu
 
 ## Datos para la demo
 
-`api/semilla_demo.py` llena la base con lo que se muestra en la presentación, con las mismas llamadas que la app. Crea tres artistas (Valeria, ilustradora en Estudio; Diego, ceramista; Sofía, fotógrafa) con servicios, obras y publicaciones, y una clienta (Andrea) que los sigue, comenta y deja tres conversaciones listas:
+`api/semilla_demo.py` llena la base con lo que se muestra en la presentación, con las mismas llamadas que la app. Crea tres artistas (Valeria, ilustradora de anime en Estudio; Diego, fan art de League of Legends; Sofía, pintora de videojuegos) con servicios, obras y publicaciones, y una clienta (Andrea) que los sigue, comenta y deja tres conversaciones listas:
 
 | Conversación | Cómo queda | Qué se muestra en vivo |
 |---|---|---|
-| Andrea y Valeria, retrato de Bruno | Encargo con anticipo pagado y vista previa entregada | Autorizar el saldo, aprobar y entregar el final |
-| Andrea y Valeria, caricaturas | Evento del 12 de diciembre con la fecha reservada | Pagar el saldo antes del evento |
-| Andrea y Diego, taza | Chat sin cotizar | Cotizar desde el chat |
+| Andrea y Valeria, dibujo de aniversario estilo Wuthering Waves | Encargo con anticipo pagado y vista previa entregada | Autorizar el saldo, aprobar y entregar el final |
+| Andrea y Valeria, retratos anime en vivo | Evento del 12 de diciembre con la fecha reservada | Pagar el saldo antes del evento |
+| Andrea y Diego, su gata como Yuumi | Chat sin cotizar | Cotizar desde el chat |
 
 ```sh
 python3 -I e2e/api/semilla_demo.py .env ../backend/.env                    # imagenes dibujadas por el script
@@ -58,6 +58,30 @@ python3 -I e2e/api/semilla_demo.py .env ../backend/.env ~/fotos-de-prueba  # ima
 ```
 
 Es reanudable: lo hecho y las cuentas (`demo.*@artistica.test`, con sus claves para ingresar) quedan en `api/semilla.json`, ignorado por git. Si se corta, volver a correrlo sigue donde quedó sin duplicar. Las imágenes pasan por Gemini (D37), así que solo imágenes de prueba; puede que algunas terminen marcadas en la cola de moderación.
+
+Cada paso usa siempre la misma imagen de la carpeta, por su lugar en la lista (obras y publicaciones de cada artista, y al final la vista previa), así que retomar una corrida cortada no corre las imágenes. La corrida del 2026-11-11 sí quedó corrida, antes de este arreglo; `api/reparar_imagenes.py` la repara con la anon key y las cuentas de `semilla.json`:
+
+```sh
+python3 -I e2e/api/reparar_imagenes.py .env --simular   # muestra qué borra y con qué imagen lo rehace
+python3 -I e2e/api/reparar_imagenes.py .env
+```
+
+## Casos para moderación
+
+`api/casos_moderacion.py` deja casos reales para probar el panel de `admin/`, con las cuentas de la semilla (correrlo después de `semilla_demo.py`). Solo usa la anon key de `.env` y las cuentas de `api/semilla.json`, no la service key:
+
+| Caso | Qué queda |
+|---|---|
+| Plagio | Sofía sube como suya una obra con la misma imagen que "Miku en otoño" de Valeria; el worker la marca como posible duplicado |
+| Reportes de personas | Un comentario de Diego con acoso (reporta Sofía), otro con spam (reporta Valeria) y una publicación de Diego como posible IA (reporta Andrea) |
+| Disputa | Andrea encarga un splash art a Diego, él pide un SINPE por fuera, entrega un boceto y ella abre la disputa con el anticipo cobrado y el saldo autorizado |
+
+```sh
+python3 -I e2e/api/casos_moderacion.py .env                  # usa ~/fotos-demo/01.jpg como original
+python3 -I e2e/api/casos_moderacion.py .env otra/imagen.jpg
+```
+
+Es reanudable: lo hecho queda en `api/casos.json`, ignorado por git.
 
 ## Auditorías
 

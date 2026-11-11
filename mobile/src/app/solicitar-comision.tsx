@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   Text,
   TextInput,
@@ -179,7 +178,7 @@ export default function SolicitarComisionScreen() {
       </Animated.View>
 
       <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: sheetHeight }, sheetStyle]}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <SafeAreaView edges={['bottom']} className="flex-1">
             <GestureDetector gesture={dragGesture}>
               <View className="items-center py-3">

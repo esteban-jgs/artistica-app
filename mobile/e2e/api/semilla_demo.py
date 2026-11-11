@@ -121,7 +121,19 @@ PALETAS = [
 _imagenes_carpeta = sorted(
     p for p in (CARPETA.iterdir() if CARPETA else []) if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
 )
-_siguiente = 0
+
+
+def orden_de_imagenes():
+    """Que imagen de la carpeta usa cada paso, siempre la misma: obras y
+    publicaciones de cada artista en orden, y al final la vista previa.
+
+    Antes era un contador que volvia a cero en cada corrida: al retomar una
+    corrida cortada, las imagenes quedaban corridas (ver reparar_imagenes.py)."""
+    orden = []
+    for clave, datos in ARTISTAS.items():
+        orden += [f"{clave}.{o['clave']}" for o in datos["obras"]]
+        orden += [f"{clave}.{p['clave']}" for p in datos["publicaciones"]]
+    return orden + ["vista_previa_aniversario"]
 
 
 def dibujar(semilla):
@@ -149,10 +161,9 @@ def dibujar(semilla):
 
 
 def imagen_jpeg(semilla):
-    global _siguiente
     if _imagenes_carpeta:
-        img = Image.open(_imagenes_carpeta[_siguiente % len(_imagenes_carpeta)]).convert("RGB")
-        _siguiente += 1
+        indice = orden_de_imagenes().index(semilla)
+        img = Image.open(_imagenes_carpeta[indice % len(_imagenes_carpeta)]).convert("RGB")
         img.thumbnail((1600, 1600))
     else:
         img = dibujar(semilla)
@@ -231,65 +242,65 @@ ARTISTAS = {
         "nombre": "Valeria Mora",
         "handle": "valeria_ilustra",
         "perfil": {
-            "bio": "Ilustro mascotas y retratos con colores suaves. Trabajo en digital y en acuarela.",
+            "bio": "Ilustro en estilo anime: retratos, fan art y personajes propios. Miku es mi musa de siempre.",
             "provincia": "Heredia",
             "categorias": ["Dibujantes", "Ilustradora"],
         },
         "plan": "estudio",
         "servicios": [
-            {"clave": "retrato", "titulo": "Retrato digital de tu mascota", "descripcion": "Fondo liso o con su lugar favorito. Entrega en alta resolución para imprimir.", "precio_base": "35000", "tipo": "encargo"},
-            {"clave": "caricaturas", "titulo": "Caricaturas en vivo", "descripcion": "Para cumpleaños, bodas y eventos de empresa. Tres horas, unas 25 caricaturas.", "precio_base": "60000", "tipo": "evento"},
+            {"clave": "retrato", "titulo": "Retrato estilo anime", "descripcion": "Vos, tu pareja o tu personaje, con el fondo que quieras. Entrega en alta resolución para imprimir.", "precio_base": "35000", "tipo": "encargo"},
+            {"clave": "caricaturas", "titulo": "Retratos anime en vivo", "descripcion": "Para cumpleaños, convenciones y eventos de empresa. Tres horas, unos 20 retratos.", "precio_base": "60000", "tipo": "evento"},
         ],
         "obras": [
-            {"clave": "colibri", "titulo": "Colibrí en tinta", "descripcion": "Tinta china sobre papel de algodón, 30 x 40 cm.", "categorias": ["Dibujantes"], "estado": "disponible", "precio": "18000"},
-            {"clave": "barva", "titulo": "Atardecer en Barva", "descripcion": "Acuarela, 25 x 35 cm.", "categorias": ["Pintores"], "estado": "disponible", "precio": "25000"},
-            {"clave": "luna", "titulo": "Luna, mi perra", "descripcion": "La primera de la serie de mascotas. No está a la venta.", "categorias": ["Dibujantes"], "estado": "exhibicion"},
+            {"clave": "colibri", "titulo": "Miku en otoño", "descripcion": "Ilustración digital, impresión en papel de algodón de 30 x 40 cm.", "categorias": ["Dibujantes"], "estado": "disponible", "precio": "18000"},
+            {"clave": "barva", "titulo": "Miku en la ciudad", "descripcion": "Ilustración digital con muchas mini Mikus escondidas. Impresión de 25 x 35 cm.", "categorias": ["Dibujantes"], "estado": "disponible", "precio": "25000"},
+            {"clave": "luna", "titulo": "Miku y las teles viejas", "descripcion": "La primera de mi serie retro. No está a la venta.", "categorias": ["Dibujantes"], "estado": "exhibicion"},
         ],
         "publicaciones": [
-            {"clave": "p1", "texto": "Terminé el colibrí para la serie de aves del Valle Central. Está disponible en mi perfil.", "obra": "colibri"},
-            {"clave": "p2", "texto": "Proceso de un retrato por encargo: boceto, color y los últimos brillos en los ojos."},
-            {"clave": "p3", "texto": "Atardecer pintado desde el mirador de Barva. Acuarela en una sola sentada.", "obra": "barva"},
+            {"clave": "p1", "texto": "Terminé la Miku de otoño, con las hojas rojas que tanto quería probar. Está disponible en mi perfil.", "obra": "colibri"},
+            {"clave": "p2", "texto": "La Miku de Halloween ya está lista: boceto, color y los últimos brillos en los dulces."},
+            {"clave": "p3", "texto": "Miku paseando por la ciudad. ¿Cuántas mini Mikus encuentran?", "obra": "barva"},
         ],
     },
     "diego": {
         "nombre": "Diego Solano",
-        "handle": "diego_barro",
+        "handle": "diego_splash",
         "perfil": {
-            "bio": "Ceramista en Cartago. Hago piezas utilitarias en barro negro y gres esmaltado.",
+            "bio": "Ilustrador digital en Cartago. Dibujo campeones de League of Legends con aire de splash art.",
             "provincia": "Cartago",
-            "categorias": ["Artesanos", "Ceramista"],
+            "categorias": ["Dibujantes", "Ilustrador digital"],
         },
         "servicios": [
-            {"clave": "taza", "titulo": "Taza personalizada", "descripcion": "Con el dibujo o el nombre que quieras, esmaltada y apta para lavaplatos.", "precio_base": "12000", "tipo": "encargo"},
-            {"clave": "platos", "titulo": "Juego de platos pintados a mano", "descripcion": "Seis platos con el diseño que elijamos juntos.", "precio_base": "45000", "tipo": "encargo"},
+            {"clave": "taza", "titulo": "Fan art de tu campeón favorito", "descripcion": "Tu campeón, tu skin o tu mascota convertida en campeón. Entrega en alta resolución.", "precio_base": "25000", "tipo": "encargo"},
+            {"clave": "platos", "titulo": "Splash art personalizado", "descripcion": "Una escena completa con fondo, luz y hasta tres personajes.", "precio_base": "55000", "tipo": "encargo"},
         ],
         "obras": [
-            {"clave": "jarron", "titulo": "Jarrón de barro negro", "descripcion": "Pulido a mano con piedra, 28 cm de alto.", "categorias": ["Artesanos"], "estado": "disponible", "precio": "30000"},
-            {"clave": "cuenco", "titulo": "Cuenco esmaltado", "descripcion": "Gres con esmalte verde de ceniza.", "categorias": ["Artesanos"], "estado": "exhibicion"},
+            {"clave": "jarron", "titulo": "Lux, la luz de Demacia", "descripcion": "Ilustración digital, impresión de 40 x 60 cm firmada.", "categorias": ["Dibujantes"], "estado": "disponible", "precio": "30000"},
+            {"clave": "cuenco", "titulo": "Zed, maestro de las sombras", "descripcion": "Ilustración digital de mi serie de Jonia.", "categorias": ["Dibujantes"], "estado": "exhibicion"},
         ],
         "publicaciones": [
-            {"clave": "p1", "texto": "Salió del horno el jarrón de barro negro. Dos días de pulido para este brillo.", "obra": "jarron"},
-            {"clave": "p2", "texto": "Probando un esmalte nuevo hecho con ceniza de leña. Cada pieza sale distinta."},
+            {"clave": "p1", "texto": "Lux terminada. Dos días solo en la luz del báculo.", "obra": "jarron"},
+            {"clave": "p2", "texto": "Un alquimista de Zaun que se me ocurrió anoche. Probando verdes nuevos para el veneno."},
         ],
     },
     "sofia": {
         "nombre": "Sofía Jiménez",
-        "handle": "sofia_lente",
+        "handle": "sofia_pixeles",
         "perfil": {
-            "bio": "Fotografía de paisaje y retrato. Me encanta la niebla de las montañas.",
+            "bio": "Pinto personajes de videojuegos en digital. Metroid me crió y Samus es mi heroína.",
             "provincia": "San José",
-            "categorias": ["Fotógrafos"],
+            "categorias": ["Pintores", "Ilustradora digital"],
         },
         "servicios": [
-            {"clave": "sesion", "titulo": "Sesión de retrato en exteriores", "descripcion": "Dos horas en el lugar que elijas, con 30 fotos editadas.", "precio_base": "50000", "tipo": "evento"},
-            {"clave": "producto", "titulo": "Fotografía de producto", "descripcion": "Para tu emprendimiento: fondo limpio y luz de estudio.", "precio_base": "40000", "tipo": "encargo"},
+            {"clave": "sesion", "titulo": "Pintura en vivo para tu evento", "descripcion": "Pinto en vivo en tu torneo, convención o stream. Dos horas y la pieza queda para vos.", "precio_base": "50000", "tipo": "evento"},
+            {"clave": "producto", "titulo": "Portada para tu canal o juego", "descripcion": "Para tu canal, tu juego indie o tu emprendimiento: personaje, fondo y logo.", "precio_base": "40000", "tipo": "encargo"},
         ],
         "obras": [
-            {"clave": "irazu", "titulo": "Niebla en el Irazú", "descripcion": "Impresión en papel de algodón, 40 x 60 cm, firmada.", "categorias": ["Fotógrafos"], "estado": "disponible", "precio": "22000"},
+            {"clave": "irazu", "titulo": "Samus, sin casco", "descripcion": "Pintura digital, impresión de 40 x 60 cm firmada.", "categorias": ["Pintores"], "estado": "disponible", "precio": "22000"},
         ],
         "publicaciones": [
-            {"clave": "p1", "texto": "Seis de la mañana en el Irazú. Media hora esperando que abriera la niebla.", "obra": "irazu"},
-            {"clave": "p2", "texto": "Sesión de retrato en el Parque La Sabana con la luz de la tarde."},
+            {"clave": "p1", "texto": "Samus sin casco, con el traje de Dread. Media vida esperando dibujarla así.", "obra": "irazu"},
+            {"clave": "p2", "texto": "Me pidieron mucho este crossover: Samus vestida de 2B. ¿Qué otro hago?"},
         ],
     },
 }
@@ -365,40 +376,40 @@ def actividad():
     # Comentarios con una respuesta del artista
     def comentar():
         pub = hecho("valeria.publicacion.p1")
-        c = api("POST", f"/publicaciones/{pub}/comentarios", a, {"texto": "¡Qué detalle en las plumas! Me encanta."})
-        api("POST", f"/publicaciones/{pub}/comentarios", "valeria", {"texto": "¡Gracias, Andrea! Fueron como 6 horas de tinta.", "respuesta_a": c["id"]})
-        api("POST", f"/publicaciones/{pub}/comentarios", "sofia", {"texto": "Precioso, Vale. Ese verde se ve increíble."})
-        api("POST", f"/publicaciones/{hecho('diego.publicacion.p2')}/comentarios", a, {"texto": "¿Ese esmalte lo vas a usar en tazas?"})
+        c = api("POST", f"/publicaciones/{pub}/comentarios", a, {"texto": "¡Esas hojas rojas! Me encanta cómo quedó."})
+        api("POST", f"/publicaciones/{pub}/comentarios", "valeria", {"texto": "¡Gracias, Andrea! Fueron como 6 horas solo en las hojas.", "respuesta_a": c["id"]})
+        api("POST", f"/publicaciones/{pub}/comentarios", "sofia", {"texto": "Preciosa, Vale. Ese turquesa con el rojo se ve increíble."})
+        api("POST", f"/publicaciones/{hecho('diego.publicacion.p2')}/comentarios", a, {"texto": "¿Vas a hacer más personajes de Zaun?"})
         return True
 
     una_vez("comentarios", comentar)
 
     # Vistas para que el panel de metricas tenga datos
-    publicaciones = [v for k, v in estado["hecho"].items() if ".publicacion." in k]
+    publicaciones = [v for k, v in estado["hecho"].items() if k.split(".")[1:2] == ["publicacion"]]
     una_vez(f"{a}.vistas", lambda: hacer("POST", "/metricas/vistas", a, {"publicaciones": publicaciones}))
     una_vez("diego.vistas", lambda: hacer("POST", "/metricas/vistas", "diego", {"publicaciones": publicaciones}))
 
     # Encargo a mitad de camino: anticipo pagado y vista previa entregada.
     # En la demo se puede autorizar el saldo, aprobar y entregar el final.
     def consulta_encargo():
-        r = api("POST", "/consultas", a, {"artista_id": estado["cuentas"]["valeria"]["id"], "servicio_id": hecho("valeria.servicio.retrato"), "texto": "¡Hola! Quiero un retrato de mi perro Bruno para regalárselo a mi mamá."})
+        r = api("POST", "/consultas", a, {"artista_id": estado["cuentas"]["valeria"]["id"], "servicio_id": hecho("valeria.servicio.retrato"), "texto": "¡Hola! Quiero un dibujo de mi novio y yo como personajes de Wuthering Waves, para nuestro aniversario."})
         mensajes(r["id"], [
-            ("valeria", "¡Hola, Andrea! Con gusto. ¿Me mandás un par de fotos de Bruno donde se le vea bien la cara?"),
-            (a, "Listo, te las describo: es un zaguate café con una mancha blanca en el pecho y orejas caídas."),
-            ("valeria", "Perfecto. Te preparo la cotización con fondo liso y entrega en una semana."),
+            ("valeria", "¡Hola, Andrea! Con gusto. ¿Me mandás un par de fotos de los dos y me contás cómo se imaginan la escena?"),
+            (a, "Listo: él tiene el pelo negro y yo rojo. Nos gustaría acostados en el pasto, debajo de un árbol."),
+            ("valeria", "Perfecto. Te preparo la cotización con fondo de bosque y entrega en una semana."),
         ])
         return r["id"]
 
     consulta = una_vez("consulta.encargo", consulta_encargo)
 
     def pedido_encargo():
-        r = api("POST", f"/consultas/{consulta}/cotizacion", "valeria", {"tipo": "encargo", "descripcion": "Retrato digital de Bruno, fondo liso, entrega en alta resolución", "monto_total": "38000", "anticipo_porcentaje": "30", "fecha_entrega_estimada": "2026-11-28T18:00:00-06:00"})
+        r = api("POST", f"/consultas/{consulta}/cotizacion", "valeria", {"tipo": "encargo", "descripcion": "Ilustración de pareja estilo Wuthering Waves, fondo de bosque, entrega en alta resolución", "monto_total": "38000", "anticipo_porcentaje": "30", "fecha_entrega_estimada": "2026-11-28T18:00:00-06:00"})
         return r["id"]
 
     pedido = una_vez("pedido.encargo", pedido_encargo)
     una_vez("pedido.encargo.anticipo", lambda: api("POST", f"/pedidos/{pedido}/anticipo", a, {"metodo_pago_id": "medio_falso_ok"})["resultado"])
     una_vez("pedido.encargo.iniciar", lambda: hacer("POST", f"/pedidos/{pedido}/iniciar", "valeria"))
-    una_vez("pedido.encargo.vista_previa", lambda: api("POST", f"/pedidos/{pedido}/vistas-previas", "valeria", {"medio_id": subir("valeria", "vista_previa_bruno"), "nota": "Primera versión. Decime si querés más brillo en los ojos."})["id"])
+    una_vez("pedido.encargo.vista_previa", lambda: api("POST", f"/pedidos/{pedido}/vistas-previas", "valeria", {"medio_id": subir("valeria", "vista_previa_aniversario"), "nota": "Primera versión. Decime si querés más luz entre las hojas."})["id"])
 
     # Evento con la fecha reservada: falta pagar el saldo antes del evento
     def consulta_evento():
@@ -407,13 +418,13 @@ def actividad():
         return r["id"]
 
     consulta_ev = una_vez("consulta.evento", consulta_evento)
-    pedido_ev = una_vez("pedido.evento", lambda: api("POST", f"/consultas/{consulta_ev}/cotizacion", "valeria", {"tipo": "evento", "descripcion": "Caricaturas en vivo, 3 horas", "monto_total": "60000", "anticipo_porcentaje": "40", "fecha_evento": "2026-12-12T15:00:00-06:00", "lugar_evento": "Salón comunal de Grecia"})["id"])
+    pedido_ev = una_vez("pedido.evento", lambda: api("POST", f"/consultas/{consulta_ev}/cotizacion", "valeria", {"tipo": "evento", "descripcion": "Retratos anime en vivo, 3 horas", "monto_total": "60000", "anticipo_porcentaje": "40", "fecha_evento": "2026-12-12T15:00:00-06:00", "lugar_evento": "Salón comunal de Grecia"})["id"])
     una_vez("pedido.evento.anticipo", lambda: api("POST", f"/pedidos/{pedido_ev}/anticipo", a, {"metodo_pago_id": "medio_falso_ok"})["resultado"])
 
     # Chat sin cotizar: en la demo el artista cotiza en vivo
     def consulta_diego():
-        r = api("POST", "/consultas", a, {"artista_id": estado["cuentas"]["diego"]["id"], "servicio_id": hecho("diego.servicio.taza"), "texto": "¡Hola, Diego! ¿Podés hacer una taza con el dibujo de mi gata?"})
-        mensajes(r["id"], [("diego", "¡Claro! Mandame el dibujo y te digo cuánto sale. ¿La querés en esmalte blanco o verde?")])
+        r = api("POST", "/consultas", a, {"artista_id": estado["cuentas"]["diego"]["id"], "servicio_id": hecho("diego.servicio.taza"), "texto": "¡Hola, Diego! ¿Podés dibujar a mi gata como si fuera Yuumi?"})
+        mensajes(r["id"], [("diego", "¡Claro! Mandame unas fotos de ella y te digo cuánto sale. ¿La querés con el libro de Yuumi o con una skin?")])
         return r["id"]
 
     una_vez("consulta.diego", consulta_diego)

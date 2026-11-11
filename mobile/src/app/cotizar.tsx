@@ -5,7 +5,6 @@ import { type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -101,7 +100,7 @@ function CotizarDemo() {
           </Pressable>
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView
             contentContainerClassName="gap-5 p-5"
             keyboardShouldPersistTaps="handled"
@@ -369,7 +368,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
           </Pressable>
         </View>
 
-        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-5 p-5" keyboardShouldPersistTaps="handled">
             {!pedidoId && (
               <View className="flex-row gap-2">
