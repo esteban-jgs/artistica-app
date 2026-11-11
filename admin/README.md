@@ -31,6 +31,7 @@ npm run build       # tipos y build en dist/, con la politica de contenido en el
 | Reportes | Lista: filtros por estado y origen, detalle, descartar o retirar con nota. Muestra la obra o la publicación reportada, y en una posible copia el original y la copia lado a lado. Comentarios, servicios, perfiles e imágenes sueltas dicen "Aún no disponible" hasta E11 |
 | Disputas | Lista: pedido, cobros, entregas, chat completo y resolver (completado o cancelado, con devoluciones por cobro) |
 | Pagos con error | Lista, solo lectura |
+| Analítica | Lista: período (7, 30, 90 días, un año o a medida), indicadores, consultas, pedidos y cobrado por día, pedidos por estado y por tipo, consultas por provincia, día de la semana y hora, categorías y artistas destacados, y descarga del CSV de pedidos |
 | Cuentas | Aún no disponible: falta buscar, suspender y reactivar cuentas en la API |
 
 ## Cómo está hecho
