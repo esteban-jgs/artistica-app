@@ -101,7 +101,8 @@ def test_09_problema_de_subida():
 async def test_10_solicitud_invalida(cliente, sesion_api, autenticar_como):
     publico = await _perfil(sesion_api, rol=RolPerfil.PUBLICO)
     autenticar_como(publico.id)
-    assert (await _solicitar(cliente)).status_code == 403
+    # Desde el lote 14b cualquier persona sube su foto de perfil
+    assert (await _solicitar(cliente)).status_code == 201
 
     await _artista(sesion_api, autenticar_como)
     assert (await _solicitar(cliente, content_type="image/gif")).status_code == 422

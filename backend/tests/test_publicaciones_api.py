@@ -148,6 +148,7 @@ async def test_04_publicar_con_imagenes_y_obra(
         "handle": artista.handle,
         "nombre": "Ana",
         "verificado": False,
+        "foto_url": None,
     }
     assert cuerpo["nuevo_talento"] is None
     assert "precio" not in _claves(cuerpo)

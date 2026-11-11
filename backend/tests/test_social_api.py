@@ -271,7 +271,13 @@ async def test_03_listas_paginadas(cliente, sesion_api, lista):
     handles = [p["handle"] for p in todos]
     assert handles == esperados
     assert len(set(handles)) == 25
-    assert set(todos[0]) == {"handle", "nombre", "verificado", "es_artista"}
+    assert set(todos[0]) == {
+        "handle",
+        "nombre",
+        "verificado",
+        "es_artista",
+        "foto_url",
+    }
     assert todos[0]["es_artista"] is True
     assert todos[1]["es_artista"] is False
 

@@ -12,7 +12,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from src.core.config import settings
 from src.domain.medios import TIPOS_PERMITIDOS
 from src.models.medios import EstadoMedia, MediaAsset
-from src.storage import Almacenamiento, SubidaFirmada
+from src.storage import Almacenamiento, SubidaFirmada, obtener_almacenamiento
 
 
 def _tipo_permitido(content_type: str) -> str:
@@ -112,3 +112,12 @@ class ImagenPublica(BaseModel):
                 else None
             ),
         )
+
+
+def url_foto(medio: MediaAsset | None) -> str | None:
+    """La URL de la foto de perfil: la miniatura si ya existe, si no el original.
+    Nula si no hay foto o moderacion la retiro."""
+    if medio is None or medio.deleted_at is not None:
+        return None
+    ruta = medio.thumbnail_path or medio.storage_path
+    return obtener_almacenamiento().url_publica(medio.bucket, ruta)

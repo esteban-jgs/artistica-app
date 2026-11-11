@@ -8,7 +8,7 @@ import uuid
 
 from fastapi import APIRouter, Response, status
 
-from src.api.deps import AlmacenamientoDeMedios, Artista, Sesion, Usuario
+from src.api.deps import AlmacenamientoDeMedios, Sesion, Usuario
 from src.core.config import settings
 from src.schemas.medios import MedioRespuesta, SolicitudSubida, SubidaRespuesta
 from src.services import medios as servicio
@@ -19,14 +19,14 @@ router = APIRouter(prefix="/medios", tags=["medios"])
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def solicitar_subida(
     datos: SolicitudSubida,
-    artista: Artista,
+    usuario: Usuario,
     session: Sesion,
     almacenamiento: AlmacenamientoDeMedios,
 ) -> SubidaRespuesta:
     medio, subida = await servicio.solicitar_subida(
         session,
         almacenamiento,
-        artista,
+        usuario,
         datos.content_type,
         datos.tamano_bytes,
         maximo_pendientes=settings.MEDIOS_PENDIENTES_MAXIMOS,
