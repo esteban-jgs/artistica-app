@@ -134,7 +134,7 @@ async def del_pedido(
     _exigir_parte(pedido, usuario)
     filas = await session.execute(
         select(Resena)
-        .where(Resena.pedido_id == pedido.id)
+        .where(Resena.pedido_id == pedido.id, Resena.deleted_at.is_(None))
         .order_by(Resena.created_at, Resena.id)
     )
     return await _detallar(session, list(filas.scalars()))
@@ -153,19 +153,22 @@ async def recibidas(
 ) -> tuple[list[ResenaDetalle], str | None]:
     """Las resenas que recibio el perfil, de la mas nueva a la mas vieja."""
     perfil_id = await _perfil_id(session, handle)
-    stmt = select(Resena).where(Resena.destinatario_id == perfil_id)
+    stmt = select(Resena).where(
+        Resena.destinatario_id == perfil_id, Resena.deleted_at.is_(None)
+    )
     resenas, siguiente = await traer_pagina(session, stmt, Resena, parametros)
     return await _detallar(session, resenas), siguiente
 
 
 async def resumen(session: AsyncSession, handle: str) -> ResumenResenas:
-    """Cuantas resenas recibio el perfil y su promedio, calculado en SQL."""
+    """Cuantas resenas recibio el perfil y su promedio, calculado en SQL. Las que
+    moderacion retiro no cuentan."""
     perfil_id = await _perfil_id(session, handle)
     total, promedio = (
         await session.execute(
             select(
                 func.count(Resena.id), func.round(func.avg(Resena.calificacion), 1)
-            ).where(Resena.destinatario_id == perfil_id)
+            ).where(Resena.destinatario_id == perfil_id, Resena.deleted_at.is_(None))
         )
     ).one()
     return ResumenResenas(total=total, promedio=promedio)
