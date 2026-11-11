@@ -136,6 +136,13 @@ class Resena(Base, IdMixin, TimestampMixin):
         CheckConstraint(
             "calificacion BETWEEN 1 AND 5", name="calificacion_entre_1_y_5"
         ),
+        # Las resenas recibidas por un perfil, de la mas nueva a la mas vieja
+        Index(
+            "ix_resenas_destinatario_id_created_at",
+            "destinatario_id",
+            "created_at",
+            "id",
+        ),
     )
 
     pedido_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pedidos.id"))

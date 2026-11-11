@@ -66,6 +66,11 @@ class Comentario(Base, IdMixin, TimestampMixin, SoftDeleteMixin):
     respuesta_a_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("comentarios.id", ondelete="CASCADE"), nullable=True
     )
+    # A quien se respondia. Responder a una respuesta cuelga del primer nivel,
+    # asi que aca queda la persona a la que se contestaba
+    respondiendo_a_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class MeGustaComentario(Base, IdMixin, TimestampMixin):
