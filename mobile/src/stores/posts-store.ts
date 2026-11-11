@@ -8,6 +8,8 @@ export type Post = {
   role: string;
   initial: string;
   color: PostColor;
+  // Foto del autor (lote 14b); la demo no la trae
+  photo?: string | null;
   time: string;
   place: string;
   image: string;

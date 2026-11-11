@@ -73,6 +73,8 @@ type Item = {
   liked: boolean;
   // Comentario de primer nivel del que cuelga; vacio en uno de primer nivel
   parentId?: string;
+  // Foto del autor (lote 14b); la demo no la trae
+  photo?: string | null;
   // A quien se respondia: la API lo manda aparte del texto (E1)
   respondiendoA?: { handle: string; nombre: string } | null;
   replies: Item[];
@@ -86,6 +88,7 @@ function desdeApi(r: Respuesta, parentId?: string): Item {
     name: r.autor.nombre,
     initial: r.autor.nombre.charAt(0).toUpperCase(),
     color: colorDe(r.autor.handle),
+    photo: r.autor.foto_url ?? null,
     text: r.texto,
     time: haceCuanto(r.created_at),
     likes: r.me_gusta_total,
@@ -483,7 +486,7 @@ export default function ComentariosScreen() {
 
   const renderItem = (item: Item, size: number) => (
     <View className="flex-row gap-3">
-      <Avatar initial={item.initial} color={item.color} size={size} />
+      <Avatar initial={item.initial} color={item.color} size={size} uri={item.photo} />
       <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-2">
           <Text className="text-base font-semibold text-ink">{item.name}</Text>
@@ -649,7 +652,7 @@ export default function ComentariosScreen() {
             )}
 
             <View className="flex-row items-center gap-3 border-t border-sand-300 px-5 py-3">
-              <Avatar initial={profile.initial} color={profile.color} size={32} />
+              <Avatar initial={profile.initial} color={profile.color} size={32} uri={profile.photo} />
               <TextInput
                 accessibilityLabel="Comentario"
                 ref={inputRef}

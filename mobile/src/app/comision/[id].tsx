@@ -633,7 +633,7 @@ function ComisionApi({ id }: { id: string }) {
               accessibilityRole="button"
               onPress={() => otro.es_artista && router.push({ pathname: '/artista/[id]', params: { id: otro.handle } })}
               className="flex-1 flex-row items-center gap-3">
-              <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
+              <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} uri={otro.foto_url} />
               <View className="flex-1">
                 <Text className="text-xs text-stone-700">{cliente ? 'Encargo a' : 'Encargo de'}</Text>
                 <Text className="font-semibold text-ink">{otro.nombre}</Text>

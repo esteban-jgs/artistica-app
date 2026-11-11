@@ -80,7 +80,7 @@ export default function SeguidoresScreen() {
             onPress={() => router.push({ pathname: '/artista/[id]', params: { id: item.handle } })}
             className="flex-row items-center gap-3 rounded-xl bg-sand-50 p-3 active:bg-sand-200"
             style={NOTE_SHADOW}>
-            <Avatar initial={item.nombre.charAt(0).toUpperCase()} color={colorDe(item.handle)} size={40} />
+            <Avatar initial={item.nombre.charAt(0).toUpperCase()} color={colorDe(item.handle)} size={40} uri={item.foto_url} />
             <View className="flex-1">
               <View className="flex-row items-center gap-1">
                 <Text className="text-sm font-semibold text-ink">{item.nombre}</Text>

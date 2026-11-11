@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FotoPerfil } from '@/components/foto-perfil';
 import { CATEGORIAS, unirCategorias } from '@/lib/categorias';
 import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { actualizarMiPerfil, aPerfilDeLaApp } from '@/lib/perfiles';
@@ -126,6 +127,8 @@ export default function EditarPerfilScreen() {
             contentContainerClassName="gap-5 p-5"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
+            <FotoPerfil />
+
             {profile.isArtist && (
               <Field label="Categoría">
                 <View className="flex-row flex-wrap gap-2">

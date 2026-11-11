@@ -285,6 +285,7 @@ function ChatApi({ id }: { id: string }) {
               initial={(otro?.nombre ?? '?').charAt(0).toUpperCase()}
               color={otro ? colorDe(otro.handle) : 'taupe'}
               size={38}
+              uri={otro?.foto_url}
             />
             <View className="flex-1">
               <Text className="font-semibold text-ink">{otro?.nombre ?? ' '}</Text>

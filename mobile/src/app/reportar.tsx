@@ -223,7 +223,7 @@ function ElegirOriginal({
       <View className="gap-2">
         <Text className="text-sm text-stone-800">¿A quién le copiaron?</Text>
         <View className="flex-row items-center gap-3 rounded-2xl bg-sand-50 p-3">
-          <Avatar initial={original.nombre.charAt(0).toUpperCase()} color={colorDe(original.handle)} size={36} />
+          <Avatar initial={original.nombre.charAt(0).toUpperCase()} color={colorDe(original.handle)} size={36} uri={original.foto_url} />
           <View className="flex-1">
             <Text className="text-sm font-semibold text-ink">{original.nombre}</Text>
             <Text className="text-xs text-stone-700">@{original.handle}</Text>
@@ -271,7 +271,7 @@ function ElegirOriginal({
             setTermino('');
           }}
           className="flex-row items-center gap-3 rounded-2xl bg-sand-50 p-3 active:opacity-70">
-          <Avatar initial={perfil.nombre.charAt(0).toUpperCase()} color={colorDe(perfil.handle)} size={36} />
+          <Avatar initial={perfil.nombre.charAt(0).toUpperCase()} color={colorDe(perfil.handle)} size={36} uri={perfil.foto_url} />
           <View className="flex-1">
             <Text className="text-sm font-semibold text-ink">{perfil.nombre}</Text>
             <Text className="text-xs text-stone-700">@{perfil.handle}</Text>

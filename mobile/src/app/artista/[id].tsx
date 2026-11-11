@@ -462,7 +462,7 @@ function ArtistaApi({ handle }: { handle: string }) {
             <View
               className="items-center justify-center overflow-hidden rounded-xl bg-sand-50"
               style={{ width: 104, height: 120 }}>
-              <Avatar initial={(datos?.nombre ?? handle).charAt(0).toUpperCase()} color={color} size={64} />
+              <Avatar initial={(datos?.nombre ?? handle).charAt(0).toUpperCase()} color={color} size={64} uri={datos?.foto_url} />
             </View>
           </View>
           {featured.map((item, index) => (

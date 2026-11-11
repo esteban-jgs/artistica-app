@@ -18,6 +18,8 @@ export type PerfilPropio = {
   tarifa_porcentaje: string | null;
   onboarding: string;
   puede_cobrar: boolean;
+  // Lote 14b: URL publica de la foto, o null
+  foto_url?: string | null;
 };
 
 export type ActualizacionPerfil = Partial<{
@@ -38,6 +40,16 @@ export const actualizarMiPerfil = (cambios: ActualizacionPerfil) =>
 
 export const hacerseArtista = () => api<PerfilPropio>('/perfiles/yo/artista', { method: 'POST' });
 
+// Foto de perfil (lote 14b): primero se sube como cualquier medio
+export const ponerFoto = (medioId: string) =>
+  api<PerfilPropio>('/perfiles/yo/foto', { method: 'PUT', body: { medio_id: medioId } });
+
+export const quitarFoto = () => api<PerfilPropio>('/perfiles/yo/foto', { method: 'DELETE' });
+
+// Plan del artista. En la demo no se cobra: el backend cambia el plan directo
+export const cambiarPlan = (plan: 'taller' | 'estudio') =>
+  api<PerfilPropio>('/perfiles/yo/plan', { method: 'PUT', body: { plan } });
+
 // El backend todavia no guarda la ficha de comision ni el "sobre mi": esos
 // campos se conservan del perfil que ya tenia la app
 export function aPerfilDeLaApp(perfil: PerfilPropio, previo?: OwnProfile): OwnProfile {
@@ -48,7 +60,8 @@ export function aPerfilDeLaApp(perfil: PerfilPropio, previo?: OwnProfile): OwnPr
     color: previo?.color ?? 'verde',
     isArtist: perfil.es_artista,
     verified: perfil.verificado,
-    photo: previo?.photo ?? null,
+    // La foto sale de la API; la demo conserva la suya
+    photo: perfil.foto_url ?? null,
     ...separarCategorias(perfil.categorias),
     bio: perfil.bio ?? '',
     about: previo?.about ?? '',
