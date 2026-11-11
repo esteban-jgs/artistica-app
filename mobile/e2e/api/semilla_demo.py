@@ -1,7 +1,7 @@
 """Llena la base de la demo con datos que se vean reales, usando la API como la app.
 
 Uso, desde mobile/:
-    python3 -I e2e/api/semilla_demo.py .env ../backend/.env [carpeta con imagenes]
+    python3 -I e2e/api/semilla_demo.py .env ../backend/.env.demo [carpeta con imagenes]
 
 Crea tres artistas, una clienta y la actividad entre ellos: seguidos, me gusta,
 comentarios, vistas, un chat sin cotizar, un encargo con la vista previa
