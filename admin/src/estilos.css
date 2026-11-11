@@ -165,8 +165,11 @@ img {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -195,6 +198,8 @@ img {
   grid-template-areas: 'cabecera cabecera' 'lateral contenido';
   height: 100vh;
   height: 100dvh;
+  /* Solo el contenido se desplaza: la pagina entera nunca */
+  overflow: hidden;
 }
 
 .cabecera {
@@ -260,6 +265,7 @@ img {
 
 .lateral {
   grid-area: lateral;
+  position: relative;
   border-right: 1px solid var(--borde);
   background: var(--superficie);
   padding: 16px 10px;
@@ -299,6 +305,8 @@ img {
 
 .contenido {
   grid-area: contenido;
+  /* Lo posicionado adentro (textos para lector de pantalla) queda dentro de su scroll */
+  position: relative;
   overflow-y: auto;
   padding: 28px 32px 64px;
 }
