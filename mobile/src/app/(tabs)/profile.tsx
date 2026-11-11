@@ -1,18 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, Share, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { ErrorInline } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
 import { colones } from '@/lib/artistas';
 import { useIniciarOnboarding, useMisServicios, useOnboarding } from '@/lib/catalogo';
 import { haptics } from '@/lib/haptics';
 import { aPerfilDeLaApp, hacerseArtista } from '@/lib/perfiles';
+import { cargarMiPerfil } from '@/lib/sesion';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW, roleColors } from '@/theme';
@@ -59,9 +62,18 @@ function Pin({ color }: { color: string }) {
 }
 
 const ESTADO_COBROS = {
-  no_iniciado: { titulo: 'Cobros sin habilitar', texto: 'Para recibir pagos protegidos tenés que verificar tu cuenta con la pasarela. Una vez.' },
-  pendiente: { titulo: 'Verificación en curso', texto: 'La pasarela está revisando tus datos. Si la dejaste a medias, podés seguirla.' },
-  rechazado: { titulo: 'Verificación rechazada', texto: 'La pasarela no aprobó tu cuenta. Revisá los datos e intentá de nuevo.' },
+  no_iniciado: {
+    titulo: 'Cobros sin habilitar',
+    texto: 'Para recibir pagos protegidos tenés que verificar tu cuenta con la pasarela. Una vez.',
+  },
+  pendiente: {
+    titulo: 'Verificación en curso',
+    texto: 'La pasarela está revisando tus datos. Si la dejaste a medias, podés seguirla.',
+  },
+  rechazado: {
+    titulo: 'Verificación rechazada',
+    texto: 'La pasarela no aprobó tu cuenta. Revisá los datos e intentá de nuevo.',
+  },
   completado: { titulo: 'Cobros habilitados', texto: 'Ya podés recibir anticipos y saldos con el pago protegido.' },
 } as const;
 
@@ -79,7 +91,9 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
       <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
         <Pin color={pinColor} />
         <View className="gap-3 rounded-xl bg-sand-50 p-4">
-          {onboarding.isPending || !estado ? (
+          {onboarding.isError ? (
+            <ErrorInline texto="No pudimos consultar el estado de tus cobros." onRetry={() => onboarding.refetch()} />
+          ) : onboarding.isPending || !estado ? (
             <ActivityIndicator color={colors.accent.DEFAULT} />
           ) : (
             <>
@@ -94,6 +108,7 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
               <Text className="text-sm text-stone-800">{estado.texto}</Text>
               {!onboarding.data?.puede_cobrar && (
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() =>
                     iniciar.mutate(undefined, {
                       onSuccess: (r) => (r.puede_cobrar ? haptics.success() : undefined),
@@ -124,7 +139,9 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
             <View
               className="rounded-full px-2.5 py-1"
               style={{ backgroundColor: activos.length > 0 ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)' }}>
-              <Text className="text-[11px] font-semibold uppercase" style={{ color: activos.length > 0 ? colors.sage : colors.stone[900] }}>
+              <Text
+                className="text-[11px] font-semibold uppercase"
+                style={{ color: activos.length > 0 ? colors.sage : colors.stone[900] }}>
                 {activos.length > 0 ? 'Abierto' : 'Sin servicios'}
               </Text>
             </View>
@@ -134,14 +151,23 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
               {s.titulo} · desde {colones(s.precio_base)}
             </Text>
           ))}
-          {activos.length === 0 && !servicios.isPending && (
+          {servicios.isError && (
+            <ErrorInline texto="No pudimos cargar tus servicios." onRetry={() => servicios.refetch()} />
+          )}
+          {activos.length === 0 && !servicios.isPending && !servicios.isError && (
             <Text className="text-sm text-stone-800">Publicá un servicio para que te puedan solicitar encargos.</Text>
           )}
           <View className="flex-row gap-2">
-            <Pressable onPress={() => router.push('/mis-servicios')} className="flex-1 items-center rounded-full bg-sand-200 py-3">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/mis-servicios')}
+              className="flex-1 items-center rounded-full bg-sand-200 py-3">
               <Text className="text-sm font-semibold text-ink">Servicios</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('/mis-obras')} className="flex-1 items-center rounded-full bg-sand-200 py-3">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/mis-obras')}
+              className="flex-1 items-center rounded-full bg-sand-200 py-3">
               <Text className="text-sm font-semibold text-ink">Obras a la venta</Text>
             </Pressable>
           </View>
@@ -150,6 +176,7 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
       </View>
 
       <Pressable
+        accessibilityRole="button"
         onPress={() => router.push('/metricas')}
         className="mt-6 flex-row items-center gap-3 rounded-xl bg-sand-50 p-4 active:bg-sand-200"
         style={NOTE_SHADOW}>
@@ -170,6 +197,17 @@ export default function PerfilScreen() {
   const becomeArtist = useProfileStore((state) => state.becomeArtist);
   const setProfile = useProfileStore((state) => state.setProfile);
   const isDemo = useProfileStore((state) => state.isDemo);
+  const queryClient = useQueryClient();
+  const [refrescando, setRefrescando] = useState(false);
+  const refrescar = async () => {
+    setRefrescando(true);
+    await Promise.all([
+      cargarMiPerfil().catch(() => undefined),
+      queryClient.invalidateQueries({ queryKey: ['perfil', 'onboarding'] }),
+      queryClient.invalidateQueries({ queryKey: ['servicios', 'mios'] }),
+    ]);
+    setRefrescando(false);
+  };
   const allPosts = usePostsStore((state) => state.posts);
   const { scrollY, onScroll } = useCorkScroll();
   const headerOffset = useGlassHeaderOffset();
@@ -225,7 +263,17 @@ export default function PerfilScreen() {
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: headerOffset }}
-        contentContainerClassName="px-5 pb-32">
+        contentContainerClassName="px-5 pb-32"
+        refreshControl={
+          isDemo ? undefined : (
+            <RefreshControl
+              refreshing={refrescando}
+              onRefresh={refrescar}
+              progressViewOffset={headerOffset}
+              colors={[colors.accent.DEFAULT]}
+            />
+          )
+        }>
         {/* Foto de perfil pineada a la par de tus propias obras, no sola
             arriba de una caja de stats. */}
         <View className="flex-row justify-center pt-4" style={{ paddingLeft: featured.length > 0 ? 36 : 0 }}>
@@ -250,6 +298,8 @@ export default function PerfilScreen() {
             <Pressable
               key={item.id}
               onPress={() => openObra(item)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={item.caption ? `Obra: ${item.caption}` : 'Ver obra'}
               style={[
                 NOTE_SHADOW,
                 {
@@ -282,10 +332,13 @@ export default function PerfilScreen() {
           {profile.bio !== '' && <Text className="mt-1 text-center text-sm text-stone-800">{profile.bio}</Text>}
           <Text className="mt-1 text-center text-xs text-stone-700">{meta}</Text>
           <View className="mt-2 flex-row gap-2">
-            <Pressable onPress={() => router.push('/editar-perfil')} className="rounded-full bg-accent px-6 py-2">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/editar-perfil')}
+              className="rounded-full bg-accent px-6 py-2">
               <Text className="text-sm font-semibold text-sand-50">Editar perfil</Text>
             </Pressable>
-            <Pressable onPress={shareProfile} className="rounded-full bg-sand-200 px-6 py-2">
+            <Pressable accessibilityRole="button" onPress={shareProfile} className="rounded-full bg-sand-200 px-6 py-2">
               <Text className="text-sm font-semibold text-ink">Compartir perfil</Text>
             </Pressable>
           </View>
@@ -328,10 +381,13 @@ export default function PerfilScreen() {
             <View className="gap-3 rounded-xl bg-sand-50 p-4">
               <Text className="text-sm font-semibold text-ink">¿Hacés arte?</Text>
               <Text className="text-sm text-stone-800">
-                Activá tu perfil de artista para publicar tus obras y recibir encargos con el pago protegido.
-                No tiene costo.
+                Activá tu perfil de artista para publicar tus obras y recibir encargos con el pago protegido. No tiene
+                costo.
               </Text>
-              <Pressable onPress={activateArtist} className="items-center rounded-full bg-accent py-3">
+              <Pressable
+                accessibilityRole="button"
+                onPress={activateArtist}
+                className="items-center rounded-full bg-accent py-3">
                 <Text className="text-sm font-semibold text-sand-50">Activar perfil de artista</Text>
               </Pressable>
             </View>
@@ -340,7 +396,7 @@ export default function PerfilScreen() {
 
         {profile.isArtist && (
           <View className="mt-6 flex-row gap-6 rounded-xl bg-sand-50 px-4 pt-3" style={NOTE_SHADOW}>
-            <Pressable onPress={() => setTab('portafolio')} className="pb-3">
+            <Pressable accessibilityRole="button" onPress={() => setTab('portafolio')} className="pb-3">
               <Text
                 className={
                   tab === 'portafolio'
@@ -350,7 +406,7 @@ export default function PerfilScreen() {
                 Portafolio
               </Text>
             </Pressable>
-            <Pressable onPress={() => setTab('sobre-mi')} className="pb-3">
+            <Pressable accessibilityRole="button" onPress={() => setTab('sobre-mi')} className="pb-3">
               <Text
                 className={
                   tab === 'sobre-mi'
@@ -370,7 +426,10 @@ export default function PerfilScreen() {
               <Text className="text-center text-sm text-stone-700">
                 Tu portafolio está vacío. Publicá tu primera obra para que te encuentren.
               </Text>
-              <Pressable onPress={() => router.push('/create')} className="rounded-full bg-accent px-5 py-2">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/create')}
+                className="rounded-full bg-accent px-5 py-2">
                 <Text className="text-sm font-semibold text-sand-50">Publicar una obra</Text>
               </Pressable>
             </View>
@@ -389,7 +448,9 @@ export default function PerfilScreen() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Text className="text-base font-semibold" style={{ color }}>@{profile.handle}</Text>
+            <Text className="text-base font-semibold" style={{ color }}>
+              @{profile.handle}
+            </Text>
             <View className="flex-row items-center gap-5">
               <Pressable
                 onPress={() => router.push('/biblioteca')}

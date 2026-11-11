@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/empty-state';
 import { Image } from '@/components/image';
+import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { crearPublicacion, prepararImagen, subirImagen } from '@/lib/medios';
 import { usePostsStore } from '@/stores/posts-store';
@@ -43,6 +44,8 @@ export default function CrearScreen() {
 
   // La API exige texto: se pide aca en vez de dejar que responda 422
   const canPublish = foto !== null && caption.trim() !== '' && paso === null;
+  // Una foto elegida o un texto escrito no se pierden sin preguntar
+  const permitirSalida = useConfirmarSalida(foto !== null || caption.trim() !== '');
 
   const publishDemo = (image: string) => {
     addPost({
@@ -64,6 +67,7 @@ export default function CrearScreen() {
     if (isDemo) {
       publishDemo(foto.uri);
       haptics.success();
+      permitirSalida();
       router.back();
       return;
     }
@@ -81,6 +85,7 @@ export default function CrearScreen() {
       await crearPublicacion({ texto: caption.trim(), medios: [id] });
       await queryClient.invalidateQueries({ queryKey: ['feed'] });
       haptics.success();
+      permitirSalida();
       router.back();
     } catch (cause) {
       haptics.error();
@@ -112,12 +117,13 @@ export default function CrearScreen() {
 
   const header = (
     <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-      <Pressable onPress={() => router.back()} disabled={paso !== null}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={paso !== null}>
         <Text className="text-base text-stone-800">Cancelar</Text>
       </Pressable>
       <Text className="text-base font-semibold text-ink">Nueva obra</Text>
       {profile.isArtist ? (
         <Pressable
+          accessibilityRole="button"
           onPress={publish}
           disabled={!canPublish}
           className={canPublish ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
@@ -160,6 +166,7 @@ export default function CrearScreen() {
           showsVerticalScrollIndicator={false}>
           {foto ? (
             <Pressable
+              accessibilityRole="button"
               onPress={pickFromLibrary}
               disabled={paso !== null}
               accessibilityLabel="Cambiar la foto"
@@ -178,10 +185,16 @@ export default function CrearScreen() {
               <Text className="text-base font-semibold text-ink">Muestra tu creatividad</Text>
               <Text className="text-sm text-stone-700">Subí una foto de tu obra</Text>
               <View className="flex-row gap-2">
-                <Pressable onPress={pickFromLibrary} className="rounded-full bg-sand-200 px-4 py-2">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={pickFromLibrary}
+                  className="rounded-full bg-sand-200 px-4 py-2">
                   <Text className="text-sm font-medium text-ink">Galería</Text>
                 </Pressable>
-                <Pressable onPress={pickFromCamera} className="rounded-full bg-sand-200 px-4 py-2">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={pickFromCamera}
+                  className="rounded-full bg-sand-200 px-4 py-2">
                   <Text className="text-sm font-medium text-ink">Cámara</Text>
                 </Pressable>
               </View>
@@ -190,6 +203,7 @@ export default function CrearScreen() {
 
           <View className="gap-1">
             <TextInput
+              accessibilityLabel="Texto de la publicación"
               value={caption}
               onChangeText={setCaption}
               placeholder="Contá algo de esta obra"
@@ -207,7 +221,7 @@ export default function CrearScreen() {
           {error && (
             <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
               <Ionicons name="alert-circle-outline" size={18} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-sm text-accent">{error}</Text>
+              <Text className="flex-1 text-sm text-accent-dark">{error}</Text>
             </View>
           )}
 
@@ -220,9 +234,12 @@ export default function CrearScreen() {
                 <View className="flex-row flex-wrap gap-2">
                   {CATEGORIES.map((item) => (
                     <Pressable
+                      accessibilityRole="button"
                       key={item}
                       onPress={() => setCategory(item)}
-                      className={item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
+                      className={
+                        item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'
+                      }>
                       <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
                         {item}
                       </Text>

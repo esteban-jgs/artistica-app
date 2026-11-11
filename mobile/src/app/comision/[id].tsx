@@ -45,7 +45,8 @@ const STEPS: { status: CommissionStatus; label: string; detail: (commission: Com
   {
     status: 'en_proceso',
     label: 'Anticipo pagado',
-    detail: (c) => (c.quote ? `${formatColones(depositOf(c.quote))} al aceptar. El trabajo arranca` : 'El trabajo arranca'),
+    detail: (c) =>
+      c.quote ? `${formatColones(depositOf(c.quote))} al aceptar. El trabajo arranca` : 'El trabajo arranca',
   },
   {
     status: 'vista_previa',
@@ -53,7 +54,11 @@ const STEPS: { status: CommissionStatus; label: string; detail: (commission: Com
     detail: (c) =>
       c.quote ? `Con marca de agua. Se autoriza el saldo de ${formatColones(balanceOf(c.quote))}` : 'Con marca de agua',
   },
-  { status: 'completado', label: 'Aprobado y entregado', detail: () => 'Se cobra el saldo y se libera el archivo final' },
+  {
+    status: 'completado',
+    label: 'Aprobado y entregado',
+    detail: () => 'Se cobra el saldo y se libera el archivo final',
+  },
 ];
 
 const STEP_ORDER: CommissionStatus[] = STEPS.map((step) => step.status);
@@ -99,16 +104,22 @@ function Timeline({ commission }: { commission: Commission }) {
                 {done || rejectedStep ? (
                   <Ionicons name={done ? 'checkmark' : 'close'} size={14} color={colors.sand[50]} />
                 ) : (
-                  <Text className={current ? 'text-[11px] font-bold text-sand-50' : 'text-[11px] font-bold text-stone-700'}>
+                  <Text
+                    className={current ? 'text-[11px] font-bold text-sand-50' : 'text-[11px] font-bold text-stone-700'}>
                     {index + 1}
                   </Text>
                 )}
               </View>
-              {!isLast && <View className={index < reachedIndex ? 'w-0.5 flex-1 bg-sage' : 'w-0.5 flex-1 bg-sand-300'} />}
+              {!isLast && (
+                <View className={index < reachedIndex ? 'w-0.5 flex-1 bg-sage' : 'w-0.5 flex-1 bg-sand-300'} />
+              )}
             </View>
             <View className="flex-1 gap-0.5 pb-4">
               <View className="flex-row items-center justify-between">
-                <Text className={done || current || rejectedStep ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>
+                <Text
+                  className={
+                    done || current || rejectedStep ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'
+                  }>
                   {rejectedStep ? 'Cotización rechazada' : step.label}
                 </Text>
                 {reached && <Text className="text-[11px] text-stone-600">{relativeTime(reached.at)}</Text>}
@@ -125,6 +136,7 @@ function Timeline({ commission }: { commission: Commission }) {
 function Watermarked({ uri, watermark }: { uri: string; watermark: boolean }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={() => router.push({ pathname: '/ver-obra', params: { image: uri } })}
       className="overflow-hidden rounded-xl">
       <Image source={{ uri }} className="w-full" style={{ aspectRatio: 4 / 3 }} />
@@ -145,7 +157,14 @@ function Stars({ value, onChange }: { value: number; onChange?: (stars: number) 
   return (
     <View className="flex-row justify-center gap-2">
       {[1, 2, 3, 4, 5].map((star) => (
-        <Pressable key={star} onPress={() => onChange?.(star)} disabled={!onChange} hitSlop={4}>
+        <Pressable
+          key={star}
+          onPress={() => onChange?.(star)}
+          disabled={!onChange}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={star === 1 ? '1 estrella' : `${star} estrellas`}
+          accessibilityState={{ selected: star <= value, disabled: !onChange }}>
           <Ionicons name={star <= value ? 'star' : 'star-outline'} size={30} color={colors.gold} />
         </Pressable>
       ))}
@@ -175,8 +194,7 @@ function ComisionDemo() {
   const { quote, counterpart } = commission;
   const isClient = commission.myRole === 'cliente';
   const step = nextStepOf(commission);
-  const openChat = () =>
-    router.push({ pathname: '/chat/[id]', params: { id: commission.conversationId } });
+  const openChat = () => router.push({ pathname: '/chat/[id]', params: { id: commission.conversationId } });
 
   const confirmReject = () =>
     Alert.alert('Rechazar cotización', 'No se te cobra nada y el chat queda abierto por si querés retomarlo.', [
@@ -207,6 +225,7 @@ function ComisionDemo() {
     action = (
       <View className="gap-2">
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.push({ pathname: '/pagar', params: { id: commission.id } })}
           className="items-center rounded-full bg-accent py-3.5">
           <Text className="text-base font-semibold text-sand-50">
@@ -214,10 +233,16 @@ function ComisionDemo() {
           </Text>
         </Pressable>
         <View className="flex-row gap-2">
-          <Pressable onPress={openChat} className="flex-1 items-center rounded-full bg-sand-50 py-3">
+          <Pressable
+            accessibilityRole="button"
+            onPress={openChat}
+            className="flex-1 items-center rounded-full bg-sand-50 py-3">
             <Text className="text-sm font-semibold text-ink">Contraofertar</Text>
           </Pressable>
-          <Pressable onPress={confirmReject} className="flex-1 items-center rounded-full bg-sand-50 py-3">
+          <Pressable
+            accessibilityRole="button"
+            onPress={confirmReject}
+            className="flex-1 items-center rounded-full bg-sand-50 py-3">
             <Text className="text-sm font-semibold text-stone-800">Rechazar</Text>
           </Pressable>
         </View>
@@ -226,10 +251,15 @@ function ComisionDemo() {
   } else if (isClient && commission.status === 'vista_previa' && quote) {
     action = (
       <View className="gap-2">
-        <Pressable onPress={confirmApprove} className="items-center rounded-full bg-accent py-3.5">
-          <Text className="text-base font-semibold text-sand-50">Aprobar y pagar saldo · {formatColones(balanceOf(quote))}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={confirmApprove}
+          className="items-center rounded-full bg-accent py-3.5">
+          <Text className="text-base font-semibold text-sand-50">
+            Aprobar y pagar saldo · {formatColones(balanceOf(quote))}
+          </Text>
         </Pressable>
-        <Pressable onPress={openChat} className="items-center rounded-full bg-sand-50 py-3">
+        <Pressable accessibilityRole="button" onPress={openChat} className="items-center rounded-full bg-sand-50 py-3">
           <Text className="text-sm font-semibold text-ink">
             Pedir cambios ({quote.revisions} {quote.revisions === 1 ? 'revisión incluida' : 'revisiones incluidas'})
           </Text>
@@ -239,6 +269,7 @@ function ComisionDemo() {
   } else if (!isClient && commission.status === 'consulta') {
     action = (
       <Pressable
+        accessibilityRole="button"
         onPress={() => router.push({ pathname: '/cotizar', params: { id: commission.id } })}
         className="items-center rounded-full bg-accent py-3.5">
         <Text className="text-base font-semibold text-sand-50">Enviar cotización</Text>
@@ -246,7 +277,10 @@ function ComisionDemo() {
     );
   } else if (!isClient && commission.status === 'en_proceso') {
     action = (
-      <Pressable onPress={pickPreview} className="items-center rounded-full bg-accent py-3.5">
+      <Pressable
+        accessibilityRole="button"
+        onPress={pickPreview}
+        className="items-center rounded-full bg-accent py-3.5">
         <Text className="text-base font-semibold text-sand-50">Entregar vista previa</Text>
       </Pressable>
     );
@@ -274,7 +308,9 @@ function ComisionDemo() {
               <StatusBadge status={commission.status} />
             </View>
             <View className={step.mine ? 'rounded-xl bg-accent/10 px-3 py-2' : 'rounded-xl bg-sand-100 px-3 py-2'}>
-              <Text className={step.mine ? 'text-sm font-semibold text-accent' : 'text-sm text-stone-800'}>{step.text}</Text>
+              <Text className={step.mine ? 'text-sm font-semibold text-accent-dark' : 'text-sm text-stone-800'}>
+                {step.text}
+              </Text>
             </View>
           </View>
 
@@ -317,6 +353,7 @@ function ComisionDemo() {
             <Text className="text-sm text-ink">{commission.idea}</Text>
             {commission.referenceImage && (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/ver-obra', params: { image: commission.referenceImage } })}
                 className="flex-row items-center gap-3 rounded-xl bg-sand-100 p-2">
                 <Image source={{ uri: commission.referenceImage }} className="h-12 w-12 rounded-lg" />
@@ -355,11 +392,13 @@ function ComisionDemo() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>{isClient ? 'Tu pedido' : 'Encargo recibido'}</Text>
-            <Pressable onPress={openChat} hitSlop={8} accessibilityLabel="Abrir chat">
+            <Text className="text-base font-semibold" style={{ color }}>
+              {isClient ? 'Tu pedido' : 'Encargo recibido'}
+            </Text>
+            <Pressable accessibilityRole="button" onPress={openChat} hitSlop={8} accessibilityLabel="Abrir chat">
               <Ionicons name="chatbubble-ellipses-outline" size={22} color={color} />
             </Pressable>
           </>
@@ -445,9 +484,13 @@ function Boton({
     secundario: 'items-center rounded-full bg-sand-200 py-3',
     peligro: 'items-center rounded-full border border-accent py-3',
   }[tono];
-  const texto = { primario: 'text-sand-50', secundario: 'text-ink', peligro: 'text-accent' }[tono];
+  const texto = { primario: 'text-sand-50', secundario: 'text-ink', peligro: 'text-accent-dark' }[tono];
   return (
-    <Pressable onPress={onPress} disabled={cargando} className={cargando ? `${clase} opacity-60` : clase}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={cargando}
+      className={cargando ? `${clase} opacity-60` : clase}>
       {cargando ? (
         <ActivityIndicator color={tono === 'primario' ? colors.sand[50] : colors.accent.DEFAULT} />
       ) : (
@@ -483,12 +526,20 @@ function ComisionApi({ id }: { id: string }) {
 
   const subirVistaPrevia = async () => {
     const foto = await elegirFoto();
-    if (foto) acciones.vistaPrevia.mutate({ foto }, { onSuccess: () => haptics.success(), onError: fallo('No se pudo subir la vista previa') });
+    if (foto)
+      acciones.vistaPrevia.mutate(
+        { foto },
+        { onSuccess: () => haptics.success(), onError: fallo('No se pudo subir la vista previa') },
+      );
   };
 
   const subirFinal = async () => {
     const foto = await elegirFoto();
-    if (foto) acciones.final.mutate(foto, { onSuccess: () => haptics.success(), onError: fallo('No se pudo subir el archivo final') });
+    if (foto)
+      acciones.final.mutate(foto, {
+        onSuccess: () => haptics.success(),
+        onError: fallo('No se pudo subir el archivo final'),
+      });
   };
 
   const confirmar = (titulo: string, mensaje: string, accion: () => void, destructivo = false) =>
@@ -501,7 +552,7 @@ function ComisionApi({ id }: { id: string }) {
     <GlassHeader scrollY={scrollY}>
       {(color) => (
         <>
-          <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={color} />
           </Pressable>
           <Text className="text-base font-semibold" style={{ color }}>
@@ -535,7 +586,12 @@ function ComisionApi({ id }: { id: string }) {
 
   const cliente = datos.soy === 'cliente';
   const otro = cliente ? datos.artista : datos.cliente;
-  const estado = ESTADO_PEDIDO[datos.estado];
+  // Un estado que la app no conoce se muestra legible, sin romper la pantalla
+  const estado = ESTADO_PEDIDO[datos.estado] ?? {
+    label: String(datos.estado).replace(/_/g, ' '),
+    fondo: 'rgba(139,130,121,0.16)',
+    texto: colors.stone[900],
+  };
   const paso = proximoPaso(datos);
   const hitos = HITOS_POR_TIPO[datos.tipo];
   const indiceActual = hitos.findIndex((h) => h.estado === datos.estado);
@@ -573,6 +629,7 @@ function ComisionApi({ id }: { id: string }) {
         <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
           <View className="flex-row items-center gap-3">
             <Pressable
+              accessibilityRole="button"
               onPress={() => otro.es_artista && router.push({ pathname: '/artista/[id]', params: { id: otro.handle } })}
               className="flex-1 flex-row items-center gap-3">
               <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} />
@@ -594,15 +651,21 @@ function ComisionApi({ id }: { id: string }) {
               <Text className="text-sm font-semibold text-ink">{colones(datos.monto_total)}</Text>
             </View>
             {esObra ? (
-              <Text className="text-xs text-stone-700">El total queda reservado y se cobra cuando el artista envía la obra.</Text>
+              <Text className="text-xs text-stone-700">
+                El total queda reservado y se cobra cuando el artista envía la obra.
+              </Text>
             ) : (
               <>
                 <View className="flex-row justify-between">
-                  <Text className="text-sm text-stone-700">Anticipo ({Math.round(Number(datos.anticipo_porcentaje ?? 0))}%)</Text>
+                  <Text className="text-sm text-stone-700">
+                    Anticipo ({Math.round(Number(datos.anticipo_porcentaje ?? 0))}%)
+                  </Text>
                   <Text className="text-sm text-ink">{colones(String(anticipo))}</Text>
                 </View>
                 <View className="flex-row justify-between">
-                  <Text className="text-sm text-stone-700">{esEvento ? 'Saldo antes del evento' : 'Saldo al aprobar'}</Text>
+                  <Text className="text-sm text-stone-700">
+                    {esEvento ? 'Saldo antes del evento' : 'Saldo al aprobar'}
+                  </Text>
                   <Text className="text-sm text-ink">{colones(String(total - anticipo))}</Text>
                 </View>
               </>
@@ -639,9 +702,21 @@ function ComisionApi({ id }: { id: string }) {
           </View>
         </View>
 
-        <View className={paso.mio ? 'flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3' : 'flex-row items-center gap-2 rounded-xl bg-sand-50 px-4 py-3'}>
-          <Ionicons name={paso.mio ? 'arrow-forward-circle' : 'time-outline'} size={18} color={paso.mio ? colors.accent.DEFAULT : colors.stone[700]} />
-          <Text className={paso.mio ? 'flex-1 text-sm font-semibold text-accent' : 'flex-1 text-sm text-stone-800'}>{paso.texto}</Text>
+        <View
+          className={
+            paso.mio
+              ? 'flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3'
+              : 'flex-row items-center gap-2 rounded-xl bg-sand-50 px-4 py-3'
+          }>
+          <Ionicons
+            name={paso.mio ? 'arrow-forward-circle' : 'time-outline'}
+            size={18}
+            color={paso.mio ? colors.accent.DEFAULT : colors.stone[700]}
+          />
+          <Text
+            className={paso.mio ? 'flex-1 text-sm font-semibold text-accent-dark' : 'flex-1 text-sm text-stone-800'}>
+            {paso.texto}
+          </Text>
         </View>
 
         {indiceActual >= 0 && (
@@ -649,11 +724,19 @@ function ComisionApi({ id }: { id: string }) {
             {hitos.map((hito, index) => (
               <View key={hito.estado} className="flex-row items-center gap-3">
                 <Ionicons
-                  name={index < indiceActual ? 'checkmark-circle' : index === indiceActual ? 'radio-button-on' : 'ellipse-outline'}
+                  name={
+                    index < indiceActual
+                      ? 'checkmark-circle'
+                      : index === indiceActual
+                        ? 'radio-button-on'
+                        : 'ellipse-outline'
+                  }
                   size={18}
                   color={index <= indiceActual ? colors.sage : colors.stone[500]}
                 />
-                <Text className={index === indiceActual ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>{hito.label}</Text>
+                <Text className={index === indiceActual ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>
+                  {hito.label}
+                </Text>
               </View>
             ))}
           </View>
@@ -664,8 +747,14 @@ function ComisionApi({ id }: { id: string }) {
             <Text className="px-1 text-xs font-semibold uppercase text-sand-50">Vista previa</Text>
             {datos.vistas_previas.map((vista) => (
               <Pressable
+                accessibilityRole="button"
                 key={vista.id}
-                onPress={() => router.push({ pathname: '/ver-obra', params: { image: vista.imagen.url, caption: vista.nota ?? undefined } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/ver-obra',
+                    params: { image: vista.imagen.url, caption: vista.nota ?? undefined },
+                  })
+                }
                 className="overflow-hidden rounded-xl"
                 style={NOTE_SHADOW}>
                 <Watermarked uri={vista.imagen.miniatura_url ?? vista.imagen.url} watermark />
@@ -692,43 +781,65 @@ function ComisionApi({ id }: { id: string }) {
 
         {datos.disputa && (
           <View className="gap-1 rounded-xl bg-accent/10 p-4">
-            <Text className="text-sm font-semibold text-accent">Disputa abierta por {datos.disputa.abierta_por.nombre}</Text>
+            <Text className="text-sm font-semibold text-accent-dark">
+              Disputa abierta por {datos.disputa.abierta_por.nombre}
+            </Text>
             <Text className="text-sm text-stone-800">{datos.disputa.motivo}</Text>
-            {datos.disputa.resolucion && <Text className="text-sm text-stone-800">Resolución: {datos.disputa.resolucion}</Text>}
+            {datos.disputa.resolucion && (
+              <Text className="text-sm text-stone-800">Resolución: {datos.disputa.resolucion}</Text>
+            )}
           </View>
         )}
 
         <View className="gap-3">
           {cliente && datos.estado === 'cotizado' && !esObra && (
             <>
-              <Boton label={`Pagar anticipo de ${colones(String(anticipo))}`} onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'anticipo' } })} />
+              <Boton
+                label={`Pagar anticipo de ${colones(String(anticipo))}`}
+                onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'anticipo' } })}
+              />
               <Boton
                 label="Rechazar cotización"
                 tono="secundario"
                 cargando={acciones.rechazar.isPending}
                 onPress={() =>
-                  confirmar('Rechazar', 'No se te cobra nada. El chat queda abierto por si querés retomarlo.', () =>
-                    acciones.rechazar.mutate(undefined, { onError: fallo('No se pudo rechazar') }),
-                  true)
+                  confirmar(
+                    'Rechazar',
+                    'No se te cobra nada. El chat queda abierto por si querés retomarlo.',
+                    () => acciones.rechazar.mutate(undefined, { onError: fallo('No se pudo rechazar') }),
+                    true,
+                  )
                 }
               />
             </>
           )}
           {!cliente && datos.estado === 'cotizado' && !esObra && (
-            <Boton label="Corregir cotización" tono="secundario" onPress={() => router.push({ pathname: '/cotizar', params: { pedidoId: id } })} />
+            <Boton
+              label="Corregir cotización"
+              tono="secundario"
+              onPress={() => router.push({ pathname: '/cotizar', params: { pedidoId: id } })}
+            />
           )}
           {!cliente && datos.estado === 'anticipo_pagado' && esEncargo && (
             <Boton
               label="Empezar a trabajar"
               cargando={acciones.iniciar.isPending}
-              onPress={() => acciones.iniciar.mutate(undefined, { onSuccess: () => haptics.success(), onError: fallo('No se pudo iniciar') })}
+              onPress={() =>
+                acciones.iniciar.mutate(undefined, {
+                  onSuccess: () => haptics.success(),
+                  onError: fallo('No se pudo iniciar'),
+                })
+              }
             />
           )}
           {!cliente && datos.estado === 'en_proceso' && esEncargo && !hayVistaPrevia && (
             <Boton label="Subir vista previa" cargando={acciones.vistaPrevia.isPending} onPress={subirVistaPrevia} />
           )}
           {cliente && datos.estado === 'en_proceso' && esEncargo && hayVistaPrevia && (
-            <Boton label={`Autorizar saldo de ${colones(String(total - anticipo))}`} onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'saldo' } })} />
+            <Boton
+              label={`Autorizar saldo de ${colones(String(total - anticipo))}`}
+              onPress={() => router.push({ pathname: '/pagar', params: { id, cobro: 'saldo' } })}
+            />
           )}
           {cliente && datos.estado === 'vista_previa_entregada' && (
             <Boton
@@ -736,7 +847,10 @@ function ComisionApi({ id }: { id: string }) {
               cargando={acciones.aprobar.isPending}
               onPress={() =>
                 confirmar('Aprobar', 'Se cobra el saldo retenido y el artista sube el archivo final.', () =>
-                  acciones.aprobar.mutate(undefined, { onSuccess: () => haptics.success(), onError: fallo('No se pudo aprobar') }),
+                  acciones.aprobar.mutate(undefined, {
+                    onSuccess: () => haptics.success(),
+                    onError: fallo('No se pudo aprobar'),
+                  }),
                 )
               }
             />
@@ -763,7 +877,10 @@ function ComisionApi({ id }: { id: string }) {
                   onSuccess: (r) =>
                     r.resultado === 'completado'
                       ? haptics.success()
-                      : Alert.alert('Todavía sin confirmar', r.mensaje ?? 'El banco no confirmó el pago. Si no lo completaste, la reserva se libera sola.'),
+                      : Alert.alert(
+                          'Todavía sin confirmar',
+                          r.mensaje ?? 'El banco no confirmó el pago. Si no lo completaste, la reserva se libera sola.',
+                        ),
                   onError: fallo('No se pudo verificar'),
                 })
               }
@@ -772,8 +889,11 @@ function ComisionApi({ id }: { id: string }) {
           {!cliente && esObra && datos.estado === 'en_proceso' && (
             <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
               <Text className="text-sm font-semibold text-ink">Enviar la obra</Text>
-              <Text className="text-xs text-stone-700">Cargá el número de guía del envío: al guardarlo se cobra lo reservado.</Text>
+              <Text className="text-xs text-stone-700">
+                Cargá el número de guía del envío: al guardarlo se cobra lo reservado.
+              </Text>
               <TextInput
+                accessibilityLabel="Número de guía del envío"
                 value={guia}
                 onChangeText={setGuia}
                 placeholder="Número de guía"
@@ -787,7 +907,15 @@ function ComisionApi({ id }: { id: string }) {
                 cargando={acciones.despachar.isPending}
                 onPress={() => {
                   if (!guia.trim()) return;
-                  acciones.despachar.mutate(guia.trim(), { onSuccess: () => haptics.success(), onError: fallo('No se pudo registrar el envío') });
+                  confirmar(
+                    'Marcar como enviada',
+                    `Guía ${guia.trim()}. Al confirmar se cobra lo reservado y no se puede deshacer.`,
+                    () =>
+                      acciones.despachar.mutate(guia.trim(), {
+                        onSuccess: () => haptics.success(),
+                        onError: fallo('No se pudo registrar el envío'),
+                      }),
+                  );
                 }}
               />
             </View>
@@ -812,6 +940,7 @@ function ComisionApi({ id }: { id: string }) {
             <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
               <Text className="text-sm font-semibold text-ink">Contanos qué pasó</Text>
               <TextInput
+                accessibilityLabel="Qué pasó con el pedido"
                 value={motivo}
                 onChangeText={setMotivo}
                 placeholder="Moderación revisa el chat, las entregas y los pagos"
@@ -838,6 +967,7 @@ function ComisionApi({ id }: { id: string }) {
 
           {CANCELABLES[datos.tipo].includes(datos.estado) && (
             <Pressable
+              accessibilityRole="button"
               onPress={() =>
                 confirmar(
                   'Cancelar pedido',
@@ -852,6 +982,7 @@ function ComisionApi({ id }: { id: string }) {
           )}
 
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push({ pathname: '/chat/[id]', params: { id: datos.consulta_id } })}
             className="flex-row items-center justify-center gap-2 py-2">
             <Ionicons name="chatbubbles-outline" size={16} color={colors.sand[50]} />

@@ -8,7 +8,9 @@ export type Aviso = { id: string; icono: keyof typeof Ionicons.glyphMap; texto: 
 
 // Sin notificaciones push en el MVP (D22): los avisos salen de lo que ya da la
 // API, mensajes sin leer y encargos donde le toca actuar a quien mira
-export function useAvisos(enabled: boolean): Aviso[] {
+export type Avisos = { lista: Aviso[]; cargando: boolean; error: boolean; reintentar: () => void };
+
+export function useAvisos(enabled: boolean): Avisos {
   const bandeja = useBandeja(enabled);
   const pedidos = usePedidos(enabled);
   const avisos: Aviso[] = [];
@@ -39,6 +41,15 @@ export function useAvisos(enabled: boolean): Aviso[] {
       ir: () => router.push({ pathname: '/comision/[id]', params: { id: p.id } }),
     });
   }
-  return avisos.sort((a, b) => b.cuando.localeCompare(a.cuando));
+  return {
+    lista: avisos.sort((a, b) => b.cuando.localeCompare(a.cuando)),
+    cargando: bandeja.isPending || pedidos.isPending,
+    // Si una de las dos fuentes fallo, la lista no esta completa: no se dice "al dia"
+    error: bandeja.isError || pedidos.isError,
+    reintentar: () => {
+      bandeja.refetch();
+      pedidos.refetch();
+    },
+  };
 }
 

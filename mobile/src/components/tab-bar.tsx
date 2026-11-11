@@ -124,6 +124,16 @@ function HomeTabButton({
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
+        // Es un gesto, no un Pressable: el lector de pantalla lo activa con esta accion
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel="Inicio"
+        accessibilityHint="Mantené presionado y deslizá hacia arriba para publicar"
+        accessibilityState={{ selected: isActive }}
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'activate') onNavigate();
+        }}
         style={[
           {
             width: ITEM_SIZE,
@@ -156,8 +166,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const activeRoute = state.routes[state.index];
   const bottomOffset = BOTTOM_MARGIN + insets.bottom;
   const homeIndex = state.routes.findIndex((route) => route.name === 'home');
-  const plusLeft =
-    PILL_PADDING + homeIndex * (ITEM_SIZE + ITEM_GAP) + ITEM_SIZE / 2 - PLUS_SIZE / 2;
+  const plusLeft = PILL_PADDING + homeIndex * (ITEM_SIZE + ITEM_GAP) + ITEM_SIZE / 2 - PLUS_SIZE / 2;
 
   // The accent pill slides to the active tab instead of just popping
   // up on it, so switching tabs reads like moving a toggle.
@@ -248,11 +257,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Ionicons
-              name={TAB_ICONS[route.name] ?? 'ellipse'}
-              size={26}
-              color={CREAM}
-            />
+            <Ionicons name={TAB_ICONS[route.name] ?? 'ellipse'} size={26} color={CREAM} />
           </Pressable>
         );
       })}
@@ -275,10 +280,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       <View style={PILL_SHADOW}>
         <Animated.View
           pointerEvents="none"
-          style={[
-            { position: 'absolute', left: plusLeft, top: PLUS_REST_TOP },
-            plusStyle,
-          ]}>
+          style={[{ position: 'absolute', left: plusLeft, top: PLUS_REST_TOP }, plusStyle]}>
           <View
             style={{
               width: PLUS_SIZE,

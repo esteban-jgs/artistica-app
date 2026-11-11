@@ -46,7 +46,11 @@ function Row({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      className={last ? 'flex-row items-center gap-3 px-4 py-3.5 active:bg-sand-200' : 'flex-row items-center gap-3 border-b border-sand-200 px-4 py-3.5 active:bg-sand-200'}>
+      className={
+        last
+          ? 'flex-row items-center gap-3 px-4 py-3.5 active:bg-sand-200'
+          : 'flex-row items-center gap-3 border-b border-sand-200 px-4 py-3.5 active:bg-sand-200'
+      }>
       <Ionicons name={icon} size={20} color={tint} />
       <Text className="flex-1 text-base" style={{ color: tint }}>
         {label}
@@ -73,7 +77,6 @@ export default function AjustesScreen() {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: () => {
-          useLibraryStore.getState().clear();
           cerrarSesion().finally(() => router.replace('/'));
         },
       },
@@ -131,7 +134,7 @@ export default function AjustesScreen() {
       <GlassHeader scrollY={scrollY}>
         {(color) => (
           <>
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
+            <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
             <Text className="text-base font-semibold" style={{ color }}>

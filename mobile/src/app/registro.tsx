@@ -28,7 +28,7 @@ function Field({ label, error, children }: { label: string; error?: string | nul
     <View className="gap-2">
       <Text className="text-xs font-semibold uppercase text-stone-700">{label}</Text>
       {children}
-      {error && <Text className="text-xs text-accent">{error}</Text>}
+      {error && <Text className="text-xs text-accent-dark">{error}</Text>}
     </View>
   );
 }
@@ -183,7 +183,7 @@ export default function RegistroScreen() {
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center px-5 py-3">
-          <Pressable onPress={goBack} hitSlop={8} accessibilityLabel="Volver">
+          <Pressable accessibilityRole="button" onPress={goBack} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
         </View>
@@ -223,6 +223,7 @@ export default function RegistroScreen() {
 
             <Field label="Nombre" error={show(nameError, name)}>
               <TextInput
+                accessibilityLabel="Nombre"
                 value={name}
                 onChangeText={changeName}
                 placeholder={isArtist ? 'Tu nombre o el de tu taller' : 'Tu nombre'}
@@ -236,6 +237,7 @@ export default function RegistroScreen() {
               <View className="flex-row items-center rounded-xl bg-sand-50 px-4">
                 <Text className="text-base text-stone-700">@</Text>
                 <TextInput
+                  accessibilityLabel="Usuario"
                   value={handle}
                   onChangeText={(text) => {
                     setHandleEdited(true);
@@ -253,6 +255,7 @@ export default function RegistroScreen() {
               <>
                 <Field label="Correo" error={show(emailError, email)}>
                   <TextInput
+                    accessibilityLabel="Correo"
                     value={email}
                     onChangeText={setEmail}
                     placeholder="vos@correo.com"
@@ -267,6 +270,7 @@ export default function RegistroScreen() {
                 <Field label="Contraseña" error={show(passwordError, password)}>
                   <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
                     <TextInput
+                      accessibilityLabel="Contraseña"
                       value={password}
                       onChangeText={setPassword}
                       secureTextEntry={!showPassword}
@@ -274,6 +278,7 @@ export default function RegistroScreen() {
                       className="flex-1 px-4 py-3 text-base text-ink"
                     />
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => setShowPassword((value) => !value)}
                       hitSlop={8}
                       accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
@@ -288,9 +293,10 @@ export default function RegistroScreen() {
               </>
             )}
 
-            {serverError && <Text className="text-sm text-accent">{serverError}</Text>}
+            {serverError && <Text className="text-sm text-accent-dark">{serverError}</Text>}
 
             <Pressable
+              accessibilityRole="button"
               onPress={submit}
               disabled={sending}
               className={
@@ -308,9 +314,12 @@ export default function RegistroScreen() {
             </Text>
 
             {!completing && (
-              <Pressable onPress={() => router.replace('/ingresar')} className="items-center py-2">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.replace('/ingresar')}
+                className="items-center py-2">
                 <Text className="text-sm text-stone-800">
-                  ¿Ya tenés cuenta? <Text className="font-semibold text-accent">Ingresá</Text>
+                  ¿Ya tenés cuenta? <Text className="font-semibold text-accent-dark">Ingresá</Text>
                 </Text>
               </Pressable>
             )}

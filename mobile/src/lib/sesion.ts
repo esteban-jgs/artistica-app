@@ -4,6 +4,7 @@ import { reiniciarVistas } from '@/lib/metricas';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
+import { useLibraryStore } from '@/stores/library-store';
 import { useProfileStore } from '@/stores/profile-store';
 
 // Lo que se guarda en la cuenta de Auth al registrarse, para completar el
@@ -76,5 +77,7 @@ export async function cerrarSesion() {
   if (supabase) await supabase.auth.signOut();
   queryClient.clear();
   reiniciarVistas();
+  // Guardados y me gusta llevan nombres de artistas: no quedan en el telefono de la cuenta anterior
+  useLibraryStore.getState().clear();
   useProfileStore.getState().signIn();
 }

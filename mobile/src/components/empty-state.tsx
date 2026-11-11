@@ -26,10 +26,23 @@ export function EmptyState({
       <Text className="text-center font-serif text-xl italic text-ink">{title}</Text>
       {message && <Text className="text-center text-sm text-stone-700">{message}</Text>}
       {actionLabel && onAction && (
-        <Pressable onPress={onAction} className="mt-3 rounded-full bg-accent px-5 py-2.5">
+        <Pressable accessibilityRole="button" onPress={onAction} className="mt-3 rounded-full bg-accent px-5 py-2.5">
           <Text className="text-sm font-semibold text-sand-50">{actionLabel}</Text>
         </Pressable>
       )}
+    </View>
+  );
+}
+
+// Error compacto, para dentro de una tarjeta: nunca se muestra como si no hubiera datos
+export function ErrorInline({ texto, onRetry }: { texto: string; onRetry: () => void }) {
+  return (
+    <View className="flex-row items-center gap-2 rounded-xl bg-sand-100 px-3 py-2.5">
+      <Ionicons name="cloud-offline-outline" size={16} color={colors.stone[800]} />
+      <Text className="flex-1 text-xs text-stone-800">{texto}</Text>
+      <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8}>
+        <Text className="text-xs font-semibold text-accent-dark">Reintentar</Text>
+      </Pressable>
     </View>
   );
 }

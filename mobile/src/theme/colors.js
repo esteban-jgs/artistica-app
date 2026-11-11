@@ -26,9 +26,11 @@ const colors = {
   stone: {
     400: '#a49a90',
     500: '#9b9187',
-    600: '#948b82',
-    700: '#8b8279',
-    800: '#7f766d',
+    // 600 y 700 son el gris secundario de texto: 4.75:1 sobre sand-50 (WCAG AA)
+    600: '#766e66',
+    700: '#766e66',
+    // Gris de texto fuerte: 6:1 sobre sand-50
+    800: '#655e57',
     900: '#5c534b',
   },
   gold: '#d99a3f',
