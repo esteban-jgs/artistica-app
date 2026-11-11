@@ -64,6 +64,11 @@ ignore = [
     "S603",  # subprocess con comandos fijos del repositorio
     "S607",  # idem, resueltos por PATH del entorno virtual
 ]
+"scripts/**" = [
+    "S311",    # El azar de la siembra es reproducible a proposito, no criptografico
+    "PLR0912", # Los armadores de pedidos recorren un estado por rama
+    "PLR0915", # Idem
+]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [
