@@ -238,7 +238,12 @@ async def _exigir_artista(
     session: AsyncSession, cliente: Profile, artista_id: uuid.UUID
 ) -> Profile:
     artista = await session.get(Profile, artista_id)
-    if artista is None or artista.rol != RolPerfil.ARTISTA:
+    # Una cuenta suspendida no existe para quien consulta
+    if (
+        artista is None
+        or artista.rol != RolPerfil.ARTISTA
+        or artista.suspendido_en is not None
+    ):
         raise ResourceNotFound("Artista no encontrado")
     if artista.id == cliente.id:
         raise ReglaDeNegocioViolada("No podes abrir una consulta con vos mismo")

@@ -129,6 +129,8 @@ class PerfilPropio(PerfilPublico):
     tarifa_porcentaje: Decimal | None
     onboarding: EstadoOnboarding
     puede_cobrar: bool
+    # Moderacion la suspendio: la app muestra el aviso en vez de la cuenta
+    suspendida: bool
 
     @classmethod
     def desde(cls, perfil: Profile, politicas: PoliticasPedido) -> Self:
@@ -142,6 +144,7 @@ class PerfilPropio(PerfilPublico):
             ),
             onboarding=perfil.pasarela_onboarding,
             puede_cobrar=dominio.puede_cobrar(perfil),
+            suspendida=perfil.suspendido_en is not None,
         )
 
 

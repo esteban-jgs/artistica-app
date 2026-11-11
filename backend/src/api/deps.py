@@ -2,7 +2,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,12 +74,31 @@ async def get_current_user_id(payload: PayloadToken) -> uuid.UUID:
 IdUsuario = Annotated[uuid.UUID, Depends(get_current_user_id)]
 
 
-async def get_current_user(user_id: IdUsuario, session: Sesion) -> Profile:
-    """Carga el perfil del usuario. El 404 le indica a la app que mande al registro."""
+def _es_mi_perfil(request: Request) -> bool:
+    """GET /perfiles/yo: la unica ruta que una cuenta suspendida si puede usar."""
+    ruta = request.scope.get("route")
+    # El path de la ruta no lleva el prefijo del router que la incluye
+    return request.method == "GET" and getattr(ruta, "path", "").endswith(
+        "/perfiles/yo"
+    )
+
+
+async def get_current_user(
+    user_id: IdUsuario, session: Sesion, request: Request
+) -> Profile:
+    """Carga el perfil del usuario. El 404 le indica a la app que mande al registro.
+
+    Una cuenta suspendida recibe 403, salvo en GET /perfiles/yo: la app lo usa
+    para mostrarle el aviso.
+    """
     profile = await session.get(Profile, user_id)
     if not profile:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Perfil no registrado"
+        )
+    if profile.suspendido_en is not None and not _es_mi_perfil(request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Cuenta suspendida"
         )
     return profile
 
