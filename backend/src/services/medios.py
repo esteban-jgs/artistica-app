@@ -68,6 +68,17 @@ def _ahora() -> datetime:
     return datetime.now(UTC)
 
 
+def trabajo_de_ia(tipo: str, payload: dict, run_after: datetime) -> Job:
+    """Un trabajo que llama a la IA. Con el reintento exponencial, los intentos de
+    IA_INTENTOS_MAXIMOS cubren una saturacion larga del proveedor (DT37)."""
+    return Job(
+        type=tipo,
+        payload=payload,
+        run_after=run_after,
+        max_attempts=settings.IA_INTENTOS_MAXIMOS,
+    )
+
+
 async def _cargar(
     session: AsyncSession,
     propietario_id: uuid.UUID,
@@ -174,11 +185,7 @@ async def confirmar_subida(
             )
         )
         session.add(
-            Job(
-                type=TRABAJO_MODERAR_MEDIO,
-                payload={"medio_id": str(medio.id)},
-                run_after=ahora,
-            )
+            trabajo_de_ia(TRABAJO_MODERAR_MEDIO, {"medio_id": str(medio.id)}, ahora)
         )
     await session.flush()
     return medio
@@ -196,6 +203,24 @@ async def eliminar(
     propietario_id: uuid.UUID,
     medio_id: uuid.UUID,
 ) -> None:
+    # El perfil se bloquea antes que el medio. Si el medio es su foto, se la quita
+    # en esta misma transaccion para no dejar el avatar apuntando a un medio borrado
+    duenos = await session.execute(
+        select(Profile.id).where(Profile.avatar_medio_id == medio_id)
+    )
+    ids_duenos = list(duenos.scalars())
+    perfiles_con_foto: list[Profile] = []
+    if ids_duenos:
+        bloqueados = await session.execute(
+            select(Profile)
+            .where(Profile.id.in_(ids_duenos))
+            .order_by(Profile.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        perfiles_con_foto = [
+            p for p in bloqueados.scalars() if p.avatar_medio_id == medio_id
+        ]
     medio = await _cargar(session, propietario_id, medio_id, bloquear=True)
     if medio.obra_id is not None or medio.publicacion_id is not None:
         raise ReglaDeNegocioViolada(
@@ -207,6 +232,8 @@ async def eliminar(
     if entregable.first() is not None:
         raise ReglaDeNegocioViolada("El medio es un entregable de un pedido")
 
+    for perfil in perfiles_con_foto:
+        perfil.avatar = None
     medio.deleted_at = _ahora()
     await session.flush()
     rutas = [medio.storage_path]

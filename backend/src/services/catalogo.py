@@ -40,6 +40,7 @@ from src.services.medios import (
     borrar_objetos_de,
     medios_de_obras,
     tomar_medios_sueltos,
+    trabajo_de_ia,
 )
 from src.services.paginacion import ParametrosPagina, traer_pagina
 from src.services.perfiles import bloquear_perfil
@@ -223,6 +224,27 @@ async def _tuvo_pedidos(session: AsyncSession, obra_id: uuid.UUID) -> bool:
 # Obras
 
 
+async def _encolar_analisis(session: AsyncSession, obra_id: uuid.UUID) -> None:
+    """Hash perceptual y vector de estilo. El worker lo ve al confirmar la
+    transaccion. Si ya hay un analisis pendiente de la obra, no se encola otro:
+    ese leera los medios nuevos cuando corra."""
+    pendiente = await session.execute(
+        select(Job.id)
+        .where(
+            Job.type == TRABAJO_ANALIZAR_OBRA,
+            Job.status == "pending",
+            Job.payload["obra_id"].as_string() == str(obra_id),
+        )
+        .limit(1)
+    )
+    if pendiente.first() is not None:
+        return
+    session.add(
+        trabajo_de_ia(TRABAJO_ANALIZAR_OBRA, {"obra_id": str(obra_id)}, _ahora())
+    )
+    await session.flush()
+
+
 async def crear_obra(
     session: AsyncSession,
     artista: Profile,
@@ -262,15 +284,7 @@ async def crear_obra(
     await session.flush()
     medios = await asignar_medios(session, elegidos, obra_id=obra.id)
     if medios:
-        # Hash perceptual y vector de estilo. El worker lo ve al confirmar la transaccion
-        session.add(
-            Job(
-                type=TRABAJO_ANALIZAR_OBRA,
-                payload={"obra_id": str(obra.id)},
-                run_after=_ahora(),
-            )
-        )
-        await session.flush()
+        await _encolar_analisis(session, obra.id)
     return ObraDetalle(obra=obra, artista_handle=artista.handle, medios=medios)
 
 
@@ -353,7 +367,11 @@ async def editar_obra(
     estado = cambios.get("estado", obra.estado)
     precio = cambios.get("precio", obra.precio)
     elegidos = None
+    anteriores: list[uuid.UUID] = []
     if "medios" in cambios:
+        anteriores = [
+            m.id for m in (await medios_de_obras(session, [obra.id])).get(obra.id, [])
+        ]
         elegidos = await tomar_medios_sueltos(
             session,
             artista.id,
@@ -372,6 +390,10 @@ async def editar_obra(
 
     if elegidos is not None:
         medios = await asignar_medios(session, elegidos, obra_id=obra.id)
+        nuevos = [m.id for m in medios]
+        # Cambia el conjunto de medios o la portada: el hash y el estilo quedaron viejos
+        if set(nuevos) != set(anteriores) or nuevos[:1] != anteriores[:1]:
+            await _encolar_analisis(session, obra.id)
     else:
         medios = (await medios_de_obras(session, [obra.id])).get(obra.id, [])
     return ObraDetalle(obra=obra, artista_handle=artista.handle, medios=medios)
