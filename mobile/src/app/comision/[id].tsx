@@ -11,6 +11,7 @@ import { Avatar } from '@/components/avatar';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
 import { Image } from '@/components/image';
 import { ErrorState } from '@/components/empty-state';
+import { ResenaPedido } from '@/components/resena-pedido';
 import { Skeleton } from '@/components/skeleton';
 import { StatusBadge } from '@/components/status-badge';
 import { colones } from '@/lib/artistas';
@@ -928,6 +929,8 @@ function ComisionApi({ id }: { id: string }) {
               onPress={() => descargarFinal(id, final.id).catch(fallo('No se pudo descargar'))}
             />
           ))}
+
+          <ResenaPedido pedidoId={id} estado={datos.estado} soy={datos.soy} otroNombre={otro.nombre} />
 
           {puedeDisputar && !disputando && (
             <Boton

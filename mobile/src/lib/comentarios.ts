@@ -16,6 +16,8 @@ export type Respuesta = {
   created_at: string;
   me_gusta_total: number;
   mi_me_gusta: boolean | null;
+  // A quien se respondia (E1, lote 14); null en uno de primer nivel o viejo
+  respondiendo_a: { handle: string; nombre: string } | null;
 };
 
 export type Comentario = Respuesta & { respuestas_total: number; respuestas: Respuesta[] };
@@ -81,9 +83,12 @@ export function useComentarios(publicacionId: string, enabled: boolean) {
   };
 
   const enviar = useMutation({
-    mutationFn: ({ texto, respuestaA }: { texto: string; respuestaA?: string }) =>
+    // respuestaA es el comentario exacto que se responde: la API etiqueta a su
+    // autor y lo cuelga del primer nivel. padre es ese primer nivel, el que se refresca
+    mutationFn: ({ texto, respuestaA }: { texto: string; respuestaA?: string; padre?: string }) =>
       comentar(publicacionId, texto, respuestaA),
-    onSuccess: async (_nuevo, { respuestaA }) => {
+    onSuccess: async (_nuevo, { respuestaA: objetivo, padre }) => {
+      const respuestaA = padre ?? objetivo;
       ajustarComentarios(queryClient, publicacionId, 1);
       await refrescar(respuestaA);
       if (respuestaA && extra[respuestaA]) await cargarRespuestas(respuestaA);
