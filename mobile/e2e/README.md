@@ -59,6 +59,13 @@ python3 -I e2e/api/semilla_demo.py .env ../backend/.env ~/fotos-de-prueba  # ima
 
 Es reanudable: lo hecho y las cuentas (`demo.*@artistica.test`, con sus claves para ingresar) quedan en `api/semilla.json`, ignorado por git. Si se corta, volver a correrlo sigue donde quedó sin duplicar. Las imágenes pasan por Gemini (D37), así que solo imágenes de prueba; puede que algunas terminen marcadas en la cola de moderación.
 
+Cada paso usa siempre la misma imagen de la carpeta, por su lugar en la lista (obras y publicaciones de cada artista, y al final la vista previa), así que retomar una corrida cortada no corre las imágenes. La corrida del 2026-11-11 sí quedó corrida, antes de este arreglo; `api/reparar_imagenes.py` la repara con la anon key y las cuentas de `semilla.json`:
+
+```sh
+python3 -I e2e/api/reparar_imagenes.py .env --simular   # muestra qué borra y con qué imagen lo rehace
+python3 -I e2e/api/reparar_imagenes.py .env
+```
+
 ## Casos para moderación
 
 `api/casos_moderacion.py` deja casos reales para probar el panel de `admin/`, con las cuentas de la semilla (correrlo después de `semilla_demo.py`). Solo usa la anon key de `.env` y las cuentas de `api/semilla.json`, no la service key:
