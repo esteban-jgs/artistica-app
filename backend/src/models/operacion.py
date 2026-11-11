@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,6 +31,18 @@ class Job(Base, IdMixin, TimestampMixin):
 
 class Reporte(Base, IdMixin, TimestampMixin):
     __tablename__ = "reportes"
+    __table_args__ = (
+        # Una persona no tiene dos reportes pendientes sobre lo mismo. Los de la
+        # IA llevan reportante nulo y no entran
+        Index(
+            "uq_reportes_pendiente_por_persona",
+            "reportante_id",
+            "objetivo_tipo",
+            "objetivo_id",
+            unique=True,
+            postgresql_where=text("estado = 'pendiente' AND reportante_id IS NOT NULL"),
+        ),
+    )
 
     # Nula si se borra la cuenta: el reporte sobrevive
     reportante_id: Mapped[uuid.UUID | None] = mapped_column(

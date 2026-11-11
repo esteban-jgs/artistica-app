@@ -1,8 +1,10 @@
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     String,
@@ -53,6 +55,15 @@ class Profile(Base, TimestampMixin):
         pg_enum(EstadoOnboarding, "estado_onboarding"),
         default=EstadoOnboarding.NO_INICIADO,
         server_default=EstadoOnboarding.NO_INICIADO.value,
+    )
+    # Foto de perfil. Sin uso hasta el lote que la expone
+    avatar_medio_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("media_assets.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    # Cuenta suspendida por moderacion. Quien y por que va a acciones_moderacion
+    suspendido_en: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
 
