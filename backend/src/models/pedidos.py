@@ -24,7 +24,7 @@ from src.domain.enums import (
     TipoPedido,
 )
 
-from .base import Base, IdMixin, TimestampMixin, pg_enum
+from .base import Base, IdMixin, SoftDeleteMixin, TimestampMixin, pg_enum
 
 OBRA_ACTIVA = "tipo = 'obra_disponible' AND estado NOT IN ('rechazado', 'cancelado')"
 
@@ -129,7 +129,7 @@ class Cobro(Base, IdMixin, TimestampMixin):
     intentos: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
-class Resena(Base, IdMixin, TimestampMixin):
+class Resena(Base, IdMixin, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "resenas"
     __table_args__ = (
         UniqueConstraint("pedido_id", "autor_id"),
