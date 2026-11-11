@@ -16,6 +16,7 @@ import {
   reembolsable,
   tipoCobro,
   tipoPedido,
+  urlSegura,
 } from '../lib/formato';
 import { useMensajes, usePedido, useResolverDisputa } from '../lib/moderacion';
 import type { Cobro, Pedido } from '../lib/tipos';
@@ -24,18 +25,6 @@ const RESOLUCION_MAXIMA = 2000;
 
 const tonoCobro = (e: string): Tono =>
   e === 'capturado' ? 'ok' : e === 'autorizado' ? 'info' : e === 'reembolsado' ? 'aviso' : 'neutro';
-
-/** Solo una URL https de la propia Supabase se muestra como imagen. */
-function urlSegura(url: string | null | undefined) {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    const supabase = new URL(import.meta.env.VITE_SUPABASE_URL as string);
-    return u.protocol === 'https:' && u.host === supabase.host ? u.href : null;
-  } catch {
-    return null;
-  }
-}
 
 export function DetalleDisputa() {
   const { id } = useParams();

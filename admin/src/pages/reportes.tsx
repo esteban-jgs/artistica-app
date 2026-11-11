@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router';
 import { useAvisar } from '../components/avisos';
 import { useGuardiaDeCambios } from '../components/cambios-sin-guardar';
 import { Confirmar } from '../components/confirmar';
-import { CargarMas, Cargando, ErrorEstado, NoDisponible, Vacio } from '../components/estados';
+import { ContenidoReportado } from '../components/contenido';
+import { CargarMas, Cargando, ErrorEstado, Vacio } from '../components/estados';
 import { LimiteError } from '../components/limite-error';
 import { CopiarId, Dato, Insignia, type Tono } from '../components/piezas';
 import { esUuid, mensajeDe } from '../lib/api';
-import { estadoReporte, fecha, hace, motivo, tipoObjetivo } from '../lib/formato';
+import { estadoReporte, fecha, hace, motivo, partesMotivo, tipoObjetivo } from '../lib/formato';
 import { useReportes, useResolverReporte } from '../lib/moderacion';
 import type { EstadoReporte, Reporte } from '../lib/tipos';
 
@@ -26,8 +27,15 @@ type Origen = (typeof ORIGENES)[number]['valor'];
 // Un perfil no se retira desde la cola en el MVP (backend/src/domain/moderacion.py)
 const NO_RETIRABLES = new Set(['perfil']);
 const NOTA_MAXIMA = 500;
+const FEMENINOS = new Set(['publicacion', 'obra', 'medio']);
 
-const tonoMotivo = (m: string): Tono => (m === 'generado_por_ia' ? 'ia' : m === 'acoso' || m === 'contenido_sensible' ? 'peligro' : 'neutro');
+// El motivo de la IA trae "codigo: detalle": el tono sale del codigo
+const tonoMotivo = (m: string): Tono => {
+  const { codigo } = partesMotivo(m);
+  if (codigo === 'generado_por_ia' || codigo === 'ia_posible_generada') return 'ia';
+  if (['acoso', 'contenido_sensible', 'ia_contenido_sensible', 'plagio', 'posible_duplicado'].includes(codigo)) return 'peligro';
+  return 'neutro';
+};
 const tonoEstado = (e: string): Tono => (e === 'pendiente' ? 'aviso' : e === 'revisado' ? 'peligro' : 'neutro');
 
 export function Reportes() {
@@ -179,7 +187,7 @@ function DetalleReporte({ reporte, onCerrar }: { reporte: Reporte; onCerrar: () 
       {guardia.dialogo}
       <div className="panel-cabecera">
         <h2 id="titulo-reporte" ref={titulo} tabIndex={-1}>
-          {tipoObjetivo(reporte.objetivo_tipo)} reportado
+          {tipoObjetivo(reporte.objetivo_tipo)} {FEMENINOS.has(reporte.objetivo_tipo) ? 'reportada' : 'reportado'}
         </h2>
         <button
           type="button"
@@ -204,10 +212,7 @@ function DetalleReporte({ reporte, onCerrar }: { reporte: Reporte; onCerrar: () 
         </Dato>
       </dl>
 
-      <NoDisponible titulo="Vista del contenido">
-        La API todavía no manda qué se reportó (imagen, texto, autor ni el detalle de quien reporta), solo el tipo y el id. Está
-        pedido al backend.
-      </NoDisponible>
+      <ContenidoReportado reporte={reporte} />
 
       {pendiente ? (
         <div className="panel-acciones">

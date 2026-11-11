@@ -28,7 +28,7 @@ npm run build       # tipos y build en dist/, con la politica de contenido en el
 |---|---|
 | Ingresar | Lista. Solo cuentas `admin` |
 | Inicio | Lista. Cuántos reportes, disputas y pagos con error hay; cada recuadro carga por su cuenta |
-| Reportes | Lista: filtros por estado y origen, detalle, descartar o retirar con nota. La vista del contenido reportado dice "Aún no disponible" hasta que la API mande un resumen |
+| Reportes | Lista: filtros por estado y origen, detalle, descartar o retirar con nota. Muestra la obra o la publicación reportada, y en una posible copia el original y la copia lado a lado. Comentarios, servicios, perfiles e imágenes sueltas dicen "Aún no disponible" hasta E11 |
 | Disputas | Lista: pedido, cobros, entregas, chat completo y resolver (completado o cancelado, con devoluciones por cobro) |
 | Pagos con error | Lista, solo lectura |
 | Cuentas | Aún no disponible: falta buscar, suspender y reactivar cuentas en la API |

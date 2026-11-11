@@ -4,8 +4,10 @@ import type {
   EstadoReporte,
   EventoPasarela,
   MensajeModeracion,
+  ObraPublica,
   Pagina,
   Pedido,
+  PublicacionPublica,
   Reporte,
   ResolucionDisputa,
   ResolucionReporte,
@@ -63,6 +65,21 @@ export const useMensajes = (id: string | undefined) =>
       ),
     initialPageParam: null as string | null,
     getNextPageParam: (ultima) => ultima.siguiente_cursor,
+    enabled: esUuid(id),
+  });
+
+/** Contenido publico para ver lo reportado. Un 404 es que ya se retiro o no existe. */
+export const useObra = (id: string | null | undefined) =>
+  useQuery({
+    queryKey: ['contenido', 'obra', id],
+    queryFn: ({ signal }) => api<ObraPublica>(`/obras/${idSeguro(id ?? undefined)}`, { signal }),
+    enabled: esUuid(id),
+  });
+
+export const usePublicacion = (id: string | null | undefined) =>
+  useQuery({
+    queryKey: ['contenido', 'publicacion', id],
+    queryFn: ({ signal }) => api<PublicacionPublica>(`/publicaciones/${idSeguro(id ?? undefined)}`, { signal }),
     enabled: esUuid(id),
   });
 

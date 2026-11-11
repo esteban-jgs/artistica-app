@@ -785,7 +785,7 @@ select:focus-visible {
 }
 
 .dividido.con-panel {
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
   align-items: start;
 }
 
@@ -1230,4 +1230,42 @@ select:focus-visible {
 
 fieldset:disabled {
   opacity: 0.6;
+}
+
+/* Contenido reportado */
+.contenido-reportado {
+  display: grid;
+  gap: 10px;
+}
+
+.ficha-contenido {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+
+.contenido-imagen img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--borde);
+  background: var(--superficie-2);
+}
+
+.comparacion-bloque {
+  display: grid;
+  gap: 10px;
+}
+
+.comparacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.comparacion .contenido-imagen img {
+  aspect-ratio: 1;
+  object-fit: cover;
 }

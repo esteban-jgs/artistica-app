@@ -92,3 +92,25 @@ export type EventoPasarela = {
   procesado_en: string | null;
   created_at: string;
 };
+
+export type ObraPublica = {
+  id: string;
+  artista_id: string;
+  artista_handle: string;
+  titulo: string;
+  descripcion: string | null;
+  estado: string;
+  precio: string | null;
+  categorias: string[];
+  medios: ImagenPublica[];
+  created_at: string;
+};
+
+export type PublicacionPublica = {
+  id: string;
+  artista: { id: string; handle: string; nombre: string; verificado: boolean };
+  texto: string;
+  medios: ImagenPublica[];
+  obra: { id: string; titulo: string; disponible: boolean } | null;
+  created_at: string;
+};

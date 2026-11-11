@@ -44,14 +44,46 @@ export const legible = (codigo: string) => {
 const tabla = (t: Record<string, string>) => (codigo: string | null | undefined) =>
   codigo ? (t[codigo] ?? legible(codigo)) : 'Sin dato';
 
-export const motivo = tabla({
+const etiquetaMotivo = tabla({
   generado_por_ia: 'Posible IA',
+  ia_posible_generada: 'Posible IA',
+  ia_contenido_sensible: 'Contenido sensible',
+  posible_duplicado: 'Posible copia',
   contenido_sensible: 'Contenido sensible',
   plagio: 'Plagio',
   spam: 'Spam',
   acoso: 'Acoso',
   otro: 'Otro',
 });
+
+/** Los reportes de la IA traen "codigo: detalle" en el motivo. */
+export function partesMotivo(m: string) {
+  const i = m.indexOf(':');
+  if (i < 0) return { codigo: m, detalle: null };
+  const detalle = m.slice(i + 1).trim();
+  return { codigo: m.slice(0, i).trim(), detalle: detalle && detalle !== 'sin detalle' ? detalle : null };
+}
+
+export const motivo = (m: string | null | undefined) => (m ? etiquetaMotivo(partesMotivo(m).codigo) : 'Sin dato');
+
+/** "posible_duplicado: obra <id>" -> el id de la obra original. */
+export function obraOriginal(m: string) {
+  const { codigo, detalle } = partesMotivo(m);
+  const id = codigo === 'posible_duplicado' ? detalle?.match(/^obra ([0-9a-f-]{36})$/i)?.[1] : undefined;
+  return id ?? null;
+}
+
+/** Solo una URL https de la propia Supabase se muestra como imagen. */
+export function urlSegura(url: string | null | undefined) {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const supabase = new URL(import.meta.env.VITE_SUPABASE_URL as string);
+    return u.protocol === 'https:' && u.host === supabase.host ? u.href : null;
+  } catch {
+    return null;
+  }
+}
 
 export const tipoObjetivo = tabla({
   publicacion: 'Publicación',
