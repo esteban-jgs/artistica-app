@@ -139,7 +139,7 @@ Una tarea periódica corre cada minuto dentro de la API. Completa los pedidos cu
 
 | Herramienta | Comando, desde `backend/` |
 |---|---|
-| Pruebas | `python -m pytest -q`, contra la base de pruebas. Más de 700 pruebas, con las reglas de dinero, la seguridad y cada ruta |
+| Pruebas | `python -m pytest -q`, contra la base de pruebas. Más de 850 pruebas, con las reglas de dinero, la seguridad y cada ruta |
 | Estilo y errores comunes | `python -m ruff check .` y `python -m ruff format --check .` |
 | Migraciones | `python -m alembic upgrade head`, `downgrade -1`, `upgrade head` y `check` |
 | Reglas del repositorio | `bash .github/scripts/reglas-del-repositorio.sh`, desde la raíz |
