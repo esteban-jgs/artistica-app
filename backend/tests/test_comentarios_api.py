@@ -565,3 +565,43 @@ async def test_12_los_listados_traen_respondiendo_a(
         None,
         {"handle": ana.handle, "nombre": ana.nombre},
     ]
+
+
+async def test_13_puedo_borrar_sigue_la_regla_del_dominio(
+    cliente, sesion_api, autenticar_como
+):
+    reloj = Reloj()
+    artista = await _perfil(sesion_api)
+    autor = await _publico(sesion_api)
+    tercero = await _publico(sesion_api)
+    publicacion = await _publicacion(sesion_api, artista)
+    comentario = await _comentario(sesion_api, publicacion, autor, reloj)
+    respuesta = await _comentario(
+        sesion_api, publicacion, autor, reloj, respuesta_a=comentario
+    )
+
+    def puedo(items) -> list[bool]:
+        # Del comentario y de su primera respuesta
+        return [items[0]["puedo_borrar"], items[0]["respuestas"][0]["puedo_borrar"]]
+
+    # Sin sesion, nadie borra
+    _sin_token()
+    items = (await cliente.get(_comentarios_ruta(publicacion))).json()["items"]
+    assert puedo(items) == [False, False]
+    items = (await cliente.get(_respuestas_ruta(comentario.id))).json()["items"]
+    assert [i["puedo_borrar"] for i in items] == [False]
+
+    esperado = [(autor, True), (artista, True), (tercero, False)]
+    for perfil, borra in esperado:
+        autenticar_como(perfil.id)
+        r = await cliente.get(_comentarios_ruta(publicacion))
+        assert puedo(r.json()["items"]) == [borra, borra], perfil.handle
+        r = await cliente.get(_respuestas_ruta(comentario.id))
+        assert [i["puedo_borrar"] for i in r.json()["items"]] == [borra]
+        assert _ids(r.json()["items"]) == [str(respuesta.id)]
+
+    # Al comentar, quien comenta es el autor
+    autenticar_como(tercero.id)
+    r = await cliente.post(_comentarios_ruta(publicacion), json={"texto": "Hola"})
+    assert r.status_code == 201, r.text
+    assert r.json()["puedo_borrar"] is True

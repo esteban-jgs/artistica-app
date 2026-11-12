@@ -11,9 +11,11 @@ from urllib.parse import parse_qs
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
 
-from src.api.deps import Pasarela
+from src.api.deps import Pasarela, Sesion
 from src.core.config import ENTORNOS_PRODUCCION, Settings, settings
+from src.models.users import Profile
 from src.payments.contrato import EstadoOperacion, PasarelaDePagos
 from src.payments.errores import SolicitudInvalida
 from src.payments.falsa import PasarelaFalsa
@@ -47,8 +49,17 @@ def _pagina(titulo: str, cuerpo: str) -> HTMLResponse:
 
 
 @router.get("/onboarding/{cuenta_id}", response_class=HTMLResponse)
-async def completar_onboarding(cuenta_id: str, pasarela: Pasarela) -> HTMLResponse:
+async def completar_onboarding(
+    cuenta_id: str, pasarela: Pasarela, session: Sesion
+) -> HTMLResponse:
     falsa = _falsa(pasarela)
+    # Con `recuperar_cuentas` la falsa recrea cualquier id: solo valen los que
+    # algun perfil tiene como cuenta de cobro
+    existe = await session.scalar(
+        select(Profile.id).where(Profile.pasarela_cuenta_id == cuenta_id).limit(1)
+    )
+    if existe is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cuenta desconocida")
     try:
         falsa.completar_onboarding(cuenta_id)
     except SolicitudInvalida:

@@ -54,6 +54,8 @@ class RespuestaDetalle:
     mi_me_gusta: bool | None = None
     # A quien se respondia. Nulo en un comentario de primer nivel
     respondiendo_a: Profile | None = None
+    # Lo calcula el dominio con quien mira. Falso sin sesion
+    puedo_borrar: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,12 +97,25 @@ async def _comentario(session: AsyncSession, comentario_id: uuid.UUID) -> Coment
     return comentario
 
 
-async def _exigir_publicacion(session: AsyncSession, publicacion_id: uuid.UUID) -> None:
-    stmt = select(Publicacion.id).where(
+async def _exigir_publicacion(
+    session: AsyncSession, publicacion_id: uuid.UUID
+) -> uuid.UUID:
+    """El artista dueño de la publicacion, que sirve para `puedo_borrar`."""
+    stmt = select(Publicacion.artista_id).where(
         Publicacion.id == publicacion_id, Publicacion.deleted_at.is_(None)
     )
-    if (await session.execute(stmt)).first() is None:
+    artista_id = (await session.execute(stmt)).scalar_one_or_none()
+    if artista_id is None:
         raise ResourceNotFound("Publicacion no encontrada")
+    return artista_id
+
+
+def _puedo_borrar(
+    comentario: Comentario, artista_id: uuid.UUID, usuario: Profile | None
+) -> bool:
+    return usuario is not None and puede_borrar(
+        comentario.profile_id, artista_id, usuario.id
+    )
 
 
 async def totales_por_publicacion(
@@ -197,6 +212,8 @@ def _respuesta(
     autores: dict[uuid.UUID, Profile],
     totales: dict[uuid.UUID, int],
     mias: set[uuid.UUID] | None,
+    artista_id: uuid.UUID,
+    usuario: Profile | None,
 ) -> RespuestaDetalle:
     return RespuestaDetalle(
         comentario=comentario,
@@ -204,21 +221,30 @@ def _respuesta(
         me_gusta_total=totales.get(comentario.id, 0),
         mi_me_gusta=None if mias is None else comentario.id in mias,
         respondiendo_a=autores.get(comentario.respondiendo_a_id),
+        puedo_borrar=_puedo_borrar(comentario, artista_id, usuario),
     )
 
 
 async def _detallar_respuestas(
-    session: AsyncSession, respuestas: Sequence[Comentario], usuario: Profile | None
+    session: AsyncSession,
+    respuestas: Sequence[Comentario],
+    usuario: Profile | None,
+    artista_id: uuid.UUID,
 ) -> list[RespuestaDetalle]:
     if not respuestas:
         return []
     autores = await _autores(session, respuestas)
     totales, mias = await _me_gusta(session, [r.id for r in respuestas], usuario)
-    return [_respuesta(r, autores, totales, mias) for r in respuestas]
+    return [
+        _respuesta(r, autores, totales, mias, artista_id, usuario) for r in respuestas
+    ]
 
 
 async def _detallar(
-    session: AsyncSession, comentarios: Sequence[Comentario], usuario: Profile | None
+    session: AsyncSession,
+    comentarios: Sequence[Comentario],
+    usuario: Profile | None,
+    artista_id: uuid.UUID,
 ) -> list[ComentarioDetalle]:
     """Respuestas, autores y me gusta de una pagina entera, sin N+1."""
     if not comentarios:
@@ -235,9 +261,11 @@ async def _detallar(
             autor=autores[c.profile_id],
             me_gusta_total=totales.get(c.id, 0),
             mi_me_gusta=None if mias is None else c.id in mias,
+            puedo_borrar=_puedo_borrar(c, artista_id, usuario),
             respuestas_total=respuestas_totales.get(c.id, 0),
             respuestas=[
-                _respuesta(r, autores, totales, mias) for r in primeras.get(c.id, [])
+                _respuesta(r, autores, totales, mias, artista_id, usuario)
+                for r in primeras.get(c.id, [])
             ],
         )
         for c in comentarios
@@ -281,6 +309,8 @@ async def comentar(
         autor=usuario,
         mi_me_gusta=False,
         respondiendo_a=respondiendo_a,
+        # Quien comenta es el autor
+        puedo_borrar=True,
     )
 
 
@@ -291,7 +321,7 @@ async def listar(
     usuario: Profile | None,
 ) -> tuple[list[ComentarioDetalle], str | None]:
     """Los de primer nivel, del mas viejo al mas nuevo."""
-    await _exigir_publicacion(session, publicacion_id)
+    artista_id = await _exigir_publicacion(session, publicacion_id)
     stmt = select(Comentario).where(
         Comentario.publicacion_id == publicacion_id,
         Comentario.respuesta_a_id.is_(None),
@@ -300,7 +330,7 @@ async def listar(
     comentarios, siguiente = await traer_pagina(
         session, stmt, Comentario, parametros, ascendente=True
     )
-    return await _detallar(session, comentarios, usuario), siguiente
+    return await _detallar(session, comentarios, usuario, artista_id), siguiente
 
 
 async def listar_respuestas(
@@ -313,13 +343,15 @@ async def listar_respuestas(
     comentario = await _comentario(session, comentario_id)
     if comentario.respuesta_a_id is not None:
         raise ResourceNotFound("Comentario no encontrado")
+    artista_id = await _exigir_publicacion(session, comentario.publicacion_id)
     stmt = select(Comentario).where(
         Comentario.respuesta_a_id == comentario_id, Comentario.deleted_at.is_(None)
     )
     respuestas, siguiente = await traer_pagina(
         session, stmt, Comentario, parametros, ascendente=True
     )
-    return await _detallar_respuestas(session, respuestas, usuario), siguiente
+    detalle = await _detallar_respuestas(session, respuestas, usuario, artista_id)
+    return detalle, siguiente
 
 
 async def borrar(
