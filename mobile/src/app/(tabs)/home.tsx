@@ -9,6 +9,7 @@ import { Avatar } from '@/components/avatar';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Surface } from '@/components/surface';
 import { Image } from '@/components/image';
+import { MediaCarousel } from '@/components/media-carousel';
 import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Pin } from '@/components/pin';
@@ -219,7 +220,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
 
         {post.image !== '' && (
           <View className="overflow-hidden rounded-2xl">
-            <Image source={{ uri: post.image }} className="aspect-[4/5] w-full" recyclingKey={post.id} />
+            <MediaCarousel medios={post.medios?.length ? post.medios : [post.image]} aspectRatio={4 / 5} recyclingKey={post.id} />
             {post.acceptsCommissions && (
               <Pressable
                 onPress={() =>

@@ -80,3 +80,30 @@ export async function subirImagen(uri: string): Promise<string> {
 
 export const crearPublicacion = (datos: { texto: string; medios: string[]; obra_id?: string }) =>
   api<Publicacion>('/publicaciones', { method: 'POST', body: datos });
+
+type FotoLocal = { uri: string; width: number; height: number };
+
+// Sube varias fotos de a pocas a la vez: mas rapido que una por una y sin
+// saturar la conexion del telefono. `yaSubidas` (uri local a id de medio)
+// evita repetir las que subieron en un intento anterior. Devuelve siempre lo
+// que si subio, aunque alguna falle, para que el reintento continue desde ahi
+export async function subirVarias(
+  fotos: FotoLocal[],
+  yaSubidas: Record<string, string>,
+  simultaneas = 3,
+): Promise<{ ids: string[]; subidas: Record<string, string>; error: unknown }> {
+  const subidas = { ...yaSubidas };
+  const pendientes = fotos.filter((foto) => !subidas[foto.uri]);
+  let siguiente = 0;
+  const trabajar = async () => {
+    while (siguiente < pendientes.length) {
+      const foto = pendientes[siguiente++];
+      subidas[foto.uri] = await subirImagen(await prepararImagen(foto));
+    }
+  };
+  const resultados = await Promise.allSettled(
+    Array.from({ length: Math.min(simultaneas, pendientes.length) }, trabajar),
+  );
+  const fallo = resultados.find((resultado) => resultado.status === 'rejected');
+  return { ids: fotos.map((foto) => subidas[foto.uri]), subidas, error: fallo?.reason ?? null };
+}

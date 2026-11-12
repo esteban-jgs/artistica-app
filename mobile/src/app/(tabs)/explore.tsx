@@ -53,9 +53,19 @@ function categoryOf(post: Post) {
 }
 
 function openArtwork(post: Post) {
+  // Con varias fotos el visor desliza entre ellas
+  const fotos = post.originales ?? [];
+  const galeria =
+    fotos.length > 1
+      ? {
+          items: JSON.stringify(fotos.map((image) => ({ image, caption: post.caption, obraId: post.remote?.obraId }))),
+          index: '0',
+        }
+      : {};
   router.push({
     pathname: '/ver-obra',
     params: {
+      ...galeria,
       image: post.image,
       caption: post.caption,
       authorName: post.name,

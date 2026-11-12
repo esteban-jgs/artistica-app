@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 
+// El mismo maximo que la API (MEDIOS_POR_PUBLICACION_MAXIMO en el backend)
+export const MEDIOS_POR_PUBLICACION_MAXIMO = 10;
+
 export type PostColor = 'terracota' | 'verde' | 'mostaza' | 'taupe';
 
 export type Post = {
@@ -12,7 +15,12 @@ export type Post = {
   photo?: string | null;
   time: string;
   place: string;
+  // Portada: la primera de `medios`
   image: string;
+  // Todas las imagenes en orden (miniaturas) y sus originales para el visor.
+  // Sin ellas la publicacion tiene solo `image`
+  medios?: string[];
+  originales?: string[];
   caption: string;
   tags: string[];
   likes: string;
