@@ -63,7 +63,8 @@ export function GlassBackdrop({ scrollY }: { scrollY: SharedValue<number> }) {
         {
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: 'rgba(255,255,255,0.12)',
-          backgroundColor: SUPPORTS_GLASS ? undefined : 'rgba(32,29,26,0.9)',
+          // Sin vidrio, tinta opaca: lo que pasa por debajo no se lee a traves del titulo
+          backgroundColor: SUPPORTS_GLASS ? undefined : colors.ink.DEFAULT,
         },
         backdropStyle,
       ]}>

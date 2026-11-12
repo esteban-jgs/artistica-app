@@ -1,13 +1,14 @@
 import { LiquidGlassView } from '@sbaiahmed1/react-native-blur';
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors } from '@/theme';
 
-// Vidrio nativo en iOS y en Android 13+. En Android viejo la libreria cae a
-// un blur que se recalcula en cada cuadro y se traba con el feed detras:
-// ahi va un panel solido translucido que se ve casi igual
-export const SUPPORTS_GLASS = Platform.OS === 'ios' || (Platform.OS === 'android' && Platform.Version >= 33);
+// El vidrio nativo (liquid glass) queda apagado: en Android se veia con
+// textos duplicados y borrosos, dejaba leer el contenido debajo de los
+// encabezados y pesaba en el rendimiento del feed. Todo usa el panel solido.
+// Para volver a probarlo: Platform.OS === 'ios' || (Platform.OS === 'android' && Platform.Version >= 33)
+export const SUPPORTS_GLASS = false;
 
 type Tone = 'ink' | 'light';
 
@@ -16,7 +17,7 @@ const TONES: Record<Tone, { tint: string; opacity: number; fallback: string; bor
   ink: {
     tint: colors.ink.DEFAULT,
     opacity: 0.72,
-    fallback: 'rgba(32,29,26,0.86)',
+    fallback: 'rgba(32,29,26,0.94)',
     border: 'rgba(255,255,255,0.14)',
     highlight: 'rgba(255,255,255,0.10)',
   },
