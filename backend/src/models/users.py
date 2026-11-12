@@ -74,6 +74,11 @@ class Profile(Base, TimestampMixin):
     suspendido_en: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Cuenta anonimizada por su duena (Ley 8968). El perfil queda solo como ancla
+    # de los registros de dinero, y nadie puede volver a entrar con el
+    eliminado_en: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class Follow(Base, IdMixin, TimestampMixin):
