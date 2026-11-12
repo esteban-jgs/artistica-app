@@ -6,15 +6,17 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInp
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
-import { GlassBackdrop } from '@/components/glass-header';
+import { Avatar } from '@/components/avatar';
+import { HeaderBackdrop } from '@/components/floating-header';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { Skeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
+import { type PerfilResumido, useArtistasBuscados } from '@/lib/artistas';
 import { CATEGORIAS } from '@/lib/categorias';
 import { useExplorar } from '@/lib/feed';
 import { useVistasEnPantalla } from '@/lib/metricas';
-import { aPost } from '@/lib/publicaciones';
+import { aPost, colorDe } from '@/lib/publicaciones';
 import { useDebounced } from '@/lib/use-debounced';
 import { type Post, usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -66,6 +68,39 @@ function openArtwork(post: Post) {
   });
 }
 
+// Las artistas que coinciden con la busqueda, arriba de las obras: buscar
+// un nombre lleva a su perfil aunque no tenga una publicacion con ese texto
+function ArtistasEncontrados({ artistas }: { artistas: PerfilResumido[] }) {
+  return (
+    <View className="mb-3 gap-2 px-1">
+      <Text className="text-meta font-semibold uppercase text-sand-50">Artistas</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+        {artistas.map((perfil) => (
+          <Pressable
+            key={perfil.handle}
+            accessibilityRole="button"
+            accessibilityLabel={perfil.nombre}
+            accessibilityHint="Abre su perfil"
+            onPress={() => router.push({ pathname: '/artista/[id]', params: { id: perfil.handle } })}
+            className="flex-row items-center gap-2 rounded-2xl bg-sand-50 py-2 pl-2 pr-4 active:bg-sand-200"
+            style={NOTE_SHADOW}>
+            <Avatar
+              initial={perfil.nombre.charAt(0).toUpperCase()}
+              color={colorDe(perfil.handle)}
+              size={36}
+              uri={perfil.foto_url}
+            />
+            <View>
+              <Text className="text-cuerpo font-semibold text-ink">{perfil.nombre}</Text>
+              <Text className="text-meta text-stone-700">@{perfil.handle}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function ExplorarScreen() {
   const { scrollY, onScroll } = useCorkScroll();
   // Alto real del encabezado flotante: cambia al mostrar el filtro de
@@ -92,6 +127,8 @@ export default function ExplorarScreen() {
   const tabBarSpace = useTabBarSpace();
   const debouncedQuery = useDebounced(query);
   const feed = useExplorar(category === 'Todos' ? null : category, debouncedQuery, !isDemo);
+  // La busqueda de publicaciones no mira nombres: las artistas se buscan aparte
+  const { artistas } = useArtistasBuscados(debouncedQuery, !isDemo, 8);
   const remoteArtworks = useMemo(
     () =>
       (feed.data?.pages.flatMap((page) => page.items.map(aPost)) ?? []).filter(
@@ -116,12 +153,14 @@ export default function ExplorarScreen() {
       );
     }
     if (!isDemo && feed.isError) return <ErrorState onRetry={() => feed.refetch()} />;
+    // Si aparecieron artistas, la busqueda si encontro algo
+    if (artistas.length > 0) return null;
     if (!isDemo && query.trim() === '' && category === 'Todos' && !onlyOpen) {
       return <EmptyState icon="images-outline" title="Todavía no hay obras" message="Volvé en un rato." />;
     }
     return (
       <View className="mx-1 mt-2 items-center rounded-2xl bg-sand-50 py-12" style={NOTE_SHADOW}>
-        <Text className="text-sm text-stone-700">No encontramos nada con esos filtros.</Text>
+        <Text className="text-cuerpo text-stone-700">No encontramos nada con esos filtros.</Text>
       </View>
     );
   })();
@@ -138,7 +177,12 @@ export default function ExplorarScreen() {
         onViewableItemsChanged={vistas.onViewableItemsChanged}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabBarSpace }}
-        ListHeaderComponent={<View style={{ height: headerHeight }} />}
+        ListHeaderComponent={
+          <>
+            <View style={{ height: headerHeight }} />
+            {artistas.length > 0 && <ArtistasEncontrados artistas={artistas} />}
+          </>
+        }
         ListEmptyComponent={emptyState}
         onEndReached={() => {
           if (!isDemo && feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
@@ -171,7 +215,7 @@ export default function ExplorarScreen() {
             <Image source={{ uri: item.image }} className="aspect-square w-full" recyclingKey={item.id} />
             {(item.remote ? item.remote.newTalent : NEW_TALENT.includes(item.name)) && (
               <View className="absolute left-2 top-2 rounded-full bg-sand-50/90 px-2 py-0.5">
-                <Text className="text-[10px] font-semibold text-sage">Nuevo talento</Text>
+                <Text className="text-meta font-semibold text-sage">Nuevo talento</Text>
               </View>
             )}
             {item.acceptsCommissions && (
@@ -180,7 +224,7 @@ export default function ExplorarScreen() {
               </View>
             )}
             <View className="absolute inset-x-0 bottom-0 bg-ink/45 px-2.5 py-1.5">
-              <Text className="text-xs font-semibold text-sand-50" numberOfLines={1}>
+              <Text className="text-meta font-semibold text-sand-50" numberOfLines={1}>
                 {item.name}
               </Text>
             </View>
@@ -193,7 +237,7 @@ export default function ExplorarScreen() {
         className="gap-3 px-5 pb-3 pt-14"
         style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
         onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
-        <GlassBackdrop scrollY={scrollY} />
+        <HeaderBackdrop scrollY={scrollY} />
         <View className="flex-row items-center gap-2 rounded-full bg-sand-50 px-4 py-3">
           <Ionicons name="search" size={18} color={colors.stone[700]} />
           <TextInput
@@ -202,7 +246,7 @@ export default function ExplorarScreen() {
             onChangeText={setQuery}
             placeholder="Buscar artistas, obras…"
             placeholderTextColor={colors.stone[700]}
-            className="flex-1 text-sm text-ink"
+            className="flex-1 text-cuerpo text-ink"
           />
           <Pressable
             onPress={() => setOnlyOpen((value) => !value)}
@@ -225,7 +269,7 @@ export default function ExplorarScreen() {
             onPress={() => setOnlyOpen(false)}
             className="flex-row items-center gap-1.5 self-start rounded-full bg-gold/20 px-3 py-1.5">
             <Ionicons name="cash-outline" size={14} color={colors.ink.DEFAULT} />
-            <Text className="text-xs font-semibold text-ink">Solo abiertos a comisiones</Text>
+            <Text className="text-meta font-semibold text-ink">Solo abiertos a comisiones</Text>
             <Ionicons name="close" size={14} color={colors.ink.DEFAULT} />
           </Pressable>
         )}
@@ -237,7 +281,7 @@ export default function ExplorarScreen() {
               key={item}
               onPress={() => setCategory(item)}
               className={item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
-              <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+              <Text className={item === category ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                 {item}
               </Text>
             </Pressable>

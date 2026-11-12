@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { GlassSurface } from '@/components/glass-surface';
+import { Surface } from '@/components/surface';
 import { colors } from '@/theme';
 
-type GlassButtonVariant = 'primary' | 'glass' | 'ghost';
+type ActionButtonVariant = 'primary' | 'surface' | 'ghost';
 
-export function GlassButton({
+export function ActionButton({
   variant,
   icon,
   label,
   onPress,
   style,
 }: {
-  variant: GlassButtonVariant;
+  variant: ActionButtonVariant;
   icon: ReactNode;
   label: string;
   onPress: () => void;
@@ -25,23 +25,23 @@ export function GlassButton({
         {({ pressed }) => (
           <View style={[styles.primary, pressed && styles.primaryPressed]}>
             {icon}
-            <Text style={styles.primaryLabel}>{label}</Text>
+            <Text className="text-destacado" style={styles.primaryLabel}>{label}</Text>
           </View>
         )}
       </Pressable>
     );
   }
 
-  if (variant === 'glass') {
+  if (variant === 'surface') {
     return (
-      <Pressable accessibilityRole="button" onPress={onPress} style={[styles.glassWrap, style]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={[styles.surfaceWrap, style]}>
         {({ pressed }) => (
-          <GlassSurface tone="light" radius={17} style={pressed && styles.glassPressed}>
-            <View style={styles.glassContent}>
+          <Surface tone="light" radius={17} style={pressed && styles.surfacePressed}>
+            <View style={styles.surfaceContent}>
               {icon}
-              <Text style={styles.glassLabel}>{label}</Text>
+              <Text className="text-cuerpo" style={styles.surfaceLabel}>{label}</Text>
             </View>
-          </GlassSurface>
+          </Surface>
         )}
       </Pressable>
     );
@@ -51,7 +51,7 @@ export function GlassButton({
     <Pressable accessibilityRole="button" onPress={onPress} style={style}>
       {({ pressed }) => (
         <View style={[styles.ghost, pressed && styles.ghostPressed]}>
-          <Text style={styles.ghostLabel}>{label}</Text>
+          <Text className="text-cuerpo" style={styles.ghostLabel}>{label}</Text>
           {icon}
         </View>
       )}
@@ -81,17 +81,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent.dark,
   },
   primaryLabel: {
-    fontSize: 15.5,
     fontWeight: '600',
     color: '#ffffff',
   },
-  glassWrap: {
+  surfaceWrap: {
     flex: 1,
   },
-  glassPressed: {
+  surfacePressed: {
     opacity: 0.85,
   },
-  glassContent: {
+  surfaceContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -99,8 +98,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
   },
-  glassLabel: {
-    fontSize: 14,
+  surfaceLabel: {
     fontWeight: '600',
     color: '#ffffff',
   },
@@ -116,7 +114,6 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   ghostLabel: {
-    fontSize: 14,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.82)',
   },

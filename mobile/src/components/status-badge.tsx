@@ -24,7 +24,7 @@ export function StatusBadge({ status }: { status: CommissionStatus }) {
   const style = STATUS_STYLES[status];
   return (
     <View className={`rounded-full px-2.5 py-1 ${style.bg}`}>
-      <Text className={`text-[11px] font-semibold uppercase ${style.text}`}>{STATUS_LABELS[status]}</Text>
+      <Text className={`text-meta font-semibold uppercase ${style.text}`}>{STATUS_LABELS[status]}</Text>
     </View>
   );
 }

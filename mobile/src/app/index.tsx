@@ -5,13 +5,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GlassButton } from '@/components/glass-button';
+import { ActionButton } from '@/components/action-button';
 import { LoginGallery } from '@/components/login-gallery';
 import { cargarMiPerfil } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useProfileStore } from '@/stores/profile-store';
-import { colors } from '@/theme';
+import { colors, tipografia } from '@/theme';
 
 function getGreeting(hour: number) {
   if (hour < 12) return 'Buenos días';
@@ -75,8 +75,8 @@ export default function AuthScreen() {
         }}>
         <View style={{ gap: 10 }}>
           <Text
+            className="text-meta"
             style={{
-              fontSize: 12,
               fontWeight: '600',
               letterSpacing: 2,
               textTransform: 'uppercase',
@@ -88,42 +88,42 @@ export default function AuthScreen() {
             style={{
               fontFamily: 'InstrumentSerif_400Regular_Italic',
               fontStyle: 'italic',
-              fontSize: 44,
+              ...tipografia.marca,
               color: colors.sand[50],
             }}>
             Artística
           </Text>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.sand[50] }}>
+          <Text className="text-titulo" style={{ fontWeight: '700', color: colors.sand[50] }}>
             Acá tu talento se ve, se valora y se paga.
           </Text>
-          <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 20 }}>
+          <Text className="text-cuerpo" style={{ color: 'rgba(255,255,255,0.7)' }}>
             Publicá tu obra, construí comunidad con otros artistas y gestioná tus comisiones de
             forma segura.
           </Text>
         </View>
 
         <View style={{ marginTop: 28, gap: 10 }}>
-          <GlassButton
+          <ActionButton
             variant="primary"
             icon={<Ionicons name="mail-outline" size={19} color="#ffffff" />}
             label="Crear mi cuenta"
             onPress={() => router.push('/registro')}
           />
           <View style={{ flexDirection: 'row', gap: 9 }}>
-            <GlassButton
-              variant="glass"
+            <ActionButton
+              variant="surface"
               icon={<Ionicons name="logo-google" size={17} color="#ffffff" />}
               label="Google"
               onPress={enterWithProvider}
             />
-            <GlassButton
-              variant="glass"
+            <ActionButton
+              variant="surface"
               icon={<Ionicons name="logo-apple" size={17} color="#ffffff" />}
               label="Apple"
               onPress={enterWithProvider}
             />
           </View>
-          <GlassButton
+          <ActionButton
             variant="ghost"
             icon={<Ionicons name="arrow-forward-outline" size={14} color="rgba(255,255,255,0.82)" />}
             label="Ya tengo cuenta"

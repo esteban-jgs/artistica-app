@@ -8,3 +8,14 @@ appId: com.artistica.mobile
 - extendedWaitUntil:
     visible: Seguidos
     timeout: 15000
+# La guia del atajo para publicar sale una vez, a artistas, un momento
+# despues de entrar. Se cierra para que no tape nada en los pasos siguientes
+- extendedWaitUntil:
+    visible: "Entendido.*"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible: "Entendido.*"
+    commands:
+      - tapOn: "Entendido.*"

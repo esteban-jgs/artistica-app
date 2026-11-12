@@ -7,7 +7,7 @@ import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reani
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { EmptyState as EstadoVacio, ErrorState } from '@/components/empty-state';
-import { GlassBackdrop } from '@/components/glass-header';
+import { HeaderBackdrop } from '@/components/floating-header';
 import { Avatar } from '@/components/avatar';
 import { StatusBadge } from '@/components/status-badge';
 import {
@@ -103,19 +103,19 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
             <View className="flex-1 gap-1">
               <View className="flex-row items-center gap-2">
                 <Text className="font-semibold text-ink">{otro.nombre}</Text>
-                <Text className="text-[11px] font-semibold uppercase text-stone-700">
+                <Text className="text-meta font-semibold uppercase text-stone-700">
                   {ESTADO_CONSULTA[consulta.estado]}
                 </Text>
               </View>
-              <Text className={unread ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'} numberOfLines={1}>
+              <Text className={unread ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo text-stone-700'} numberOfLines={1}>
                 {last ? `${last.es_mio ? 'Vos: ' : ''}${last.texto}` : ''}
               </Text>
             </View>
             <View className="items-end gap-1.5">
-              <Text className="text-xs text-stone-600">{haceCuanto(consulta.ultimo_mensaje_at)}</Text>
+              <Text className="text-meta text-stone-600">{haceCuanto(consulta.ultimo_mensaje_at)}</Text>
               {unread && (
                 <View className="min-w-5 items-center rounded-full bg-accent px-1.5">
-                  <Text className="text-[11px] font-semibold text-sand-50">{consulta.no_leidos}</Text>
+                  <Text className="text-meta font-semibold text-sand-50">{consulta.no_leidos}</Text>
                 </View>
               )}
             </View>
@@ -124,7 +124,7 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
       })}
       {bandeja.hasNextPage && (
         <Pressable accessibilityRole="button" onPress={() => bandeja.fetchNextPage()} className="items-center py-3">
-          <Text className="text-sm font-semibold text-stone-700">
+          <Text className="text-cuerpo font-semibold text-stone-700">
             {bandeja.isFetchingNextPage ? 'Cargando…' : 'Ver más conversaciones'}
           </Text>
         </Pressable>
@@ -168,7 +168,7 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
             <View className="flex-row items-center gap-3">
               <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} uri={otro.foto_url} />
               <View className="flex-1">
-                <Text className="text-xs text-stone-700">
+                <Text className="text-meta text-stone-700">
                   {pedido.soy === 'cliente' ? `Pedido a ${otro.nombre}` : `Encargo de ${otro.nombre}`}
                 </Text>
                 <Text className="font-semibold text-ink" numberOfLines={1}>
@@ -178,18 +178,18 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
             </View>
             <View className="flex-row items-center justify-between">
               <Text
-                className={paso.mio ? 'flex-1 text-xs font-semibold text-accent-dark' : 'flex-1 text-xs text-stone-700'}
+                className={paso.mio ? 'flex-1 text-meta font-semibold text-accent-dark' : 'flex-1 text-meta text-stone-700'}
                 numberOfLines={1}>
                 {paso.texto}
               </Text>
-              <Text className="text-xs font-semibold text-ink">{colones(pedido.monto_total)}</Text>
+              <Text className="text-meta font-semibold text-ink">{colones(pedido.monto_total)}</Text>
             </View>
           </Pressable>
         );
       })}
       {pedidos.hasNextPage && (
         <Pressable accessibilityRole="button" onPress={() => pedidos.fetchNextPage()} className="items-center py-3">
-          <Text className="text-sm font-semibold text-sand-50">
+          <Text className="text-cuerpo font-semibold text-sand-50">
             {pedidos.isFetchingNextPage ? 'Cargando…' : 'Ver más encargos'}
           </Text>
         </Pressable>
@@ -227,11 +227,11 @@ function NotisApi({ estado }: { estado: Avisos }) {
           }>
           <Avatar initial={aviso.quien.charAt(0).toUpperCase()} color={colorDe(aviso.handle)} />
           <View className="flex-1">
-            <Text className="text-sm text-ink">
+            <Text className="text-cuerpo text-ink">
               <Text className="font-semibold">{aviso.quien}</Text>
               {aviso.id.startsWith('chat-') ? ` ${aviso.texto}` : `: ${aviso.texto}`}
             </Text>
-            <Text className="text-xs text-stone-600">{haceCuanto(aviso.cuando)}</Text>
+            <Text className="text-meta text-stone-600">{haceCuanto(aviso.cuando)}</Text>
           </View>
           <Ionicons name={aviso.icono} size={18} color={colors.accent.DEFAULT} />
         </Pressable>
@@ -244,7 +244,7 @@ export default function MensajesScreen() {
   const { scrollY, onScroll } = useCorkScroll();
   // Alto real del encabezado flotante: cambia al abrir la busqueda.
   const [headerHeight, setHeaderHeight] = useState(0);
-  // El titulo pasa a crema cuando aparece el vidrio oscuro.
+  // El titulo pasa a crema cuando aparece el fondo oscuro.
   const titleStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
       Math.min(Math.max(scrollY.value / 24, 0), 1),
@@ -361,17 +361,17 @@ export default function MensajesScreen() {
                         {commission ? (
                           <StatusBadge status={commission.status} />
                         ) : (
-                          <Text className="text-[11px] font-semibold uppercase text-stone-700">Entre artistas</Text>
+                          <Text className="text-meta font-semibold uppercase text-stone-700">Entre artistas</Text>
                         )}
                       </View>
                       <Text
-                        className={chat.unread > 0 ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'}
+                        className={chat.unread > 0 ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo text-stone-700'}
                         numberOfLines={1}>
                         {last ? `${last.from === 'me' ? 'Vos: ' : ''}${last.text}` : ''}
                       </Text>
                     </View>
                     <View className="items-end gap-1.5">
-                      <Text className="text-xs text-stone-600">{relativeTime(chat.updatedAt)}</Text>
+                      <Text className="text-meta text-stone-600">{relativeTime(chat.updatedAt)}</Text>
                       {chat.unread > 0 && <View className="h-2.5 w-2.5 rounded-full bg-accent" />}
                     </View>
                   </Pressable>
@@ -406,7 +406,7 @@ export default function MensajesScreen() {
                   <View className="flex-row items-center gap-3">
                     <Avatar initial={item.counterpart.initial} color={item.counterpart.color} size={36} />
                     <View className="flex-1">
-                      <Text className="text-xs text-stone-700">
+                      <Text className="text-meta text-stone-700">
                         {item.myRole === 'cliente'
                           ? `Pedido a ${item.counterpart.name}`
                           : `Encargo de ${item.counterpart.name}`}
@@ -419,12 +419,12 @@ export default function MensajesScreen() {
                   </View>
                   <View className="flex-row items-center justify-between">
                     <Text
-                      className={step.mine ? 'text-xs font-semibold text-accent-dark' : 'text-xs text-stone-700'}
+                      className={step.mine ? 'text-meta font-semibold text-accent-dark' : 'text-meta text-stone-700'}
                       numberOfLines={1}>
                       {step.text}
                     </Text>
                     {item.quote && (
-                      <Text className="text-xs font-semibold text-ink">{formatColones(item.quote.price)}</Text>
+                      <Text className="text-meta font-semibold text-ink">{formatColones(item.quote.price)}</Text>
                     )}
                   </View>
                 </Pressable>
@@ -459,12 +459,12 @@ export default function MensajesScreen() {
                     </View>
                   </View>
                   <View className="flex-1">
-                    <Text className={item.read ? 'text-sm text-stone-800' : 'text-sm text-ink'}>
+                    <Text className={item.read ? 'text-cuerpo text-stone-800' : 'text-cuerpo text-ink'}>
                       <Text className="font-semibold">{item.who.name}</Text> {item.text}
                     </Text>
                   </View>
                   <View className="items-end gap-1.5">
-                    <Text className="text-xs text-stone-600">{relativeTime(item.at)}</Text>
+                    <Text className="text-meta text-stone-600">{relativeTime(item.at)}</Text>
                     {!item.read && <View className="h-2.5 w-2.5 rounded-full bg-accent" />}
                   </View>
                 </Pressable>
@@ -477,9 +477,9 @@ export default function MensajesScreen() {
         pointerEvents="box-none"
         style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
         onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
-        <GlassBackdrop scrollY={scrollY} />
+        <HeaderBackdrop scrollY={scrollY} />
         <View className="flex-row items-center justify-between px-5 pb-3 pt-14">
-          <Animated.Text className="font-serif text-3xl italic" style={titleStyle}>
+          <Animated.Text className="font-serif text-encabezado italic" style={titleStyle}>
             Mensajes
           </Animated.Text>
           <Pressable
@@ -501,7 +501,7 @@ export default function MensajesScreen() {
               autoFocus
               placeholder="Buscar por nombre o encargo"
               placeholderTextColor={colors.stone[700]}
-              className="flex-1 text-sm text-ink"
+              className="flex-1 text-cuerpo text-ink"
             />
           </View>
         )}
@@ -517,12 +517,12 @@ export default function MensajesScreen() {
                   ? 'flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-sand-50 py-2'
                   : 'flex-1 flex-row items-center justify-center gap-1.5 py-2'
               }>
-              <Text className={tab === item.id ? 'text-sm font-semibold text-ink' : 'text-sm text-sand-200'}>
+              <Text className={tab === item.id ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo text-sand-200'}>
                 {item.label}
               </Text>
               {item.count > 0 && (
                 <View className="h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1">
-                  <Text className="text-[10px] font-bold text-sand-50">{item.count}</Text>
+                  <Text className="text-meta font-bold text-sand-50">{item.count}</Text>
                 </View>
               )}
             </Pressable>

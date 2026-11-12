@@ -63,7 +63,7 @@ function ScrollingCorkBackground({ scrollY }: { scrollY?: SharedValue<number> })
 }
 
 // El tablero de corcho detras de toda la app, apenas aclarado. El texto
-// nunca va directo sobre el: siempre sobre papel o vidrio.
+// nunca va directo sobre el: siempre sobre papel o un panel.
 export function AppBackground({ scrollY }: { scrollY?: SharedValue<number> }) {
   return <ScrollingCorkBackground scrollY={scrollY} />;
 }

@@ -23,11 +23,11 @@ export function EmptyState({
       <View className="mb-1 h-14 w-14 items-center justify-center rounded-full bg-sand-200">
         <Ionicons name={icon} size={26} color={colors.stone[800]} />
       </View>
-      <Text className="text-center font-serif text-xl italic text-ink">{title}</Text>
-      {message && <Text className="text-center text-sm text-stone-700">{message}</Text>}
+      <Text className="text-center font-serif text-titulo italic text-ink">{title}</Text>
+      {message && <Text className="text-center text-cuerpo text-stone-700">{message}</Text>}
       {actionLabel && onAction && (
         <Pressable accessibilityRole="button" onPress={onAction} className="mt-3 rounded-full bg-accent px-5 py-2.5">
-          <Text className="text-sm font-semibold text-sand-50">{actionLabel}</Text>
+          <Text className="text-cuerpo font-semibold text-sand-50">{actionLabel}</Text>
         </Pressable>
       )}
     </View>
@@ -39,9 +39,9 @@ export function ErrorInline({ texto, onRetry }: { texto: string; onRetry: () => 
   return (
     <View className="flex-row items-center gap-2 rounded-xl bg-sand-100 px-3 py-2.5">
       <Ionicons name="cloud-offline-outline" size={16} color={colors.stone[800]} />
-      <Text className="flex-1 text-xs text-stone-800">{texto}</Text>
+      <Text className="flex-1 text-meta text-stone-800">{texto}</Text>
       <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8}>
-        <Text className="text-xs font-semibold text-accent-dark">Reintentar</Text>
+        <Text className="text-meta font-semibold text-accent-dark">Reintentar</Text>
       </Pressable>
     </View>
   );
