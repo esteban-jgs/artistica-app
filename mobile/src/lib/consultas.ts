@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -64,6 +64,8 @@ export function useBandeja(enabled: boolean) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.siguiente_cursor ?? undefined,
     refetchInterval: INTERVALO_BANDEJA,
+    // Las pestanas quedan montadas detras: solo sondea la pantalla que se ve
+    subscribed: useIsFocused(),
     enabled,
   });
 }
@@ -73,6 +75,8 @@ export function useNoLeidos(enabled: boolean) {
     queryKey: ['consultas', 'no-leidos'],
     queryFn: () => api<{ consultas: number; mensajes: number }>('/consultas/no-leidos'),
     refetchInterval: INTERVALO_BANDEJA,
+    // Las pestanas quedan montadas detras: solo sondea la pantalla que se ve
+    subscribed: useIsFocused(),
     enabled,
   });
 }
