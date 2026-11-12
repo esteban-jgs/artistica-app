@@ -147,7 +147,7 @@ function openArtistProfile(post: Post) {
 }
 
 // Boton de una accion de la fila de reacciones: icono y, si hay, el conteo
-function ActionButton({
+function ReactionButton({
   icon,
   label,
   count,
@@ -283,7 +283,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
             se ve entera y nada se apila con la barra de navegacion */}
         <View className="-mx-2 -my-1 flex-row items-center">
           <View className="relative">
-            <ActionButton label="Me gusta" count={post.likes} onPress={handleLikePress}>
+            <ReactionButton label="Me gusta" count={post.likes} onPress={handleLikePress}>
               <Animated.View style={starStyle}>
                 <Ionicons
                   name={liked ? 'star' : 'star-outline'}
@@ -291,10 +291,11 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
                   color={liked ? colors.gold : colors.ink.DEFAULT}
                 />
               </Animated.View>
-            </ActionButton>
-            <LikeBurst trigger={burstTrigger} />
+            </ReactionButton>
+            {/* Las cinco estrellas animadas se montan con el primer me gusta, no en cada tarjeta */}
+            {burstTrigger > 0 && <LikeBurst trigger={burstTrigger} />}
           </View>
-          <ActionButton
+          <ReactionButton
             icon="chatbubble-outline"
             label="Comentarios"
             count={post.comments}
@@ -311,19 +312,19 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
               })
             }
           />
-          <ActionButton
+          <ReactionButton
             icon="paper-plane-outline"
             label="Compartir"
             count={post.shares}
             onPress={() => router.push({ pathname: '/share', params: { authorName: post.name } })}
           />
           <View className="flex-1" />
-          <ActionButton
+          <ReactionButton
             icon="pricetag-outline"
             label="Etiquetar"
             onPress={() => router.push({ pathname: '/share', params: { authorName: post.name, mode: 'tag' } })}
           />
-          <ActionButton
+          <ReactionButton
             icon={saved ? 'bookmark' : 'bookmark-outline'}
             label={saved ? 'Quitar de guardados' : 'Guardar'}
             color={saved ? colors.accent.DEFAULT : colors.ink.DEFAULT}
@@ -352,6 +353,9 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
     </View>
   );
 });
+
+const renderPost = ({ item }: { item: Post }) => <PostCard post={item} />;
+const postKey = (post: Post) => post.id;
 
 function PostSeparator() {
   return <View className="h-8" />;
@@ -420,6 +424,7 @@ export default function InicioScreen() {
   const scrollY = useSharedValue(0);
   const wasCollapsed = useSharedValue(false);
   const lastScrollY = useSharedValue(0);
+  const navTarget = useSharedValue(1);
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
     const y = event.contentOffset.y;
@@ -436,13 +441,13 @@ export default function InicioScreen() {
     // itself no longer hides: it only collapses the pill below, so
     // there's a single animation driving it instead of this direction
     // based one fighting with the collapse.
+    // La animacion arranca solo cuando cambia el destino: relanzarla en
+    // cada evento de scroll la reiniciaba sin parar
     const delta = y - lastScrollY.value;
-    if (y <= 10) {
-      navBarVisibility.value = withTiming(1, { duration: 200 });
-    } else if (delta > 6) {
-      navBarVisibility.value = withTiming(0, { duration: 200 });
-    } else if (delta < -6) {
-      navBarVisibility.value = withTiming(1, { duration: 200 });
+    const target = y <= 10 || delta < -6 ? 1 : delta > 6 ? 0 : navTarget.value;
+    if (target !== navTarget.value) {
+      navTarget.value = target;
+      navBarVisibility.value = withTiming(target, { duration: 200 });
     }
     lastScrollY.value = y;
   });
@@ -472,8 +477,8 @@ export default function InicioScreen() {
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         data={posts}
-        keyExtractor={(post) => post.id}
-        renderItem={({ item }) => <PostCard post={item} />}
+        keyExtractor={postKey}
+        renderItem={renderPost}
         viewabilityConfig={vistas.viewabilityConfig}
         onViewableItemsChanged={vistas.onViewableItemsChanged}
         ItemSeparatorComponent={PostSeparator}
