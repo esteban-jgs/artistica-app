@@ -5,12 +5,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 
 from src.core.config import settings
 from src.domain.politicas import PoliticasPedido
 from src.models import (
     EstadoMedia,
     EstadoObra,
+    Job,
     MediaAsset,
     Obra,
     PlanArtista,
@@ -484,3 +486,56 @@ async def test_15_limites_del_plan(cliente, sesion_api, autenticar_como):
         "obras_disponibles": 1,
         "limite_obras_disponibles": None,
     }
+
+
+# Analisis de la obra al editar y trabajos de IA (lote 18)
+
+
+async def _analisis_de(sesion_api, obra_id: str) -> list[Job]:
+    stmt = select(Job).where(
+        Job.type == "analizar_obra", Job.payload["obra_id"].as_string() == obra_id
+    )
+    return list((await sesion_api.execute(stmt)).scalars())
+
+
+async def test_16_editar_los_medios_encola_un_analisis_nuevo_y_el_titulo_no(
+    cliente, sesion_api, autenticar_como, almacenamiento_falso
+):
+    artista = await _artista(sesion_api, autenticar_como)
+    primero = await _medio(sesion_api, almacenamiento_falso, artista)
+    segundo = await _medio(sesion_api, almacenamiento_falso, artista)
+    r = await _crear_obra(cliente, [primero])
+    assert r.status_code == 201, r.text
+    obra_id = r.json()["id"]
+    ruta = f"{API}/obras/{obra_id}"
+
+    (inicial,) = await _analisis_de(sesion_api, obra_id)
+    assert inicial.max_attempts == settings.IA_INTENTOS_MAXIMOS == 8
+
+    # Solo la ficha: no hay medios nuevos que analizar
+    r = await cliente.patch(ruta, json={"titulo": "Otro titulo"})
+    assert r.status_code == 200, r.text
+    # Los mismos medios en el mismo orden tampoco
+    r = await cliente.patch(ruta, json={"medios": [str(primero.id)]})
+    assert r.status_code == 200, r.text
+    assert len(await _analisis_de(sesion_api, obra_id)) == 1
+
+    # Con el analisis anterior ya procesado, agregar un medio encola otro
+    inicial.status = "done"
+    await sesion_api.flush()
+    r = await cliente.patch(ruta, json={"medios": [str(primero.id), str(segundo.id)]})
+    assert r.status_code == 200, r.text
+    assert len(await _analisis_de(sesion_api, obra_id)) == 2
+
+    # Con uno pendiente, cambiar la portada no encola un tercero
+    r = await cliente.patch(ruta, json={"medios": [str(segundo.id), str(primero.id)]})
+    assert r.status_code == 200, r.text
+    assert len(await _analisis_de(sesion_api, obra_id)) == 2
+
+    # Quitar un medio, con todo procesado, encola otro
+    for trabajo in await _analisis_de(sesion_api, obra_id):
+        trabajo.status = "done"
+    await sesion_api.flush()
+    r = await cliente.patch(ruta, json={"medios": [str(segundo.id)]})
+    assert r.status_code == 200, r.text
+    assert len(await _analisis_de(sesion_api, obra_id)) == 3

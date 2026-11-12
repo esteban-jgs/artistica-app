@@ -2,7 +2,7 @@
 
 import functools
 
-from src.core.config import settings
+from src.core.config import ENTORNOS_PRODUCCION, settings
 from src.ia.contrato import ProveedorIA
 from src.ia.falsa import ProveedorIAFalso
 from src.ia.gemini import ProveedorGemini
@@ -14,6 +14,8 @@ def construir_proveedor_ia(nombre: str) -> ProveedorIA:
     """Construye el proveedor indicado. Falla con un mensaje claro si falta algo."""
     normalizado = nombre.strip().lower()
     if normalizado == "falsa":
+        if settings.ENVIRONMENT.strip().lower() in ENTORNOS_PRODUCCION:
+            raise ValueError("IA_PROVEEDOR=falsa no se permite en produccion")
         return ProveedorIAFalso()
     if normalizado == "gemini":
         clave = settings.GEMINI_API_KEY
