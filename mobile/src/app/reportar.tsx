@@ -21,8 +21,7 @@ import { intentar, mensajeDeError } from '@/lib/intentar';
 import { colorDe } from '@/lib/publicaciones';
 import {
   DETALLE_MAXIMO,
-  detalleConOriginal,
-  LUGAR_DEL_ORIGINAL,
+  idDelPerfil,
   MOTIVOS,
   type MotivoReporte,
   type ObjetivoReporte,
@@ -39,6 +38,7 @@ const QUE: Record<ObjetivoReporte, string> = {
   servicio: 'este servicio',
   perfil: 'este perfil',
   medio: 'esta imagen',
+  resena: 'esta reseña',
 };
 
 // Reportar contenido (POST /reportes). Lo revisa una persona de moderacion:
@@ -70,14 +70,18 @@ export default function ReportarScreen() {
     }
     setEnviando(true);
     setError(null);
-    const texto = detalleConOriginal(motivo === 'plagio' ? (original?.handle ?? null) : null, detalle);
+    const texto = detalle.trim();
     const reporte = {
       objetivo_tipo: params.tipo,
       objetivo_id: params.id,
       motivo,
       ...(texto ? { detalle: texto } : {}),
     };
-    const resultado = await intentar(() => reportar(reporte));
+    // El id del original se pide recien al enviar: la busqueda solo trae el usuario
+    const resultado = await intentar(async () => {
+      const originalId = motivo === 'plagio' && original ? await idDelPerfil(original.handle) : undefined;
+      return reportar({ ...reporte, ...(originalId ? { original_perfil_id: originalId } : {}) });
+    });
     setEnviando(false);
     // Si ya lo habias reportado, para la persona es lo mismo: queda registrado
     const yaReportado = !resultado.ok && resultado.error instanceof ApiError && resultado.error.status === 409;
@@ -187,7 +191,7 @@ export default function ReportarScreen() {
                 }
                 placeholderTextColor={colors.stone[700]}
                 multiline
-                maxLength={motivo === 'plagio' ? DETALLE_MAXIMO - LUGAR_DEL_ORIGINAL : DETALLE_MAXIMO}
+                maxLength={DETALLE_MAXIMO}
                 className="min-h-20 rounded-xl bg-sand-50 px-4 py-3 text-cuerpo text-ink"
                 textAlignVertical="top"
               />

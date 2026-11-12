@@ -2,7 +2,7 @@ import { api } from '@/lib/api';
 
 // POST /reportes (lote 11). Moderacion lo revisa en la misma cola que las
 // marcas de la IA; nada se oculta solo por un reporte (principio 1)
-export type ObjetivoReporte = 'publicacion' | 'comentario' | 'obra' | 'servicio' | 'perfil' | 'medio';
+export type ObjetivoReporte = 'publicacion' | 'comentario' | 'obra' | 'servicio' | 'perfil' | 'medio' | 'resena';
 
 export type MotivoReporte = 'generado_por_ia' | 'contenido_sensible' | 'plagio' | 'spam' | 'acoso' | 'otro';
 
@@ -20,17 +20,12 @@ export const reportar = (datos: {
   objetivo_id: string;
   motivo: MotivoReporte;
   detalle?: string;
+  // Solo en un plagio (lote 17, E15): el perfil que se copió
+  original_perfil_id?: string;
 }) => api<{ id: string; estado: string }>('/reportes', { method: 'POST', body: datos });
 
-// Plagio: a quien le copiaron. La API todavia no tiene un campo para el
-// original (E15 en docs/pendientes.md), asi que va al principio del detalle
-// con un formato fijo que moderacion puede leer: "Original: @handle"
-export const DETALLE_MAXIMO = 500;
-// "Original: @" mas un handle de hasta 30 y el salto de linea
-export const LUGAR_DEL_ORIGINAL = 45;
+// Plagio: a quien le copiaron. La busqueda no trae el id del perfil; se pide
+// por su usuario al enviar, y va en original_perfil_id (lote 17, E15)
+export const idDelPerfil = async (handle: string) => (await api<{ id: string }>(`/perfiles/${handle}`)).id;
 
-export function detalleConOriginal(original: string | null, detalle: string) {
-  const texto = detalle.trim();
-  if (!original) return texto;
-  return texto ? `Original: @${original}\n${texto}` : `Original: @${original}`;
-}
+export const DETALLE_MAXIMO = 500;
