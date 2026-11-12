@@ -16,7 +16,7 @@ import { colors, NOTE_SHADOW } from '@/theme';
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-2">
-      <Text className="px-1 text-xs font-semibold uppercase text-sand-50" style={{ letterSpacing: 1 }}>
+      <Text className="px-1 text-meta font-semibold uppercase text-sand-50" style={{ letterSpacing: 1 }}>
         {title}
       </Text>
       <View className="overflow-hidden rounded-xl bg-sand-50" style={NOTE_SHADOW}>
@@ -52,10 +52,10 @@ function Row({
           : 'flex-row items-center gap-3 border-b border-sand-200 px-4 py-3.5 active:bg-sand-200'
       }>
       <Ionicons name={icon} size={20} color={tint} />
-      <Text className="flex-1 text-base" style={{ color: tint }}>
+      <Text className="flex-1 text-destacado" style={{ color: tint }}>
         {label}
       </Text>
-      {detail !== undefined && <Text className="text-sm text-stone-700">{detail}</Text>}
+      {detail !== undefined && <Text className="text-cuerpo text-stone-700">{detail}</Text>}
       {!destructive && <Ionicons name="chevron-forward" size={18} color={colors.stone[600]} />}
     </Pressable>
   );
@@ -126,7 +126,7 @@ export default function AjustesScreen() {
           <Row icon="log-out-outline" label="Cerrar sesión" destructive last onPress={signOut} />
         </Section>
 
-        <Text className="text-center text-xs text-sand-100">
+        <Text className="text-center text-meta text-sand-100">
           Artística {Constants.expoConfig?.version ?? ''} · Solo arte hecho por personas
         </Text>
       </Animated.ScrollView>
@@ -137,7 +137,7 @@ export default function AjustesScreen() {
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>
+            <Text className="text-destacado font-semibold" style={{ color }}>
               Ajustes
             </Text>
             <View style={{ width: 24 }} />

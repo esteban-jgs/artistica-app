@@ -26,9 +26,9 @@ function toHandle(text: string) {
 function Field({ label, error, children }: { label: string; error?: string | null; children: ReactNode }) {
   return (
     <View className="gap-2">
-      <Text className="text-xs font-semibold uppercase text-stone-700">{label}</Text>
+      <Text className="text-meta font-semibold uppercase text-stone-700">{label}</Text>
       {children}
-      {error && <Text className="text-xs text-accent-dark">{error}</Text>}
+      {error && <Text className="text-meta text-accent-dark">{error}</Text>}
     </View>
   );
 }
@@ -57,8 +57,8 @@ function AccountType({
           : 'flex-1 gap-1.5 rounded-2xl border-2 border-transparent bg-sand-50 p-3'
       }>
       <Ionicons name={icon} size={20} color={selected ? colors.accent.DEFAULT : colors.stone[700]} />
-      <Text className="text-sm font-semibold text-ink">{title}</Text>
-      <Text className="text-xs text-stone-700">{description}</Text>
+      <Text className="text-cuerpo font-semibold text-ink">{title}</Text>
+      <Text className="text-meta text-stone-700">{description}</Text>
     </Pressable>
   );
 }
@@ -176,7 +176,7 @@ export default function RegistroScreen() {
     else router.replace('/');
   };
 
-  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-destacado text-ink';
   const show = (error: string | null, value: string) => (submitted || value !== '' ? error : null);
 
   return (
@@ -194,10 +194,10 @@ export default function RegistroScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View className="gap-1">
-              <Text className="font-serif text-4xl italic text-ink">
+              <Text className="font-serif text-display italic text-ink">
                 {completing ? 'Completá tu perfil' : 'Creá tu cuenta'}
               </Text>
-              <Text className="text-sm text-stone-700">
+              <Text className="text-cuerpo text-stone-700">
                 {completing
                   ? 'Tu correo ya está confirmado. Solo falta cómo te van a ver en Artística.'
                   : 'Publicar, abrir comisiones y recibir pedidos no tiene costo.'}
@@ -235,7 +235,7 @@ export default function RegistroScreen() {
 
             <Field label="Usuario" error={show(handleProblem, handle)}>
               <View className="flex-row items-center rounded-xl bg-sand-50 px-4">
-                <Text className="text-base text-stone-700">@</Text>
+                <Text className="text-destacado text-stone-700">@</Text>
                 <TextInput
                   accessibilityLabel="Usuario"
                   value={handle}
@@ -246,7 +246,7 @@ export default function RegistroScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   maxLength={30}
-                  className="flex-1 py-3 text-base text-ink"
+                  className="flex-1 py-3 text-destacado text-ink"
                 />
               </View>
             </Field>
@@ -275,7 +275,7 @@ export default function RegistroScreen() {
                       onChangeText={setPassword}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
-                      className="flex-1 px-4 py-3 text-base text-ink"
+                      className="flex-1 px-4 py-3 text-destacado text-ink"
                     />
                     <Pressable
                       accessibilityRole="button"
@@ -293,7 +293,7 @@ export default function RegistroScreen() {
               </>
             )}
 
-            {serverError && <Text className="text-sm text-accent-dark">{serverError}</Text>}
+            {serverError && <Text className="text-cuerpo text-accent-dark">{serverError}</Text>}
 
             <Pressable
               accessibilityRole="button"
@@ -304,12 +304,12 @@ export default function RegistroScreen() {
                   ? 'items-center rounded-full bg-accent py-3.5'
                   : 'items-center rounded-full bg-accent/40 py-3.5'
               }>
-              <Text className="text-base font-semibold text-sand-50">
+              <Text className="text-destacado font-semibold text-sand-50">
                 {sending ? 'Creando…' : completing ? 'Listo' : 'Crear cuenta'}
               </Text>
             </Pressable>
 
-            <Text className="text-center text-xs text-stone-700">
+            <Text className="text-center text-meta text-stone-700">
               Al crear tu cuenta aceptás que en Artística solo se publica arte hecho por personas.
             </Text>
 
@@ -318,7 +318,7 @@ export default function RegistroScreen() {
                 accessibilityRole="button"
                 onPress={() => router.replace('/ingresar')}
                 className="items-center py-2">
-                <Text className="text-sm text-stone-800">
+                <Text className="text-cuerpo text-stone-800">
                   ¿Ya tenés cuenta? <Text className="font-semibold text-accent-dark">Ingresá</Text>
                 </Text>
               </Pressable>

@@ -83,10 +83,10 @@ export default function SeguidoresScreen() {
             <Avatar initial={item.nombre.charAt(0).toUpperCase()} color={colorDe(item.handle)} size={40} uri={item.foto_url} />
             <View className="flex-1">
               <View className="flex-row items-center gap-1">
-                <Text className="text-sm font-semibold text-ink">{item.nombre}</Text>
+                <Text className="text-cuerpo font-semibold text-ink">{item.nombre}</Text>
                 {item.verificado && <Ionicons name="checkmark-circle" size={14} color={colors.accent.DEFAULT} />}
               </View>
-              <Text className="text-xs text-stone-700">
+              <Text className="text-meta text-stone-700">
                 @{item.handle}
                 {item.es_artista ? ' · Artista' : ''}
               </Text>
@@ -102,7 +102,7 @@ export default function SeguidoresScreen() {
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>
+            <Text className="text-destacado font-semibold" style={{ color }}>
               {TITULOS[lista]}
             </Text>
             <View style={{ width: 24 }} />

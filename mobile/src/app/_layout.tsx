@@ -25,16 +25,16 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
     <View className="flex-1 items-center justify-center gap-3 bg-sand-100 px-8">
       <Ionicons name="bandage-outline" size={44} color={colors.accent.DEFAULT} />
-      <Text className="text-center font-serif text-2xl italic text-ink">Algo salió mal</Text>
-      <Text className="text-center text-sm text-stone-700">
+      <Text className="text-center font-serif text-encabezado italic text-ink">Algo salió mal</Text>
+      <Text className="text-center text-cuerpo text-stone-700">
         Esta pantalla tuvo un problema. Podés reintentar o volver al inicio.
       </Text>
       <View className="mt-2 flex-row gap-2">
         <Pressable accessibilityRole="button" onPress={retry} className="rounded-full bg-accent px-6 py-3">
-          <Text className="text-sm font-semibold text-sand-50">Reintentar</Text>
+          <Text className="text-cuerpo font-semibold text-sand-50">Reintentar</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/')} className="rounded-full bg-sand-200 px-6 py-3">
-          <Text className="text-sm font-semibold text-ink">Ir al inicio</Text>
+          <Text className="text-cuerpo font-semibold text-ink">Ir al inicio</Text>
         </Pressable>
       </View>
     </View>

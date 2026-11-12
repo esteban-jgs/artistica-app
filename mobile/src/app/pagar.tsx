@@ -39,7 +39,7 @@ function PagarDemo() {
   if (!commission?.quote) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-sand-100">
-        <Text className="text-sm text-stone-700">No hay nada para pagar.</Text>
+        <Text className="text-cuerpo text-stone-700">No hay nada para pagar.</Text>
       </SafeAreaView>
     );
   }
@@ -60,15 +60,15 @@ function PagarDemo() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-sand-100 px-8">
         <Ionicons name="checkmark-circle" size={56} color={colors.sage} />
-        <Text className="text-center text-xl font-semibold text-ink">Anticipo pagado</Text>
-        <Text className="text-center text-sm text-stone-700">
+        <Text className="text-center text-titulo font-semibold text-ink">Anticipo pagado</Text>
+        <Text className="text-center text-cuerpo text-stone-700">
           {commission.counterpart.name} ya puede empezar. Te avisamos cuando entregue la vista previa.
         </Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.back()}
           className="mt-3 rounded-full bg-accent px-8 py-3">
-          <Text className="text-sm font-semibold text-sand-50">Volver al encargo</Text>
+          <Text className="text-cuerpo font-semibold text-sand-50">Volver al encargo</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -79,35 +79,35 @@ function PagarDemo() {
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={phase === 'processing'}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Pagar anticipo</Text>
+          <Text className="text-destacado font-semibold text-ink">Pagar anticipo</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <ScrollView contentContainerClassName="gap-4 p-5" showsVerticalScrollIndicator={false}>
           <View className="gap-1">
-            <Text className="text-xs text-stone-700">Pedido a {commission.counterpart.name}</Text>
-            <Text className="text-base font-semibold text-ink">{commission.title}</Text>
+            <Text className="text-meta text-stone-700">Pedido a {commission.counterpart.name}</Text>
+            <Text className="text-destacado font-semibold text-ink">{commission.title}</Text>
           </View>
 
           <View className="gap-2 rounded-2xl bg-sand-50 p-4">
             <View className="flex-row justify-between">
-              <Text className="text-sm text-stone-800">Precio acordado</Text>
-              <Text className="text-sm text-ink">{formatColones(quote.price)}</Text>
+              <Text className="text-cuerpo text-stone-800">Precio acordado</Text>
+              <Text className="text-cuerpo text-ink">{formatColones(quote.price)}</Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-sm font-semibold text-ink">Anticipo hoy ({quote.depositPercent}%)</Text>
-              <Text className="text-sm font-bold text-ink">{formatColones(deposit)}</Text>
+              <Text className="text-cuerpo font-semibold text-ink">Anticipo hoy ({quote.depositPercent}%)</Text>
+              <Text className="text-cuerpo font-bold text-ink">{formatColones(deposit)}</Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-sm text-stone-800">Saldo al aprobar la vista previa</Text>
-              <Text className="text-sm text-ink">{formatColones(balanceOf(quote))}</Text>
+              <Text className="text-cuerpo text-stone-800">Saldo al aprobar la vista previa</Text>
+              <Text className="text-cuerpo text-ink">{formatColones(balanceOf(quote))}</Text>
             </View>
           </View>
 
           <View className="gap-2">
-            <Text className="text-xs font-semibold uppercase text-stone-700">Método de pago</Text>
+            <Text className="text-meta font-semibold uppercase text-stone-700">Método de pago</Text>
             {METHODS.map((item) => {
               const selected = item.id === method;
               return (
@@ -122,7 +122,7 @@ function PagarDemo() {
                       : 'flex-row items-center gap-3 rounded-2xl border-2 border-transparent bg-sand-50 p-4'
                   }>
                   <Ionicons name={item.icon} size={20} color={colors.ink.DEFAULT} />
-                  <Text className="flex-1 text-sm text-ink">{item.label}</Text>
+                  <Text className="flex-1 text-cuerpo text-ink">{item.label}</Text>
                   <Ionicons
                     name={selected ? 'radio-button-on' : 'radio-button-off'}
                     size={20}
@@ -136,11 +136,11 @@ function PagarDemo() {
           <View className="gap-2 rounded-2xl bg-sage/10 p-4">
             <View className="flex-row items-center gap-2">
               <Ionicons name="shield-checkmark" size={18} color={colors.sage} />
-              <Text className="text-sm font-semibold text-ink">Pago protegido por Artística</Text>
+              <Text className="text-cuerpo font-semibold text-ink">Pago protegido por Artística</Text>
             </View>
-            <Text className="text-xs text-ink">• El anticipo le paga a {commission.counterpart.name} por empezar.</Text>
-            <Text className="text-xs text-ink">• El saldo solo se cobra cuando aprobás la vista previa.</Text>
-            <Text className="text-xs text-ink">• Si no entrega lo acordado, podés abrir una disputa.</Text>
+            <Text className="text-meta text-ink">• El anticipo le paga a {commission.counterpart.name} por empezar.</Text>
+            <Text className="text-meta text-ink">• El saldo solo se cobra cuando aprobás la vista previa.</Text>
+            <Text className="text-meta text-ink">• Si no entrega lo acordado, podés abrir una disputa.</Text>
           </View>
         </ScrollView>
 
@@ -151,7 +151,7 @@ function PagarDemo() {
             disabled={phase === 'processing'}
             className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3.5">
             {phase === 'processing' && <ActivityIndicator color={colors.sand[50]} />}
-            <Text className="text-base font-semibold text-sand-50">
+            <Text className="text-destacado font-semibold text-sand-50">
               {phase === 'processing' ? 'Procesando…' : `Pagar ${formatColones(deposit)}`}
             </Text>
           </Pressable>
@@ -197,10 +197,10 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-sand-100 px-8">
         <Ionicons name="checkmark-circle" size={56} color={colors.sage} />
-        <Text className="text-center text-xl font-semibold text-ink">
+        <Text className="text-center text-titulo font-semibold text-ink">
           {cobro === 'anticipo' ? 'Anticipo pagado' : 'Saldo autorizado'}
         </Text>
-        <Text className="text-center text-sm text-stone-700">
+        <Text className="text-center text-cuerpo text-stone-700">
           {cobro === 'anticipo'
             ? `${datos?.artista.nombre ?? 'El artista'} ya puede empezar. Te avisamos cuando entregue la vista previa.`
             : 'El saldo queda retenido y se cobra recién cuando apruebes el trabajo.'}
@@ -209,7 +209,7 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
           accessibilityRole="button"
           onPress={() => router.back()}
           className="mt-3 rounded-full bg-accent px-8 py-3">
-          <Text className="text-sm font-semibold text-sand-50">Volver al encargo</Text>
+          <Text className="text-cuerpo font-semibold text-sand-50">Volver al encargo</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -220,9 +220,9 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={pago.isPending}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">
+          <Text className="text-destacado font-semibold text-ink">
             {cobro === 'anticipo' ? 'Pagar anticipo' : 'Autorizar saldo'}
           </Text>
           <View style={{ width: 60 }} />
@@ -230,15 +230,15 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
 
         <ScrollView contentContainerClassName="gap-5 p-5">
           <View className="items-center gap-1 rounded-2xl bg-sand-50 p-5">
-            <Text className="text-xs font-semibold uppercase text-stone-700">
+            <Text className="text-meta font-semibold uppercase text-stone-700">
               {cobro === 'anticipo' ? 'Anticipo' : 'Saldo'}
             </Text>
-            <Text className="font-serif text-4xl italic text-ink">{monto ? colones(monto) : '…'}</Text>
-            {datos && <Text className="text-center text-xs text-stone-700">{datos.descripcion}</Text>}
+            <Text className="font-serif text-display italic text-ink">{monto ? colones(monto) : '…'}</Text>
+            {datos && <Text className="text-center text-meta text-stone-700">{datos.descripcion}</Text>}
           </View>
 
           <View className="gap-2">
-            <Text className="text-xs font-semibold uppercase text-stone-700">Tarjeta de la demo</Text>
+            <Text className="text-meta font-semibold uppercase text-stone-700">Tarjeta de la demo</Text>
             {METODOS_DEMO.map((item) => (
               <Pressable
                 key={item.id}
@@ -256,12 +256,12 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
                   color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]}
                 />
                 <View className="flex-1">
-                  <Text className="text-sm font-semibold text-ink">{item.label}</Text>
-                  <Text className="text-xs text-stone-700">{item.detalle}</Text>
+                  <Text className="text-cuerpo font-semibold text-ink">{item.label}</Text>
+                  <Text className="text-meta text-stone-700">{item.detalle}</Text>
                 </View>
               </Pressable>
             ))}
-            <Text className="text-xs text-stone-700">
+            <Text className="text-meta text-stone-700">
               La pasarela es simulada: ninguna tarjeta real se cobra. Con la verificación del banco se abre su página;
               tocá Aprobar y la app vuelve sola.
             </Text>
@@ -270,13 +270,13 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
           {(resultado?.resultado === 'rechazado' || error) && (
             <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
               <Ionicons name="close-circle-outline" size={18} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-sm text-accent-dark">{resultado?.mensaje ?? error}</Text>
+              <Text className="flex-1 text-cuerpo text-accent-dark">{resultado?.mensaje ?? error}</Text>
             </View>
           )}
           {resultado?.resultado === 'requiere_accion' && (
             <View className="flex-row items-center gap-2 rounded-xl bg-gold/20 px-4 py-3">
               <Ionicons name="time-outline" size={18} color={colors.ink[700]} />
-              <Text className="flex-1 text-sm text-ink">
+              <Text className="flex-1 text-cuerpo text-ink">
                 El banco todavía no confirmó la verificación. Si la completaste, tocá Pagar otra vez para revisarla.
               </Text>
             </View>
@@ -296,7 +296,7 @@ function PagarApi({ id, cobro }: { id: string; cobro: 'anticipo' | 'saldo' }) {
             {pago.isPending ? (
               <ActivityIndicator color={colors.sand[50]} />
             ) : (
-              <Text className="text-base font-semibold text-sand-50">
+              <Text className="text-destacado font-semibold text-sand-50">
                 {cobro === 'anticipo' ? 'Pagar' : 'Autorizar'} {monto ? colones(monto) : ''}
               </Text>
             )}
@@ -357,33 +357,33 @@ function PagarObra({
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={compra.isPending}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">La quiero</Text>
+          <Text className="text-destacado font-semibold text-ink">La quiero</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <ScrollView contentContainerClassName="gap-5 p-5">
           <View className="items-center gap-1 rounded-2xl bg-sand-50 p-5">
-            <Text className="text-xs font-semibold uppercase text-stone-700">{datos?.titulo ?? titulo ?? 'Obra'}</Text>
-            <Text className="font-serif text-4xl italic text-ink">{precioReal ? colones(precioReal) : '…'}</Text>
+            <Text className="text-meta font-semibold uppercase text-stone-700">{datos?.titulo ?? titulo ?? 'Obra'}</Text>
+            <Text className="font-serif text-display italic text-ink">{precioReal ? colones(precioReal) : '…'}</Text>
             {(datos?.artista_handle || artista) && (
-              <Text className="text-xs text-stone-700">De {datos ? `@${datos.artista_handle}` : artista}</Text>
+              <Text className="text-meta text-stone-700">De {datos ? `@${datos.artista_handle}` : artista}</Text>
             )}
             {datos && !aLaVenta && (
-              <Text className="mt-1 text-center text-sm font-semibold text-accent-dark">
+              <Text className="mt-1 text-center text-cuerpo font-semibold text-accent-dark">
                 {datos.estado === 'vendida' ? 'Esta obra ya se vendió.' : 'Esta obra no está a la venta.'}
               </Text>
             )}
-            {obra.isError && <Text className="mt-1 text-center text-sm text-accent-dark">No pudimos cargar la obra.</Text>}
+            {obra.isError && <Text className="mt-1 text-center text-cuerpo text-accent-dark">No pudimos cargar la obra.</Text>}
           </View>
-          <Text className="text-sm text-stone-800">
+          <Text className="text-cuerpo text-stone-800">
             El monto queda reservado en tu tarjeta y se cobra recién cuando el artista envía la obra. Si no la envía, la
             reserva se libera.
           </Text>
 
           <View className="gap-2">
-            <Text className="text-xs font-semibold uppercase text-stone-700">Tarjeta de la demo</Text>
+            <Text className="text-meta font-semibold uppercase text-stone-700">Tarjeta de la demo</Text>
             {METODOS_DEMO.map((item) => (
               <Pressable
                 key={item.id}
@@ -401,8 +401,8 @@ function PagarObra({
                   color={metodo === item.id ? colors.accent.DEFAULT : colors.stone[700]}
                 />
                 <View className="flex-1">
-                  <Text className="text-sm font-semibold text-ink">{item.label}</Text>
-                  <Text className="text-xs text-stone-700">{item.detalle}</Text>
+                  <Text className="text-cuerpo font-semibold text-ink">{item.label}</Text>
+                  <Text className="text-meta text-stone-700">{item.detalle}</Text>
                 </View>
               </Pressable>
             ))}
@@ -411,7 +411,7 @@ function PagarObra({
           {(resultado?.resultado === 'rechazado' || compra.error) && (
             <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
               <Ionicons name="close-circle-outline" size={18} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-sm text-accent-dark">
+              <Text className="flex-1 text-cuerpo text-accent-dark">
                 {resultado?.mensaje ?? compra.error?.message ?? 'No se pudo completar la compra.'}
               </Text>
             </View>
@@ -431,7 +431,7 @@ function PagarObra({
             {compra.isPending ? (
               <ActivityIndicator color={colors.sand[50]} />
             ) : (
-              <Text className="text-base font-semibold text-sand-50">
+              <Text className="text-destacado font-semibold text-sand-50">
                 {precioReal ? `Reservar por ${colones(precioReal)}` : 'Cargando la obra…'}
               </Text>
             )}

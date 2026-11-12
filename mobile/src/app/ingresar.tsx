@@ -55,7 +55,7 @@ export default function IngresarScreen() {
     );
   };
 
-  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-destacado text-ink';
 
   return (
     <View className="flex-1 bg-sand-100">
@@ -72,12 +72,12 @@ export default function IngresarScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View className="gap-1">
-              <Text className="font-serif text-4xl italic text-ink">Qué bueno verte</Text>
-              <Text className="text-sm text-stone-700">Ingresá para ver a quienes seguís y tus comisiones.</Text>
+              <Text className="font-serif text-display italic text-ink">Qué bueno verte</Text>
+              <Text className="text-cuerpo text-stone-700">Ingresá para ver a quienes seguís y tus comisiones.</Text>
             </View>
 
             <View className="gap-2">
-              <Text className="text-xs font-semibold uppercase text-stone-700">Correo</Text>
+              <Text className="text-meta font-semibold uppercase text-stone-700">Correo</Text>
               <TextInput
                 accessibilityLabel="Correo"
                 value={email}
@@ -93,7 +93,7 @@ export default function IngresarScreen() {
             </View>
 
             <View className="gap-2">
-              <Text className="text-xs font-semibold uppercase text-stone-700">Contraseña</Text>
+              <Text className="text-meta font-semibold uppercase text-stone-700">Contraseña</Text>
               <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
                 <TextInput
                   accessibilityLabel="Contraseña"
@@ -104,7 +104,7 @@ export default function IngresarScreen() {
                   }}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
-                  className="flex-1 px-4 py-3 text-base text-ink"
+                  className="flex-1 px-4 py-3 text-destacado text-ink"
                 />
                 <Pressable
                   accessibilityRole="button"
@@ -119,11 +119,11 @@ export default function IngresarScreen() {
                 </Pressable>
               </View>
               <Pressable accessibilityRole="button" onPress={forgotPassword} className="self-end py-1">
-                <Text className="text-xs font-semibold text-stone-800">¿Olvidaste tu contraseña?</Text>
+                <Text className="text-meta font-semibold text-stone-800">¿Olvidaste tu contraseña?</Text>
               </Pressable>
             </View>
 
-            {error && <Text className="text-sm text-accent-dark">{error}</Text>}
+            {error && <Text className="text-cuerpo text-accent-dark">{error}</Text>}
 
             <Pressable
               accessibilityRole="button"
@@ -134,14 +134,14 @@ export default function IngresarScreen() {
                   ? 'items-center rounded-full bg-accent py-3.5'
                   : 'items-center rounded-full bg-accent/40 py-3.5'
               }>
-              <Text className="text-base font-semibold text-sand-50">{sending ? 'Ingresando…' : 'Ingresar'}</Text>
+              <Text className="text-destacado font-semibold text-sand-50">{sending ? 'Ingresando…' : 'Ingresar'}</Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
               onPress={() => router.replace('/registro')}
               className="items-center py-2">
-              <Text className="text-sm text-stone-800">
+              <Text className="text-cuerpo text-stone-800">
                 ¿No tenés cuenta? <Text className="font-semibold text-accent-dark">Creala gratis</Text>
               </Text>
             </Pressable>

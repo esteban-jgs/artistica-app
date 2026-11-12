@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
-import { colors } from '@/theme';
+import { colors, tipografia } from '@/theme';
 
 type GlassButtonVariant = 'primary' | 'glass' | 'ghost';
 
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent.dark,
   },
   primaryLabel: {
-    fontSize: 15.5,
+    ...tipografia.destacado,
     fontWeight: '600',
     color: '#ffffff',
   },
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   glassLabel: {
-    fontSize: 14,
+    ...tipografia.cuerpo,
     fontWeight: '600',
     color: '#ffffff',
   },
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   ghostLabel: {
-    fontSize: 14,
+    ...tipografia.cuerpo,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.82)',
   },

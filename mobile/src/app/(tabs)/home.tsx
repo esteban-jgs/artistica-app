@@ -170,7 +170,7 @@ function ActionButton({
       hitSlop={4}
       className="h-10 min-w-10 flex-row items-center justify-center gap-1.5 rounded-full px-2 active:bg-sand-200">
       {children ?? (icon && <Ionicons name={icon} size={21} color={color} />)}
-      {count !== undefined && <Text className="text-sm font-medium text-stone-900">{count}</Text>}
+      {count !== undefined && <Text className="text-cuerpo font-medium text-stone-900">{count}</Text>}
     </Pressable>
   );
 }
@@ -229,13 +229,13 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
                 <Text className="font-semibold text-ink">{post.name}</Text>
                 {post.role !== '' && (
                   <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: roleColors[post.color].bg }}>
-                    <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
+                    <Text className="text-meta font-medium" style={{ color: roleColors[post.color].fg }}>
                       {post.role}
                     </Text>
                   </View>
                 )}
               </View>
-              <Text className="text-xs text-stone-700">{[post.time, post.place].filter(Boolean).join(' · ')}</Text>
+              <Text className="text-meta text-stone-700">{[post.time, post.place].filter(Boolean).join(' · ')}</Text>
             </View>
           </Pressable>
           <Pressable
@@ -332,7 +332,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
         </View>
 
         <Text
-          className="font-serif text-base italic leading-snug text-ink"
+          className="font-serif text-destacado italic text-ink"
           numberOfLines={captionExpanded ? undefined : 2}
           ellipsizeMode="tail">
           <Text style={{ color: roleColors[post.color].fg }}>— </Text>
@@ -340,11 +340,11 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
         </Text>
 
         <Pressable accessibilityRole="button" onPress={() => setCaptionExpanded((value) => !value)} hitSlop={4}>
-          <Text className="text-xs font-semibold text-stone-700">{captionExpanded ? 'Ver menos' : 'Ver más'}</Text>
+          <Text className="text-meta font-semibold text-stone-700">{captionExpanded ? 'Ver menos' : 'Ver más'}</Text>
         </Pressable>
 
         {post.tags.length > 0 && (
-          <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
+          <Text className="text-meta font-medium" style={{ color: roleColors[post.color].fg }}>
             {post.tags.map((tag) => `#${tag}`).join('  ')}
           </Text>
         )}
@@ -492,7 +492,7 @@ export default function InicioScreen() {
             <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/10">
               <Ionicons name="add" size={24} color={colors.accent.DEFAULT} />
             </View>
-            <Text className="flex-1 text-sm font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
+            <Text className="flex-1 text-cuerpo font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
           </Pressable>
         }
         ListEmptyComponent={emptyState}
@@ -529,7 +529,7 @@ export default function InicioScreen() {
                   contentFit="contain"
                   transition={0}
                 />
-                <Text className="font-serif text-2xl italic text-sand-50">Artística</Text>
+                <Text className="font-serif text-encabezado italic text-sand-50">Artística</Text>
               </View>
 
               <Animated.View
@@ -604,8 +604,8 @@ export default function InicioScreen() {
                 <Text
                   className={
                     tab === item
-                      ? 'text-center text-sm font-semibold text-sand-50'
-                      : 'text-center text-sm font-medium text-sand-200'
+                      ? 'text-center text-cuerpo font-semibold text-sand-50'
+                      : 'text-center text-cuerpo font-medium text-sand-200'
                   }>
                   {item === 'seguidos' ? 'Seguidos' : 'Para ti'}
                 </Text>

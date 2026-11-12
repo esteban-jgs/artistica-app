@@ -11,7 +11,7 @@ import { cargarMiPerfil } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useProfileStore } from '@/stores/profile-store';
-import { colors } from '@/theme';
+import { colors, tipografia } from '@/theme';
 
 function getGreeting(hour: number) {
   if (hour < 12) return 'Buenos días';
@@ -76,7 +76,7 @@ export default function AuthScreen() {
         <View style={{ gap: 10 }}>
           <Text
             style={{
-              fontSize: 12,
+              ...tipografia.meta,
               fontWeight: '600',
               letterSpacing: 2,
               textTransform: 'uppercase',
@@ -88,15 +88,15 @@ export default function AuthScreen() {
             style={{
               fontFamily: 'InstrumentSerif_400Regular_Italic',
               fontStyle: 'italic',
-              fontSize: 44,
+              ...tipografia.marca,
               color: colors.sand[50],
             }}>
             Artística
           </Text>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.sand[50] }}>
+          <Text style={{ ...tipografia.titulo, fontWeight: '700', color: colors.sand[50] }}>
             Acá tu talento se ve, se valora y se paga.
           </Text>
-          <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', lineHeight: 20 }}>
+          <Text style={{ ...tipografia.cuerpo, color: 'rgba(255,255,255,0.7)' }}>
             Publicá tu obra, construí comunidad con otros artistas y gestioná tus comisiones de
             forma segura.
           </Text>

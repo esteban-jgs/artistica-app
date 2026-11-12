@@ -32,7 +32,7 @@ function Bubble({ message }: { message: Message }) {
       <View className="my-1 items-center px-6">
         <View className="flex-row items-center gap-1.5 rounded-full bg-sand-200 px-3 py-1.5">
           <Ionicons name="shield-checkmark-outline" size={12} color={colors.stone[900]} />
-          <Text className="text-center text-xs text-stone-900">{message.text}</Text>
+          <Text className="text-center text-meta text-stone-900">{message.text}</Text>
         </View>
       </View>
     );
@@ -56,8 +56,8 @@ function Bubble({ message }: { message: Message }) {
             <Image source={{ uri: message.image }} style={{ width: 220, height: 160 }} />
           </Pressable>
         )}
-        <Text className={mine ? 'text-sm text-sand-50' : 'text-sm text-ink'}>{message.text}</Text>
-        <Text className={mine ? 'self-end text-[10px] text-sand-100' : 'self-end text-[10px] text-stone-600'}>
+        <Text className={mine ? 'text-cuerpo text-sand-50' : 'text-cuerpo text-ink'}>{message.text}</Text>
+        <Text className={mine ? 'self-end text-meta text-sand-100' : 'self-end text-meta text-stone-600'}>
           {clockTime(message.at)}
         </Text>
       </View>
@@ -86,7 +86,7 @@ function ChatDemo() {
   if (!conversation) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-sand-100">
-        <Text className="text-sm text-stone-700">Esta conversación ya no existe.</Text>
+        <Text className="text-cuerpo text-stone-700">Esta conversación ya no existe.</Text>
       </SafeAreaView>
     );
   }
@@ -124,7 +124,7 @@ function ChatDemo() {
             <Avatar initial={conversation.counterpart.initial} color={conversation.counterpart.color} size={38} />
             <View className="flex-1">
               <Text className="font-semibold text-ink">{conversation.counterpart.name}</Text>
-              <Text className="text-xs text-stone-700" numberOfLines={1}>
+              <Text className="text-meta text-stone-700" numberOfLines={1}>
                 {commission ? commission.title : 'Mensaje directo entre artistas'}
               </Text>
             </View>
@@ -138,11 +138,11 @@ function ChatDemo() {
             className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3">
             <StatusBadge status={commission.status} />
             <Text
-              className={step.mine ? 'flex-1 text-xs font-semibold text-accent-dark' : 'flex-1 text-xs text-stone-700'}
+              className={step.mine ? 'flex-1 text-meta font-semibold text-accent-dark' : 'flex-1 text-meta text-stone-700'}
               numberOfLines={1}>
               {step.text}
             </Text>
-            <Text className="text-xs font-semibold text-ink">Ver encargo</Text>
+            <Text className="text-meta font-semibold text-ink">Ver encargo</Text>
             <Ionicons name="chevron-forward" size={14} color={colors.ink.DEFAULT} />
           </Pressable>
         )}
@@ -162,7 +162,7 @@ function ChatDemo() {
           {showWarning && (
             <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-xl bg-gold/20 px-3 py-2">
               <Ionicons name="alert-circle-outline" size={16} color={colors.ink[700]} />
-              <Text className="flex-1 text-xs text-ink">{OFF_PLATFORM_WARNING}</Text>
+              <Text className="flex-1 text-meta text-ink">{OFF_PLATFORM_WARNING}</Text>
             </View>
           )}
 
@@ -174,7 +174,7 @@ function ChatDemo() {
               placeholder="Escribí un mensaje"
               placeholderTextColor={colors.stone[700]}
               multiline
-              className="max-h-28 flex-1 rounded-2xl bg-sand-50 px-4 py-2.5 text-sm text-ink"
+              className="max-h-28 flex-1 rounded-2xl bg-sand-50 px-4 py-2.5 text-cuerpo text-ink"
             />
             <Pressable
               accessibilityRole="button"
@@ -216,8 +216,8 @@ function BurbujaApi({ mensaje }: { mensaje: MensajeApi }) {
             ? 'max-w-[80%] gap-2 rounded-2xl rounded-br-md bg-accent p-3'
             : 'max-w-[80%] gap-2 rounded-2xl rounded-bl-md bg-sand-50 p-3'
         }>
-        <Text className={mine ? 'text-sm text-sand-50' : 'text-sm text-ink'}>{mensaje.texto}</Text>
-        <Text className={mine ? 'self-end text-[10px] text-sand-100' : 'self-end text-[10px] text-stone-600'}>
+        <Text className={mine ? 'text-cuerpo text-sand-50' : 'text-cuerpo text-ink'}>{mensaje.texto}</Text>
+        <Text className={mine ? 'self-end text-meta text-sand-100' : 'self-end text-meta text-stone-600'}>
           {hora(mensaje.created_at)}
         </Text>
       </View>
@@ -225,7 +225,7 @@ function BurbujaApi({ mensaje }: { mensaje: MensajeApi }) {
       {mensaje.aviso && (
         <View className="max-w-[85%] flex-row items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1">
           <Ionicons name="alert-circle-outline" size={12} color={colors.ink[700]} />
-          <Text className="text-[11px] text-ink">{mensaje.aviso}</Text>
+          <Text className="text-meta text-ink">{mensaje.aviso}</Text>
         </View>
       )}
     </View>
@@ -289,7 +289,7 @@ function ChatApi({ id }: { id: string }) {
             />
             <View className="flex-1">
               <Text className="font-semibold text-ink">{otro?.nombre ?? ' '}</Text>
-              <Text className="text-xs text-stone-700" numberOfLines={1}>
+              <Text className="text-meta text-stone-700" numberOfLines={1}>
                 {datos ? ESTADO_CONSULTA[datos.estado] : ' '}
               </Text>
             </View>
@@ -312,11 +312,11 @@ function ChatApi({ id }: { id: string }) {
             className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3">
             <Ionicons name="document-text-outline" size={16} color={colors.accent.DEFAULT} />
             <Text
-              className={paso.mio ? 'flex-1 text-xs font-semibold text-accent-dark' : 'flex-1 text-xs text-stone-700'}
+              className={paso.mio ? 'flex-1 text-meta font-semibold text-accent-dark' : 'flex-1 text-meta text-stone-700'}
               numberOfLines={1}>
               {paso.texto}
             </Text>
-            <Text className="text-xs font-semibold text-ink">Ver encargo</Text>
+            <Text className="text-meta font-semibold text-ink">Ver encargo</Text>
             <Ionicons name="chevron-forward" size={14} color={colors.ink.DEFAULT} />
           </Pressable>
         )}
@@ -326,7 +326,7 @@ function ChatApi({ id }: { id: string }) {
             onPress={() => router.push({ pathname: '/cotizar', params: { consultaId: id } })}
             className="mx-4 mt-3 flex-row items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3">
             <Ionicons name="pricetag-outline" size={16} color={colors.sand[50]} />
-            <Text className="text-sm font-semibold text-sand-50">Enviar cotización</Text>
+            <Text className="text-cuerpo font-semibold text-sand-50">Enviar cotización</Text>
           </Pressable>
         )}
 
@@ -349,7 +349,7 @@ function ChatApi({ id }: { id: string }) {
               <View className="my-1 items-center px-6">
                 <View className="flex-row items-center gap-1.5 rounded-full bg-sand-200 px-3 py-1.5">
                   <Ionicons name="shield-checkmark-outline" size={12} color={colors.stone[900]} />
-                  <Text className="text-center text-xs text-stone-900">
+                  <Text className="text-center text-meta text-stone-900">
                     El pago va protegido por ArtísTica. Acordá todo por acá.
                   </Text>
                 </View>
@@ -363,19 +363,19 @@ function ChatApi({ id }: { id: string }) {
           {mentionsOffPlatformPayment(draft) && (
             <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-xl bg-gold/20 px-3 py-2">
               <Ionicons name="alert-circle-outline" size={16} color={colors.ink[700]} />
-              <Text className="flex-1 text-xs text-ink">{OFF_PLATFORM_WARNING}</Text>
+              <Text className="flex-1 text-meta text-ink">{OFF_PLATFORM_WARNING}</Text>
             </View>
           )}
           {sendError && (
             <View className="mx-4 mb-2 flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
               <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-xs text-accent-dark">{sendError}</Text>
+              <Text className="flex-1 text-meta text-accent-dark">{sendError}</Text>
             </View>
           )}
 
           {cerrada ? (
             <View className="items-center border-t border-sand-300 px-4 py-4">
-              <Text className="text-sm text-stone-700">Esta consulta está descartada.</Text>
+              <Text className="text-cuerpo text-stone-700">Esta consulta está descartada.</Text>
             </View>
           ) : (
             <View className="flex-row items-end gap-2 border-t border-sand-300 px-4 py-2.5">
@@ -390,7 +390,7 @@ function ChatApi({ id }: { id: string }) {
                 placeholderTextColor={colors.stone[700]}
                 maxLength={2000}
                 multiline
-                className="max-h-28 flex-1 rounded-2xl bg-sand-50 px-4 py-2.5 text-sm text-ink"
+                className="max-h-28 flex-1 rounded-2xl bg-sand-50 px-4 py-2.5 text-cuerpo text-ink"
               />
               <Pressable
                 accessibilityRole="button"

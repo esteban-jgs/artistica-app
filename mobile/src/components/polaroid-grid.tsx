@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { colors, NOTE_SHADOW } from '@/theme';
+import { colors, NOTE_SHADOW, tipografia } from '@/theme';
 
 export type PolaroidItem = { id: string; image: string; caption?: string };
 
@@ -33,8 +33,8 @@ const DROPS = [0, 7, 3, 9, 2, 6, 4, 0, 8];
 // La letra no crece con la foto: mismo tamano en una o dos columnas, y
 // hasta dos lineas para que la frase se lea. En tres columnas la franja
 // queda muy chica y la foto va sin texto, como muchas polaroids reales.
-const CAPTION_SIZE = 13;
-const CAPTION_LINE = 16;
+const CAPTION_SIZE = tipografia.cuerpo.fontSize;
+const CAPTION_LINE = tipografia.cuerpo.lineHeight;
 
 function ColumnsGlyph({ count, color }: { count: Columns; color: string }) {
   return (

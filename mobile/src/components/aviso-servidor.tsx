@@ -21,7 +21,7 @@ export function AvisoServidor() {
       <GlassSurface radius={999} style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
         <View className="flex-row items-center gap-2" accessibilityLiveRegion="polite">
           <ActivityIndicator size="small" color={colors.sand[50]} />
-          <Text className="text-xs font-semibold text-sand-50">Despertando el servidor, puede tardar un minuto…</Text>
+          <Text className="text-meta font-semibold text-sand-50">Despertando el servidor, puede tardar un minuto…</Text>
         </View>
       </GlassSurface>
     </Animated.View>

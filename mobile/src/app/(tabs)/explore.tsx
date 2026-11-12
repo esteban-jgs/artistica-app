@@ -121,7 +121,7 @@ export default function ExplorarScreen() {
     }
     return (
       <View className="mx-1 mt-2 items-center rounded-2xl bg-sand-50 py-12" style={NOTE_SHADOW}>
-        <Text className="text-sm text-stone-700">No encontramos nada con esos filtros.</Text>
+        <Text className="text-cuerpo text-stone-700">No encontramos nada con esos filtros.</Text>
       </View>
     );
   })();
@@ -171,7 +171,7 @@ export default function ExplorarScreen() {
             <Image source={{ uri: item.image }} className="aspect-square w-full" recyclingKey={item.id} />
             {(item.remote ? item.remote.newTalent : NEW_TALENT.includes(item.name)) && (
               <View className="absolute left-2 top-2 rounded-full bg-sand-50/90 px-2 py-0.5">
-                <Text className="text-[10px] font-semibold text-sage">Nuevo talento</Text>
+                <Text className="text-meta font-semibold text-sage">Nuevo talento</Text>
               </View>
             )}
             {item.acceptsCommissions && (
@@ -180,7 +180,7 @@ export default function ExplorarScreen() {
               </View>
             )}
             <View className="absolute inset-x-0 bottom-0 bg-ink/45 px-2.5 py-1.5">
-              <Text className="text-xs font-semibold text-sand-50" numberOfLines={1}>
+              <Text className="text-meta font-semibold text-sand-50" numberOfLines={1}>
                 {item.name}
               </Text>
             </View>
@@ -202,7 +202,7 @@ export default function ExplorarScreen() {
             onChangeText={setQuery}
             placeholder="Buscar artistas, obras…"
             placeholderTextColor={colors.stone[700]}
-            className="flex-1 text-sm text-ink"
+            className="flex-1 text-cuerpo text-ink"
           />
           <Pressable
             onPress={() => setOnlyOpen((value) => !value)}
@@ -225,7 +225,7 @@ export default function ExplorarScreen() {
             onPress={() => setOnlyOpen(false)}
             className="flex-row items-center gap-1.5 self-start rounded-full bg-gold/20 px-3 py-1.5">
             <Ionicons name="cash-outline" size={14} color={colors.ink.DEFAULT} />
-            <Text className="text-xs font-semibold text-ink">Solo abiertos a comisiones</Text>
+            <Text className="text-meta font-semibold text-ink">Solo abiertos a comisiones</Text>
             <Ionicons name="close" size={14} color={colors.ink.DEFAULT} />
           </Pressable>
         )}
@@ -237,7 +237,7 @@ export default function ExplorarScreen() {
               key={item}
               onPress={() => setCategory(item)}
               className={item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'}>
-              <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+              <Text className={item === category ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                 {item}
               </Text>
             </Pressable>

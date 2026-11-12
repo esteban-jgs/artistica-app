@@ -114,8 +114,8 @@ export default function BibliotecaScreen() {
               <Text
                 className={
                   list === item
-                    ? 'text-center text-sm font-semibold text-sand-50'
-                    : 'text-center text-sm font-medium text-sand-200'
+                    ? 'text-center text-cuerpo font-semibold text-sand-50'
+                    : 'text-center text-cuerpo font-medium text-sand-200'
                 }>
                 {LISTS[item].label}
               </Text>
@@ -130,7 +130,7 @@ export default function BibliotecaScreen() {
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>
+            <Text className="text-destacado font-semibold" style={{ color }}>
               Tu colección
             </Text>
             <View style={{ width: 24 }} />

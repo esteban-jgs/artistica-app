@@ -66,7 +66,7 @@ export default function VerObraScreen() {
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <SafeAreaView style={{ flex: 1 }}>
         <View className="flex-row items-center justify-between px-5 py-3">
-          <Text className="text-sm font-medium text-sand-50">{authorName ?? ''}</Text>
+          <Text className="text-cuerpo font-medium text-sand-50">{authorName ?? ''}</Text>
           <View className="flex-row items-center gap-5">
             {obraId && !isDemo && authorHandle !== ownHandle && (
               <Pressable
@@ -94,7 +94,7 @@ export default function VerObraScreen() {
 
         {similares.data && similares.data.length > 0 && (
           <View className="gap-2 pt-3">
-            <Text className="px-5 text-xs font-semibold uppercase text-sand-200">Obras con un estilo parecido</Text>
+            <Text className="px-5 text-meta font-semibold uppercase text-sand-200">Obras con un estilo parecido</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-5">
               {similares.data.map((obra) => {
                 const foto = obra.medios[0];
@@ -128,14 +128,14 @@ export default function VerObraScreen() {
 
         {(caption || showArtist) && (
           <View className="gap-3 px-5 pb-6 pt-3">
-            {caption && <Text className="text-sm text-sand-100">{caption}</Text>}
+            {caption && <Text className="text-cuerpo text-sand-100">{caption}</Text>}
             {showArtist && (
               <View className="flex-row gap-2">
                 <Pressable
                   accessibilityRole="button"
                   onPress={openArtist}
                   className="flex-1 items-center rounded-full bg-sand-50/15 py-3">
-                  <Text className="text-sm font-semibold text-sand-50">Ver perfil de {authorName}</Text>
+                  <Text className="text-cuerpo font-semibold text-sand-50">Ver perfil de {authorName}</Text>
                 </Pressable>
                 {aLaVenta ? (
                   <Pressable
@@ -153,7 +153,7 @@ export default function VerObraScreen() {
                     }
                     className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
                     <Ionicons name="bag-handle-outline" size={15} color={colors.ink.DEFAULT} />
-                    <Text className="text-sm font-semibold text-ink">La quiero · {colones(aLaVenta.precio)}</Text>
+                    <Text className="text-cuerpo font-semibold text-ink">La quiero · {colones(aLaVenta.precio)}</Text>
                   </Pressable>
                 ) : (
                   acceptsCommissions === '1' && (
@@ -162,7 +162,7 @@ export default function VerObraScreen() {
                       onPress={requestCommission}
                       className="flex-row items-center gap-1.5 rounded-full bg-gold px-4 py-3">
                       <Ionicons name="cash-outline" size={15} color={colors.ink.DEFAULT} />
-                      <Text className="text-sm font-semibold text-ink">Solicitar</Text>
+                      <Text className="text-cuerpo font-semibold text-ink">Solicitar</Text>
                     </Pressable>
                   )
                 )}

@@ -96,20 +96,20 @@ export function FotoPerfil() {
       </View>
       <View className="flex-row gap-4">
         <Pressable accessibilityRole="button" onPress={elegir} disabled={ocupado !== null} hitSlop={6}>
-          <Text className="text-sm font-semibold text-accent-dark">
+          <Text className="text-cuerpo font-semibold text-accent-dark">
             {ocupado === 'subiendo' ? 'Subiendo…' : profile.photo ? 'Cambiar foto' : 'Elegir foto'}
           </Text>
         </Pressable>
         {profile.photo && (
           <Pressable accessibilityRole="button" onPress={quitar} disabled={ocupado !== null} hitSlop={6}>
-            <Text className="text-sm font-semibold text-stone-800">{ocupado === 'quitando' ? 'Quitando…' : 'Quitar'}</Text>
+            <Text className="text-cuerpo font-semibold text-stone-800">{ocupado === 'quitando' ? 'Quitando…' : 'Quitar'}</Text>
           </Pressable>
         )}
       </View>
       {error ? (
-        <Text className="text-center text-sm text-accent-dark">{error}</Text>
+        <Text className="text-center text-cuerpo text-accent-dark">{error}</Text>
       ) : (
-        <Text className="text-center text-xs text-stone-700">La foto se guarda apenas la elegís.</Text>
+        <Text className="text-center text-meta text-stone-700">La foto se guarda apenas la elegís.</Text>
       )}
     </View>
   );

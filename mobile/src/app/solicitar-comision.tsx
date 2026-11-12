@@ -187,7 +187,7 @@ export default function SolicitarComisionScreen() {
             </GestureDetector>
 
             <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-              <Text className="text-base font-semibold text-ink">
+              <Text className="text-destacado font-semibold text-ink">
                 {artistName ? `Solicitar comisión a ${artistName}` : 'Solicitar comisión'}
               </Text>
               <Pressable onPress={intentarCerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
@@ -198,20 +198,20 @@ export default function SolicitarComisionScreen() {
             {sent ? (
               <View className="flex-1 items-center justify-center gap-3 px-8">
                 <Ionicons name="checkmark-circle" size={48} color={colors.accent.DEFAULT} />
-                <Text className="text-center text-base font-semibold text-ink">
+                <Text className="text-center text-destacado font-semibold text-ink">
                   Listo, le avisamos a {artistName ?? 'el artista'}
                 </Text>
-                <Text className="text-center text-sm text-stone-700">
+                <Text className="text-center text-cuerpo text-stone-700">
                   Te va a responder con una cotización por el chat de esta consulta. La seguís en Mensajes.
                 </Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={viewConsulta}
                   className="mt-2 rounded-full bg-accent px-6 py-3">
-                  <Text className="text-sm font-semibold text-sand-50">Ver mi consulta</Text>
+                  <Text className="text-cuerpo font-semibold text-sand-50">Ver mi consulta</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={handleClose} className="py-2">
-                  <Text className="text-sm font-semibold text-stone-800">Seguir explorando</Text>
+                  <Text className="text-cuerpo font-semibold text-stone-800">Seguir explorando</Text>
                 </Pressable>
               </View>
             ) : (
@@ -227,10 +227,10 @@ export default function SolicitarComisionScreen() {
                       </View>
                     )}
                     <View className="flex-1 gap-0.5">
-                      <Text className="text-xs font-semibold uppercase text-stone-700">
+                      <Text className="text-meta font-semibold uppercase text-stone-700">
                         {servicioTitulo ? 'Sobre el servicio' : 'Sobre esta obra'}
                       </Text>
-                      <Text className="text-xs text-stone-700" numberOfLines={2}>
+                      <Text className="text-meta text-stone-700" numberOfLines={2}>
                         {servicioTitulo ?? postCaption}
                       </Text>
                     </View>
@@ -239,9 +239,9 @@ export default function SolicitarComisionScreen() {
                   <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
                     <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
                     <View className="flex-1 gap-0.5">
-                      <Text className="text-xs font-semibold uppercase text-stone-700">Quiero algo así</Text>
+                      <Text className="text-meta font-semibold uppercase text-stone-700">Quiero algo así</Text>
                       {postCaption && (
-                        <Text className="text-xs text-stone-700" numberOfLines={2}>
+                        <Text className="text-meta text-stone-700" numberOfLines={2}>
                           {postCaption}
                         </Text>
                       )}
@@ -261,13 +261,13 @@ export default function SolicitarComisionScreen() {
                       onPress={() => setReferenceAttached(true)}
                       className="flex-row items-center gap-2 self-start rounded-full bg-sand-100 px-3 py-2">
                       <Ionicons name="image-outline" size={16} color={colors.accent.DEFAULT} />
-                      <Text className="text-xs font-medium text-ink">Adjuntar la publicación que viste</Text>
+                      <Text className="text-meta font-medium text-ink">Adjuntar la publicación que viste</Text>
                     </Pressable>
                   )
                 )}
 
                 <View className="gap-2">
-                  <Text className="text-xs font-semibold uppercase text-stone-700">Contame tu idea</Text>
+                  <Text className="text-meta font-semibold uppercase text-stone-700">Contame tu idea</Text>
                   <TextInput
                     accessibilityLabel="Tu idea"
                     value={idea}
@@ -280,7 +280,7 @@ export default function SolicitarComisionScreen() {
                     placeholderTextColor={colors.stone[700]}
                     multiline
                     numberOfLines={4}
-                    className="rounded-2xl bg-sand-100 px-4 py-3 text-sm text-ink"
+                    className="rounded-2xl bg-sand-100 px-4 py-3 text-cuerpo text-ink"
                     style={{ minHeight: 100, textAlignVertical: 'top' }}
                   />
                 </View>
@@ -288,7 +288,7 @@ export default function SolicitarComisionScreen() {
                 {error && (
                   <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
                     <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-                    <Text className="flex-1 text-xs text-accent-dark">{error}</Text>
+                    <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
                   </View>
                 )}
 
@@ -304,7 +304,7 @@ export default function SolicitarComisionScreen() {
                   {sending ? (
                     <ActivityIndicator color={colors.sand[50]} />
                   ) : (
-                    <Text className="text-sm font-semibold text-sand-50">Enviar consulta</Text>
+                    <Text className="text-cuerpo font-semibold text-sand-50">Enviar consulta</Text>
                   )}
                 </Pressable>
               </View>

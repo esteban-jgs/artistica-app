@@ -69,10 +69,10 @@ function Formulario({ onListo }: { onListo: () => void }) {
     );
   };
 
-  const inputClass = 'rounded-xl bg-sand-100 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-100 px-4 py-3 text-destacado text-ink';
   return (
     <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-      <Text className="text-sm font-semibold text-ink">Nuevo servicio</Text>
+      <Text className="text-cuerpo font-semibold text-ink">Nuevo servicio</Text>
       <TextInput
         accessibilityLabel="Nombre del servicio"
         value={titulo}
@@ -114,20 +114,20 @@ function Formulario({ onListo }: { onListo: () => void }) {
                 ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3'
                 : 'flex-1 rounded-xl border-2 border-transparent bg-sand-100 p-3'
             }>
-            <Text className="text-sm font-semibold text-ink">{item.label}</Text>
-            <Text className="text-xs text-stone-700">{item.detalle}</Text>
+            <Text className="text-cuerpo font-semibold text-ink">{item.label}</Text>
+            <Text className="text-meta text-stone-700">{item.detalle}</Text>
           </Pressable>
         ))}
       </View>
       {(error ?? (titulo || precio ? problema : null)) && (
-        <Text className="text-xs text-accent-dark">{error ?? problema}</Text>
+        <Text className="text-meta text-accent-dark">{error ?? problema}</Text>
       )}
       <View className="flex-row gap-2">
         <Pressable
           accessibilityRole="button"
           onPress={onListo}
           className="flex-1 items-center rounded-full bg-sand-200 py-3">
-          <Text className="text-sm font-semibold text-ink">Cancelar</Text>
+          <Text className="text-cuerpo font-semibold text-ink">Cancelar</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -141,7 +141,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
           {crear.isPending ? (
             <ActivityIndicator color={colors.sand[50]} />
           ) : (
-            <Text className="text-sm font-semibold text-sand-50">Publicar servicio</Text>
+            <Text className="text-cuerpo font-semibold text-sand-50">Publicar servicio</Text>
           )}
         </Pressable>
       </View>
@@ -170,18 +170,18 @@ export default function MisServiciosScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Tus servicios</Text>
+          <Text className="text-destacado font-semibold text-ink">Tus servicios</Text>
           <View style={{ width: 24 }} />
         </View>
 
         <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
-            <Text className="text-sm text-stone-800">
+            <Text className="text-cuerpo text-stone-800">
               Lo que los clientes pueden pedirte. Cada servicio activo aparece en tu perfil con un botón para
               solicitarlo.
             </Text>
             {limites.data && (
-              <Text className="text-xs text-stone-700">
+              <Text className="text-meta text-stone-700">
                 {limite === null
                   ? `${limites.data.servicios_activos} activos. Tu plan no tiene límite.`
                   : `${limites.data.servicios_activos} de ${limite} activos en el plan ${limites.data.plan === 'taller' ? 'Taller' : 'Estudio'}.`}
@@ -209,11 +209,11 @@ export default function MisServiciosScreen() {
                   <View className="flex-1">
                     <Text
                       className={
-                        servicio.activo ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-stone-600'
+                        servicio.activo ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo font-semibold text-stone-600'
                       }>
                       {servicio.titulo}
                     </Text>
-                    <Text className="text-xs text-stone-700">
+                    <Text className="text-meta text-stone-700">
                       {servicio.tipo === 'encargo' ? 'Encargo' : 'Evento'} · desde {colones(servicio.precio_base)}
                       {servicio.activo ? '' : ' · pausado'}
                     </Text>
@@ -257,7 +257,7 @@ export default function MisServiciosScreen() {
                   onPress={() => setCreando(true)}
                   className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3">
                   <Ionicons name="add" size={18} color={colors.sand[50]} />
-                  <Text className="text-sm font-semibold text-sand-50">Nuevo servicio</Text>
+                  <Text className="text-cuerpo font-semibold text-sand-50">Nuevo servicio</Text>
                 </Pressable>
               )
             )}

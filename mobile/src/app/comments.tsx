@@ -138,11 +138,11 @@ const ETIQUETA = /^@([a-z0-9_]{3,30})(\s|$)/;
 function TextoConEtiqueta({ text, respondiendoA }: { text: string; respondiendoA?: { handle: string } | null }) {
   const match = ETIQUETA.exec(text);
   const handle = respondiendoA?.handle ?? match?.[1];
-  if (!handle) return <Text className="text-sm leading-5 text-ink">{text}</Text>;
+  if (!handle) return <Text className="text-cuerpo text-ink">{text}</Text>;
   // Un comentario viejo puede traer la etiqueta en el texto y en respondiendo_a: se muestra una vez
   const cuerpo = match && match[1] === handle ? text.slice(handle.length + 1).trimStart() : text;
   return (
-    <Text className="text-sm leading-5 text-ink">
+    <Text className="text-cuerpo text-ink">
       <Text
         className="font-semibold text-accent-dark"
         accessibilityRole="link"
@@ -489,13 +489,13 @@ export default function ComentariosScreen() {
       <Avatar initial={item.initial} color={item.color} size={size} uri={item.photo} />
       <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-2">
-          <Text className="text-base font-semibold text-ink">{item.name}</Text>
-          <Text className="text-xs text-stone-600">{item.time}</Text>
+          <Text className="text-destacado font-semibold text-ink">{item.name}</Text>
+          <Text className="text-meta text-stone-600">{item.time}</Text>
         </View>
         <TextoConEtiqueta text={item.text} respondiendoA={item.respondiendoA} />
         <View className="flex-row gap-4">
           <Pressable onPress={() => startReply(item)} hitSlop={6} accessibilityRole="button">
-            <Text className="text-sm font-semibold text-stone-600">Responder</Text>
+            <Text className="text-cuerpo font-semibold text-stone-600">Responder</Text>
           </Pressable>
           {remote && item.handle !== me && (
             <Pressable
@@ -503,7 +503,7 @@ export default function ComentariosScreen() {
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Reportar comentario de ${item.name}`}>
-              <Text className="text-sm font-semibold text-stone-600">Reportar</Text>
+              <Text className="text-cuerpo font-semibold text-stone-600">Reportar</Text>
             </Pressable>
           )}
           {canDelete(item) && (
@@ -512,7 +512,7 @@ export default function ComentariosScreen() {
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Borrar comentario de ${item.name}`}>
-              <Text className="text-sm font-semibold text-stone-600">Borrar</Text>
+              <Text className="text-cuerpo font-semibold text-stone-600">Borrar</Text>
             </Pressable>
           )}
         </View>
@@ -528,7 +528,7 @@ export default function ComentariosScreen() {
           size={16}
           color={item.liked ? colors.gold : colors.stone[700]}
         />
-        <Text className="text-xs text-stone-600">{item.likes}</Text>
+        <Text className="text-meta text-stone-600">{item.likes}</Text>
       </Pressable>
     </View>
   );
@@ -549,8 +549,8 @@ export default function ComentariosScreen() {
     if (items.length === 0) {
       return (
         <View className="items-center gap-1 py-10">
-          <Text className="font-serif text-xl italic text-ink">Todavía no hay comentarios</Text>
-          <Text className="text-sm text-stone-700">Contale al artista qué te pareció.</Text>
+          <Text className="font-serif text-titulo italic text-ink">Todavía no hay comentarios</Text>
+          <Text className="text-cuerpo text-stone-700">Contale al artista qué te pareció.</Text>
         </View>
       );
     }
@@ -568,7 +568,7 @@ export default function ComentariosScreen() {
                 onPress={() => showMoreReplies(item)}
                 disabled={loadingReplies === item.id}
                 hitSlop={6}>
-                <Text className="text-sm font-semibold text-stone-700">
+                <Text className="text-cuerpo font-semibold text-stone-700">
                   {loadingReplies === item.id
                     ? 'Cargando…'
                     : `Ver ${item.repliesTotal - item.replies.length} respuestas más`}
@@ -599,7 +599,7 @@ export default function ComentariosScreen() {
             </GestureDetector>
 
             <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-              <Text className="text-base font-semibold text-ink">Comentarios · {totalCount}</Text>
+              <Text className="text-destacado font-semibold text-ink">Comentarios · {totalCount}</Text>
               <Pressable onPress={intentarCerrar} accessibilityRole="button" accessibilityLabel="Cerrar comentarios">
                 <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
               </Pressable>
@@ -620,7 +620,7 @@ export default function ComentariosScreen() {
                   {api.lista.isFetchingNextPage ? (
                     <ActivityIndicator color={colors.stone[700]} />
                   ) : (
-                    <Text className="text-sm font-semibold text-stone-700">Cargar más comentarios</Text>
+                    <Text className="text-cuerpo font-semibold text-stone-700">Cargar más comentarios</Text>
                   )}
                 </Pressable>
               )}
@@ -628,7 +628,7 @@ export default function ComentariosScreen() {
 
             {replyingTo && (
               <View className="flex-row items-center justify-between bg-sand-200 px-5 py-2">
-                <Text className="text-xs text-stone-700">
+                <Text className="text-meta text-stone-700">
                   Respondiendo a <Text className="font-semibold text-ink">{replyingTo.name}</Text>
                 </Text>
                 <Pressable
@@ -647,7 +647,7 @@ export default function ComentariosScreen() {
             {error && (
               <View className="flex-row items-center gap-2 bg-accent/10 px-5 py-2">
                 <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-                <Text className="flex-1 text-xs text-accent-dark">{error}</Text>
+                <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
               </View>
             )}
 
@@ -664,7 +664,7 @@ export default function ComentariosScreen() {
                 placeholder={replyingTo ? `Responder a ${replyingTo.name}…` : 'Agregá un comentario…'}
                 placeholderTextColor={colors.stone[700]}
                 maxLength={1000}
-                className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-sm text-ink"
+                className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-cuerpo text-ink"
               />
               <Pressable
                 onPress={handleSend}

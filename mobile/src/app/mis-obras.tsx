@@ -94,10 +94,10 @@ function Formulario({ onListo }: { onListo: () => void }) {
     );
   };
 
-  const inputClass = 'rounded-xl bg-sand-100 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-100 px-4 py-3 text-destacado text-ink';
   return (
     <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-      <Text className="text-sm font-semibold text-ink">Nueva obra</Text>
+      <Text className="text-cuerpo font-semibold text-ink">Nueva obra</Text>
       <Pressable
         accessibilityRole="button"
         onPress={elegir}
@@ -108,7 +108,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
         ) : (
           <View className="items-center gap-2 py-10">
             <Ionicons name="image-outline" size={26} color={colors.stone[700]} />
-            <Text className="text-sm text-stone-700">Elegir foto</Text>
+            <Text className="text-cuerpo text-stone-700">Elegir foto</Text>
           </View>
         )}
       </Pressable>
@@ -141,7 +141,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
             className={
               item === categoria ? 'rounded-full bg-accent px-3 py-1.5' : 'rounded-full bg-sand-100 px-3 py-1.5'
             }>
-            <Text className={item === categoria ? 'text-xs font-semibold text-sand-50' : 'text-xs text-ink'}>
+            <Text className={item === categoria ? 'text-meta font-semibold text-sand-50' : 'text-meta text-ink'}>
               {item}
             </Text>
           </Pressable>
@@ -158,8 +158,8 @@ function Formulario({ onListo }: { onListo: () => void }) {
                 ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3'
                 : 'flex-1 rounded-xl border-2 border-transparent bg-sand-100 p-3'
             }>
-            <Text className="text-sm font-semibold text-ink">{item.label}</Text>
-            <Text className="text-xs text-stone-700">{item.detalle}</Text>
+            <Text className="text-cuerpo font-semibold text-ink">{item.label}</Text>
+            <Text className="text-meta text-stone-700">{item.detalle}</Text>
           </Pressable>
         ))}
       </View>
@@ -176,7 +176,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
         />
       )}
       {(error ?? (titulo || precio ? problema : null)) && (
-        <Text className="text-xs text-accent-dark">{error ?? problema}</Text>
+        <Text className="text-meta text-accent-dark">{error ?? problema}</Text>
       )}
       <View className="flex-row gap-2">
         <Pressable
@@ -184,7 +184,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
           onPress={onListo}
           disabled={crear.isPending}
           className="flex-1 items-center rounded-full bg-sand-200 py-3">
-          <Text className="text-sm font-semibold text-ink">Cancelar</Text>
+          <Text className="text-cuerpo font-semibold text-ink">Cancelar</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -198,7 +198,7 @@ function Formulario({ onListo }: { onListo: () => void }) {
           {crear.isPending ? (
             <ActivityIndicator color={colors.sand[50]} />
           ) : (
-            <Text className="text-sm font-semibold text-sand-50">Publicar obra</Text>
+            <Text className="text-cuerpo font-semibold text-sand-50">Publicar obra</Text>
           )}
         </Pressable>
       </View>
@@ -239,18 +239,18 @@ export default function MisObrasScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Tus obras</Text>
+          <Text className="text-destacado font-semibold text-ink">Tus obras</Text>
           <View style={{ width: 24 }} />
         </View>
 
         <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-4 p-5" keyboardShouldPersistTaps="handled">
-            <Text className="text-sm text-stone-800">
+            <Text className="text-cuerpo text-stone-800">
               Tu galería. Las obras a la venta tienen precio fijo y se compran con &quot;La quiero&quot;: el pago queda
               reservado y se cobra cuando la enviás.
             </Text>
             {limites.data && (
-              <Text className="text-xs text-stone-700">
+              <Text className="text-meta text-stone-700">
                 {limite === null
                   ? `${limites.data.obras_disponibles} a la venta. Tu plan no tiene límite.`
                   : `${limites.data.obras_disponibles} de ${limite} a la venta en el plan ${limites.data.plan === 'taller' ? 'Taller' : 'Estudio'}.`}
@@ -283,8 +283,8 @@ export default function MisObrasScreen() {
                       <View className="h-16 w-16 rounded-lg bg-sand-200" />
                     )}
                     <View className="flex-1">
-                      <Text className="text-sm font-semibold text-ink">{obra.titulo}</Text>
-                      <Text className="text-xs text-stone-700">
+                      <Text className="text-cuerpo font-semibold text-ink">{obra.titulo}</Text>
+                      <Text className="text-meta text-stone-700">
                         {ESTADO_LABEL[obra.estado]}
                         {obra.estado === 'disponible' && obra.precio ? ` · ${colones(obra.precio)}` : ''}
                       </Text>
@@ -300,7 +300,7 @@ export default function MisObrasScreen() {
                             ? `Pasar ${obra.titulo} a exhibición`
                             : `Poner ${obra.titulo} a la venta`
                         }>
-                        <Text className="text-xs font-semibold text-ink">
+                        <Text className="text-meta font-semibold text-ink">
                           {obra.estado === 'disponible' ? 'Exhibir' : 'Vender'}
                         </Text>
                       </Pressable>
@@ -336,7 +336,7 @@ export default function MisObrasScreen() {
                   onPress={() => setCreando(true)}
                   className="flex-row items-center justify-center gap-2 rounded-full bg-accent py-3">
                   <Ionicons name="add" size={18} color={colors.sand[50]} />
-                  <Text className="text-sm font-semibold text-sand-50">Agregar obra</Text>
+                  <Text className="text-cuerpo font-semibold text-sand-50">Agregar obra</Text>
                 </Pressable>
               )
             )}

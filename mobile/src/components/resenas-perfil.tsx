@@ -25,7 +25,7 @@ export function ResumenResenas({ handle, onPress }: { handle: string; onPress?: 
       hitSlop={6}
       className="flex-row items-center gap-1">
       <Ionicons name="star" size={14} color={colors.gold} />
-      <Text className="text-xs font-semibold text-stone-800">{texto}</Text>
+      <Text className="text-meta font-semibold text-stone-800">{texto}</Text>
     </Pressable>
   );
 }
@@ -63,12 +63,12 @@ export function ListaResenas({ handle }: { handle: string }) {
         <View key={r.id} className="gap-1.5 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
           <View className="flex-row items-center justify-between">
             <Estrellas value={r.calificacion} size={16} />
-            <Text className="text-xs text-stone-700">
+            <Text className="text-meta text-stone-700">
               {TIPO[r.tipo_pedido] ?? 'Pedido'} · {haceCuanto(r.created_at)}
             </Text>
           </View>
-          {r.texto ? <Text className="text-sm text-ink">{r.texto}</Text> : null}
-          <Text className="text-xs font-semibold text-stone-800">{r.autor.nombre}</Text>
+          {r.texto ? <Text className="text-cuerpo text-ink">{r.texto}</Text> : null}
+          <Text className="text-meta font-semibold text-stone-800">{r.autor.nombre}</Text>
         </View>
       ))}
       {lista.hasNextPage && (
@@ -80,7 +80,7 @@ export function ListaResenas({ handle }: { handle: string }) {
           {lista.isFetchingNextPage ? (
             <ActivityIndicator color={colors.accent.DEFAULT} />
           ) : (
-            <Text className="text-sm font-semibold text-accent-dark">Ver más reseñas</Text>
+            <Text className="text-cuerpo font-semibold text-accent-dark">Ver más reseñas</Text>
           )}
         </Pressable>
       )}

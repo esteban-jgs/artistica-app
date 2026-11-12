@@ -190,15 +190,15 @@ function ArtistaDemo() {
         </View>
 
         <View className="mt-6 items-center gap-1.5 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-          <Text className="font-serif text-2xl italic text-ink">{displayName}</Text>
+          <Text className="font-serif text-encabezado italic text-ink">{displayName}</Text>
           {role && (
             <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: roleColor.bg }}>
-              <Text className="text-xs font-medium" style={{ color: roleColor.fg }}>
+              <Text className="text-meta font-medium" style={{ color: roleColor.fg }}>
                 {role}
               </Text>
             </View>
           )}
-          <Text className="mt-1 text-xs text-stone-700">
+          <Text className="mt-1 text-meta text-stone-700">
             Responde en {stats.responseDays}d · {stats.delivered} entregadas · {stats.followers} seguidores
           </Text>
           <Pressable
@@ -210,7 +210,7 @@ function ArtistaDemo() {
             className={
               isFollowing ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'
             }>
-            <Text className={isFollowing ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
+            <Text className={isFollowing ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo font-semibold text-sand-50'}>
               {isFollowing ? 'Siguiendo' : 'Seguir'}
             </Text>
           </Pressable>
@@ -220,21 +220,21 @@ function ArtistaDemo() {
           <Pin color={roleColor.fg} />
           <View className="gap-3 rounded-xl bg-sand-50 p-4">
             <View className="flex-row items-center justify-between">
-              <Text className="text-sm font-semibold text-ink">Ficha de comisión</Text>
+              <Text className="text-cuerpo font-semibold text-ink">Ficha de comisión</Text>
               <View
                 className="rounded-full px-2.5 py-1"
                 style={{ backgroundColor: stats.isOpen ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)' }}>
                 <Text
-                  className="text-[11px] font-semibold uppercase"
+                  className="text-meta font-semibold uppercase"
                   style={{ color: stats.isOpen ? colors.sage : colors.stone[900] }}>
                   {stats.isOpen ? 'Abierto' : 'Cerrado'}
                 </Text>
               </View>
             </View>
-            <Text className="text-sm text-stone-800">
+            <Text className="text-cuerpo text-stone-800">
               Desde ₡{stats.priceLow}k hasta ₡{stats.priceHigh}k, según la pieza.
             </Text>
-            <Text className="text-xs text-stone-700">
+            <Text className="text-meta text-stone-700">
               {stats.isOpen ? `Tomando pedidos hasta ${stats.openUntil}.` : 'Por ahora no está tomando pedidos nuevos.'}
             </Text>
             <Pressable
@@ -246,7 +246,7 @@ function ArtistaDemo() {
                   ? 'items-center rounded-full bg-accent py-3'
                   : 'items-center rounded-full bg-accent/40 py-3'
               }>
-              <Text className="text-sm font-semibold text-sand-50">Solicitar comisión</Text>
+              <Text className="text-cuerpo font-semibold text-sand-50">Solicitar comisión</Text>
             </Pressable>
           </View>
         </View>
@@ -256,8 +256,8 @@ function ArtistaDemo() {
             <Text
               className={
                 tab === 'portafolio'
-                  ? 'border-b-2 border-ink pb-3 text-sm font-semibold text-ink'
-                  : 'text-sm text-stone-700'
+                  ? 'border-b-2 border-ink pb-3 text-cuerpo font-semibold text-ink'
+                  : 'text-cuerpo text-stone-700'
               }>
               Portafolio
             </Text>
@@ -266,8 +266,8 @@ function ArtistaDemo() {
             <Text
               className={
                 tab === 'sobre-mi'
-                  ? 'border-b-2 border-ink pb-3 text-sm font-semibold text-ink'
-                  : 'text-sm text-stone-700'
+                  ? 'border-b-2 border-ink pb-3 text-cuerpo font-semibold text-ink'
+                  : 'text-cuerpo text-stone-700'
               }>
               Sobre mí
             </Text>
@@ -278,7 +278,7 @@ function ArtistaDemo() {
           <PolaroidGrid items={rest} tapeColor={roleColor.base} onOpen={openObra} />
         ) : (
           <View className="mt-4 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-            <Text className="text-sm text-stone-800">
+            <Text className="text-cuerpo text-stone-800">
               {role ?? 'Artista'} independiente. Trabaja por comisión y responde directo por acá.
             </Text>
           </View>
@@ -291,7 +291,7 @@ function ArtistaDemo() {
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>
+            <Text className="text-destacado font-semibold" style={{ color }}>
               {displayName}
             </Text>
             <View style={{ width: 24 }} />
@@ -312,7 +312,7 @@ const ESTADO_OBRA: Record<Obra['estado'], string> = {
 function Pestana({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} className="pb-3" accessibilityRole="tab" accessibilityState={{ selected: active }}>
-      <Text className={active ? 'border-b-2 border-ink pb-3 text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>
+      <Text className={active ? 'border-b-2 border-ink pb-3 text-cuerpo font-semibold text-ink' : 'text-cuerpo text-stone-700'}>
         {label}
       </Text>
     </Pressable>
@@ -389,7 +389,7 @@ function ArtistaApi({ handle }: { handle: string }) {
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={headerColor} />
           </Pressable>
-          <Text className="text-base font-semibold" style={{ color: headerColor }}>
+          <Text className="text-destacado font-semibold" style={{ color: headerColor }}>
             @{handle}
           </Text>
           {datos ? (
@@ -490,33 +490,33 @@ function ArtistaApi({ handle }: { handle: string }) {
 
         <View className="mt-6 items-center gap-1.5 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
           <View className="flex-row items-center gap-1.5">
-            <Text className="font-serif text-2xl italic text-ink">{datos?.nombre}</Text>
+            <Text className="font-serif text-encabezado italic text-ink">{datos?.nombre}</Text>
             {datos?.verificado && <Ionicons name="checkmark-circle" size={16} color={colors.accent.DEFAULT} />}
           </View>
           {(role !== '' || category !== '') && (
             <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: roleColor.bg }}>
-              <Text className="text-xs font-medium" style={{ color: roleColor.fg }}>
+              <Text className="text-meta font-medium" style={{ color: roleColor.fg }}>
                 {role || category}
               </Text>
             </View>
           )}
           <ResumenResenas handle={handle} onPress={() => setTab('resenas')} />
-          {datos?.bio ? <Text className="mt-1 text-center text-sm text-stone-800">{datos.bio}</Text> : null}
+          {datos?.bio ? <Text className="mt-1 text-center text-cuerpo text-stone-800">{datos.bio}</Text> : null}
           <View className="mt-1 flex-row flex-wrap justify-center gap-x-3">
-            {meta.length > 0 && <Text className="text-xs text-stone-700">{meta.join(' · ')}</Text>}
+            {meta.length > 0 && <Text className="text-meta text-stone-700">{meta.join(' · ')}</Text>}
             {social.data && (
               <>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'seguidores' } })}
                   hitSlop={6}>
-                  <Text className="text-xs font-semibold text-stone-800">Ver seguidores</Text>
+                  <Text className="text-meta font-semibold text-stone-800">Ver seguidores</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/seguidores', params: { handle, lista: 'siguiendo' } })}
                   hitSlop={6}>
-                  <Text className="text-xs font-semibold text-stone-800">Sigue a {social.data.siguiendo}</Text>
+                  <Text className="text-meta font-semibold text-stone-800">Sigue a {social.data.siguiendo}</Text>
                 </Pressable>
               </>
             )}
@@ -530,7 +530,7 @@ function ArtistaApi({ handle }: { handle: string }) {
               }}
               disabled={!social.data || seguir.isPending}
               className={loSigo ? 'mt-2 rounded-full bg-sand-200 px-6 py-2' : 'mt-2 rounded-full bg-accent px-6 py-2'}>
-              <Text className={loSigo ? 'text-sm font-semibold text-ink' : 'text-sm font-semibold text-sand-50'}>
+              <Text className={loSigo ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo font-semibold text-sand-50'}>
                 {loSigo ? 'Siguiendo' : 'Seguir'}
               </Text>
             </Pressable>
@@ -542,12 +542,12 @@ function ArtistaApi({ handle }: { handle: string }) {
             <Pin color={roleColor.fg} />
             <View className="gap-3 rounded-xl bg-sand-50 p-4">
               <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-semibold text-ink">Servicios</Text>
+                <Text className="text-cuerpo font-semibold text-ink">Servicios</Text>
                 <View
                   className="rounded-full px-2.5 py-1"
                   style={{ backgroundColor: activos.length > 0 ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)' }}>
                   <Text
-                    className="text-[11px] font-semibold uppercase"
+                    className="text-meta font-semibold uppercase"
                     style={{ color: activos.length > 0 ? colors.sage : colors.stone[900] }}>
                     {activos.length > 0 ? 'Abierto' : 'Sin servicios'}
                   </Text>
@@ -561,8 +561,8 @@ function ArtistaApi({ handle }: { handle: string }) {
                 activos.map((servicio) => (
                   <View key={servicio.id} className="flex-row items-center gap-3 rounded-xl bg-sand-100 p-3">
                     <View className="flex-1">
-                      <Text className="text-sm font-semibold text-ink">{servicio.titulo}</Text>
-                      <Text className="text-xs text-stone-700">
+                      <Text className="text-cuerpo font-semibold text-ink">{servicio.titulo}</Text>
+                      <Text className="text-meta text-stone-700">
                         {TIPO_SERVICIO[servicio.tipo]} · desde {colones(servicio.precio_base)}
                       </Text>
                     </View>
@@ -570,19 +570,19 @@ function ArtistaApi({ handle }: { handle: string }) {
                       accessibilityRole="button"
                       onPress={() => solicitar(servicio)}
                       className="rounded-full bg-accent px-4 py-2">
-                      <Text className="text-xs font-semibold text-sand-50">Solicitar</Text>
+                      <Text className="text-meta font-semibold text-sand-50">Solicitar</Text>
                     </Pressable>
                   </View>
                 ))
               )}
               {!servicios.isPending && !servicios.isError && activos.length === 0 && (
-                <Text className="text-xs text-stone-700">Todavía no publicó servicios. Igual podés escribirle.</Text>
+                <Text className="text-meta text-stone-700">Todavía no publicó servicios. Igual podés escribirle.</Text>
               )}
               <Pressable
                 accessibilityRole="button"
                 onPress={() => solicitar()}
                 className="items-center rounded-full bg-sand-200 py-3">
-                <Text className="text-sm font-semibold text-ink">Consultar algo distinto</Text>
+                <Text className="text-cuerpo font-semibold text-ink">Consultar algo distinto</Text>
               </Pressable>
             </View>
           </View>
@@ -645,8 +645,8 @@ function ArtistaApi({ handle }: { handle: string }) {
                       </View>
                     )}
                     <View className="flex-1 justify-center gap-1">
-                      <Text className="text-sm font-semibold text-ink">{obra.titulo}</Text>
-                      <Text className="text-xs text-stone-700">
+                      <Text className="text-cuerpo font-semibold text-ink">{obra.titulo}</Text>
+                      <Text className="text-meta text-stone-700">
                         {ESTADO_OBRA[obra.estado]}
                         {obra.estado === 'disponible' && obra.precio ? ` · ${colones(obra.precio)}` : ''}
                       </Text>
@@ -665,7 +665,7 @@ function ArtistaApi({ handle }: { handle: string }) {
                             })
                           }
                           className="mt-1 self-start rounded-full bg-gold px-3 py-1.5">
-                          <Text className="text-xs font-semibold text-ink">La quiero</Text>
+                          <Text className="text-meta font-semibold text-ink">La quiero</Text>
                         </Pressable>
                       )}
                     </View>
@@ -679,7 +679,7 @@ function ArtistaApi({ handle }: { handle: string }) {
 
         {tab === 'sobre-mi' && (
           <View className="mt-4 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-            <Text className="text-sm text-stone-800">
+            <Text className="text-cuerpo text-stone-800">
               {datos?.bio || `${role || category || 'Artista'} en ArtísTica. Trabaja por comisión y responde por acá.`}
             </Text>
           </View>

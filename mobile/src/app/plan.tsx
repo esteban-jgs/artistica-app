@@ -105,22 +105,22 @@ export default function PlanScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} hitSlop={8}>
             <Ionicons name="chevron-back" size={24} color={colors.ink.DEFAULT} />
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Tu plan</Text>
+          <Text className="text-destacado font-semibold text-ink">Tu plan</Text>
           <View style={{ width: 24 }} />
         </View>
 
         <ScrollView contentContainerClassName="gap-4 p-5">
           {isDemo ? (
-            <Text className="text-sm text-stone-800">Con la cuenta de demostración se ve la comparación; el cambio de plan necesita una cuenta real.</Text>
+            <Text className="text-cuerpo text-stone-800">Con la cuenta de demostración se ve la comparación; el cambio de plan necesita una cuenta real.</Text>
           ) : perfil.isPending ? (
             <Skeleton height={60} radius={12} />
           ) : perfil.isError ? (
             <ErrorState onRetry={() => perfil.refetch()} error={perfil.error} />
           ) : (
             <View className="gap-1 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-              <Text className="text-xs font-semibold uppercase tracking-wide text-stone-700">Plan actual</Text>
-              <Text className="font-serif text-3xl text-ink">{plan === 'estudio' ? 'Estudio' : 'Taller'}</Text>
-              <Text className="text-sm text-stone-800">
+              <Text className="text-meta font-semibold uppercase tracking-wide text-stone-700">Plan actual</Text>
+              <Text className="font-serif text-encabezado text-ink">{plan === 'estudio' ? 'Estudio' : 'Taller'}</Text>
+              <Text className="text-cuerpo text-stone-800">
                 {plan === 'estudio' ? `Tarifa del 5 % · ${crc(SUSCRIPCION)} al mes` : 'Gratis · tarifa del 8 %'}
               </Text>
             </View>
@@ -128,8 +128,8 @@ export default function PlanScreen() {
 
           {!isDemo && plan === 'taller' && cobrado.data !== undefined && (
             <View className="gap-1 rounded-xl bg-sage/10 p-4">
-              <Text className="text-sm font-semibold text-ink">Con tus números</Text>
-              <Text className="text-sm text-ink">
+              <Text className="text-cuerpo font-semibold text-ink">Con tus números</Text>
+              <Text className="text-cuerpo text-ink">
                 {total === 0
                   ? `Todavía no cobraste pedidos este mes. Estudio se paga solo a partir de unos ${crc(85000)} al mes en pedidos.`
                   : ahorroNeto > 0
@@ -141,27 +141,27 @@ export default function PlanScreen() {
 
           <View className="gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
             <View className="flex-row">
-              <Text className="flex-1 text-xs font-semibold uppercase tracking-wide text-stone-700"> </Text>
-              <Text className="w-24 text-center text-xs font-semibold uppercase tracking-wide text-stone-700">Taller</Text>
-              <Text className="w-28 text-center text-xs font-semibold uppercase tracking-wide text-accent-dark">Estudio</Text>
+              <Text className="flex-1 text-meta font-semibold uppercase tracking-wide text-stone-700"> </Text>
+              <Text className="w-24 text-center text-meta font-semibold uppercase tracking-wide text-stone-700">Taller</Text>
+              <Text className="w-28 text-center text-meta font-semibold uppercase tracking-wide text-accent-dark">Estudio</Text>
             </View>
             {FILAS.map((f) => (
               <View key={f.que} className="flex-row items-start border-t border-sand-300 pt-3">
-                <Text className="flex-1 pr-2 text-sm text-ink">{f.que}</Text>
-                <Text className="w-24 text-center text-sm text-stone-800">{f.taller}</Text>
-                <Text className="w-28 text-center text-sm font-semibold text-ink">{f.estudio}</Text>
+                <Text className="flex-1 pr-2 text-cuerpo text-ink">{f.que}</Text>
+                <Text className="w-24 text-center text-cuerpo text-stone-800">{f.taller}</Text>
+                <Text className="w-28 text-center text-cuerpo font-semibold text-ink">{f.estudio}</Text>
               </View>
             ))}
             <View className="flex-row items-start border-t border-sand-300 pt-3">
-              <Text className="flex-1 pr-2 text-sm text-ink">Precio</Text>
-              <Text className="w-24 text-center text-sm text-stone-800">Gratis</Text>
-              <Text className="w-28 text-center text-sm font-semibold text-ink">{crc(SUSCRIPCION)} al mes</Text>
+              <Text className="flex-1 pr-2 text-cuerpo text-ink">Precio</Text>
+              <Text className="w-24 text-center text-cuerpo text-stone-800">Gratis</Text>
+              <Text className="w-28 text-center text-cuerpo font-semibold text-ink">{crc(SUSCRIPCION)} al mes</Text>
             </View>
           </View>
 
           <View className="flex-row gap-3 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
             <Ionicons name="shield-checkmark" size={20} color={colors.sage} />
-            <Text className="flex-1 text-xs text-ink">{SIEMPRE}</Text>
+            <Text className="flex-1 text-meta text-ink">{SIEMPRE}</Text>
           </View>
 
           {!isDemo && perfil.data && (
@@ -174,12 +174,12 @@ export default function PlanScreen() {
                 {cambiando ? (
                   <ActivityIndicator color={destino === 'estudio' ? colors.sand[50] : colors.ink.DEFAULT} />
                 ) : (
-                  <Text className={`text-base font-semibold ${destino === 'estudio' ? 'text-sand-50' : 'text-ink'}`}>
+                  <Text className={`text-destacado font-semibold ${destino === 'estudio' ? 'text-sand-50' : 'text-ink'}`}>
                     {destino === 'estudio' ? 'Pasar a Estudio' : 'Volver a Taller'}
                   </Text>
                 )}
               </Pressable>
-              <Text className="text-center text-xs text-stone-700">
+              <Text className="text-center text-meta text-stone-700">
                 En la demostración el cambio es inmediato y no se cobra. Con la pasarela real, Estudio se cobrará cada mes.
               </Text>
             </>

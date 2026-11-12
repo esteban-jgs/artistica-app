@@ -39,7 +39,7 @@ const MAX_REVISIONS = 5;
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="gap-2">
-      <Text className="text-xs font-semibold uppercase text-stone-700">{label}</Text>
+      <Text className="text-meta font-semibold uppercase text-stone-700">{label}</Text>
       {children}
     </View>
   );
@@ -59,7 +59,7 @@ function CotizarDemo() {
   if (!commission) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-sand-100">
-        <Text className="text-sm text-stone-700">Este encargo ya no existe.</Text>
+        <Text className="text-cuerpo text-stone-700">Este encargo ya no existe.</Text>
       </SafeAreaView>
     );
   }
@@ -81,22 +81,22 @@ function CotizarDemo() {
     router.back();
   };
 
-  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-destacado text-ink';
 
   return (
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Cotización</Text>
+          <Text className="text-destacado font-semibold text-ink">Cotización</Text>
           <Pressable
             accessibilityRole="button"
             onPress={submit}
             disabled={error !== null}
             className={error === null ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
-            <Text className="text-sm font-semibold text-sand-50">Enviar</Text>
+            <Text className="text-cuerpo font-semibold text-sand-50">Enviar</Text>
           </Pressable>
         </View>
 
@@ -106,8 +106,8 @@ function CotizarDemo() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View className="gap-1 rounded-2xl bg-sand-50 p-4">
-              <Text className="text-xs text-stone-700">Consulta de {commission.counterpart.name}</Text>
-              <Text className="text-sm text-ink">{commission.idea}</Text>
+              <Text className="text-meta text-stone-700">Consulta de {commission.counterpart.name}</Text>
+              <Text className="text-cuerpo text-ink">{commission.idea}</Text>
             </View>
 
             <Field label="Qué incluye">
@@ -126,7 +126,7 @@ function CotizarDemo() {
 
             <Field label="Precio total">
               <View className="flex-row items-center rounded-xl bg-sand-50 px-4">
-                <Text className="text-base text-stone-700">₡</Text>
+                <Text className="text-destacado text-stone-700">₡</Text>
                 <TextInput
                   accessibilityLabel="Precio total en colones"
                   value={price}
@@ -135,7 +135,7 @@ function CotizarDemo() {
                   placeholderTextColor={colors.stone[700]}
                   keyboardType="number-pad"
                   maxLength={8}
-                  className="flex-1 py-3 pl-1 text-base text-ink"
+                  className="flex-1 py-3 pl-1 text-destacado text-ink"
                 />
               </View>
             </Field>
@@ -152,7 +152,7 @@ function CotizarDemo() {
                       className="h-9 w-9 items-center justify-center rounded-full bg-sand-200">
                       <Ionicons name="remove" size={18} color={colors.ink.DEFAULT} />
                     </Pressable>
-                    <Text className="text-base font-semibold text-ink">{revisions}</Text>
+                    <Text className="text-destacado font-semibold text-ink">{revisions}</Text>
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => setRevisions((value) => Math.min(MAX_REVISIONS, value + 1))}
@@ -190,7 +190,7 @@ function CotizarDemo() {
                         : 'flex-1 items-center rounded-full bg-sand-50 py-2'
                     }>
                     <Text
-                      className={option === depositPercent ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                      className={option === depositPercent ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                       {option}%
                     </Text>
                   </Pressable>
@@ -201,21 +201,21 @@ function CotizarDemo() {
             {amount >= MIN_PRICE && (
               <View className="gap-2 rounded-2xl bg-sand-50 p-4">
                 <View className="flex-row justify-between">
-                  <Text className="text-sm text-stone-800">Anticipo al aceptar</Text>
-                  <Text className="text-sm text-ink">{formatColones(depositOf(quote))}</Text>
+                  <Text className="text-cuerpo text-stone-800">Anticipo al aceptar</Text>
+                  <Text className="text-cuerpo text-ink">{formatColones(depositOf(quote))}</Text>
                 </View>
                 <View className="flex-row justify-between">
-                  <Text className="text-sm text-stone-800">Saldo al aprobar</Text>
-                  <Text className="text-sm text-ink">{formatColones(balanceOf(quote))}</Text>
+                  <Text className="text-cuerpo text-stone-800">Saldo al aprobar</Text>
+                  <Text className="text-cuerpo text-ink">{formatColones(balanceOf(quote))}</Text>
                 </View>
                 <View className="flex-row justify-between border-t border-sand-300 pt-2">
-                  <Text className="text-sm font-semibold text-ink">Recibís (tarifa de {SERVICE_FEE_PERCENT}%)</Text>
-                  <Text className="text-sm font-bold text-ink">{formatColones(artistNetOf(quote))}</Text>
+                  <Text className="text-cuerpo font-semibold text-ink">Recibís (tarifa de {SERVICE_FEE_PERCENT}%)</Text>
+                  <Text className="text-cuerpo font-bold text-ink">{formatColones(artistNetOf(quote))}</Text>
                 </View>
               </View>
             )}
 
-            {error && (description !== '' || price !== '') && <Text className="text-sm text-accent-dark">{error}</Text>}
+            {error && (description !== '' || price !== '') && <Text className="text-cuerpo text-accent-dark">{error}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -343,16 +343,16 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
   };
 
   const anticipo = Math.round((amount * depositPercent) / 100);
-  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-destacado text-ink';
 
   return (
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={sending}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">{pedidoId ? 'Corregir cotización' : 'Cotización'}</Text>
+          <Text className="text-destacado font-semibold text-ink">{pedidoId ? 'Corregir cotización' : 'Cotización'}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={submit}
@@ -363,7 +363,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
             {sending ? (
               <ActivityIndicator size="small" color={colors.sand[50]} />
             ) : (
-              <Text className="text-sm font-semibold text-sand-50">Enviar</Text>
+              <Text className="text-cuerpo font-semibold text-sand-50">Enviar</Text>
             )}
           </Pressable>
         </View>
@@ -383,8 +383,8 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                         ? 'flex-1 rounded-xl border-2 border-accent bg-sand-50 p-3'
                         : 'flex-1 rounded-xl border-2 border-transparent bg-sand-50 p-3'
                     }>
-                    <Text className="text-sm font-semibold text-ink">{item === 'encargo' ? 'Encargo' : 'Evento'}</Text>
-                    <Text className="text-xs text-stone-700">
+                    <Text className="text-cuerpo font-semibold text-ink">{item === 'encargo' ? 'Encargo' : 'Evento'}</Text>
+                    <Text className="text-meta text-stone-700">
                       {item === 'encargo'
                         ? 'Una pieza con vista previa y archivo final'
                         : 'Con fecha y lugar; el saldo se paga antes'}
@@ -434,14 +434,14 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                         : 'flex-1 items-center rounded-full bg-sand-50 py-2'
                     }>
                     <Text
-                      className={option === depositPercent ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                      className={option === depositPercent ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                       {option}%
                     </Text>
                   </Pressable>
                 ))}
               </View>
               {amount > 0 && (
-                <Text className="text-xs text-stone-700">
+                <Text className="text-meta text-stone-700">
                   {tipo === 'evento'
                     ? `El cliente paga ${formatColones(anticipo)} para reservar la fecha y ${formatColones(amount - anticipo)} antes del evento.`
                     : `El cliente paga ${formatColones(anticipo)} para empezar y ${formatColones(amount - anticipo)} al aprobar la vista previa.`}
@@ -496,7 +496,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
                           ? 'flex-1 items-center rounded-full bg-accent py-2'
                           : 'flex-1 items-center rounded-full bg-sand-50 py-2'
                       }>
-                      <Text className={dias === plazo ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                      <Text className={dias === plazo ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                         {dias} días
                       </Text>
                     </Pressable>
@@ -505,8 +505,8 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
               </Field>
             )}
 
-            {(error ?? serverError) && <Text className="text-sm text-accent-dark">{error ?? serverError}</Text>}
-            <Text className="text-xs text-stone-700">
+            {(error ?? serverError) && <Text className="text-cuerpo text-accent-dark">{error ?? serverError}</Text>}
+            <Text className="text-meta text-stone-700">
               La tarifa de servicio de tu plan se descuenta de lo que recibís; el cliente ve el precio total.
             </Text>
           </ScrollView>

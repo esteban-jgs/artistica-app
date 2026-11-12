@@ -97,15 +97,15 @@ export default function ReportarScreen() {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-3 bg-sand-100 px-8">
         <Ionicons name="shield-checkmark" size={52} color={colors.sage} />
-        <Text className="text-center text-xl font-semibold text-ink">Gracias por avisar</Text>
-        <Text className="text-center text-sm text-stone-700">
+        <Text className="text-center text-titulo font-semibold text-ink">Gracias por avisar</Text>
+        <Text className="text-center text-cuerpo text-stone-700">
           Una persona del equipo de moderación va a revisar {que}. Nada se oculta solo por un reporte.
         </Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.back()}
           className="mt-3 rounded-full bg-accent px-8 py-3">
-          <Text className="text-sm font-semibold text-sand-50">Listo</Text>
+          <Text className="text-cuerpo font-semibold text-sand-50">Listo</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -116,9 +116,9 @@ export default function ReportarScreen() {
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={enviando}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Reportar</Text>
+          <Text className="text-destacado font-semibold text-ink">Reportar</Text>
           <Pressable
             accessibilityRole="button"
             onPress={enviar}
@@ -129,14 +129,14 @@ export default function ReportarScreen() {
             {enviando ? (
               <ActivityIndicator size="small" color={colors.sand[50]} />
             ) : (
-              <Text className="text-sm font-semibold text-sand-50">Enviar</Text>
+              <Text className="text-cuerpo font-semibold text-sand-50">Enviar</Text>
             )}
           </Pressable>
         </View>
 
         <KeyboardAvoidingView className="flex-1" behavior="padding">
           <ScrollView contentContainerClassName="gap-3 p-5" keyboardShouldPersistTaps="handled">
-            <Text className="text-sm text-stone-800">¿Qué pasa con {que}?</Text>
+            <Text className="text-cuerpo text-stone-800">¿Qué pasa con {que}?</Text>
             {MOTIVOS.map((item) => (
               <Pressable
                 key={item.id}
@@ -157,8 +157,8 @@ export default function ReportarScreen() {
                   color={motivo === item.id ? colors.accent.DEFAULT : colors.stone[700]}
                 />
                 <View className="flex-1">
-                  <Text className="text-sm font-semibold text-ink">{item.label}</Text>
-                  <Text className="text-xs text-stone-700">{item.detalle}</Text>
+                  <Text className="text-cuerpo font-semibold text-ink">{item.label}</Text>
+                  <Text className="text-meta text-stone-700">{item.detalle}</Text>
                 </View>
               </Pressable>
             ))}
@@ -185,11 +185,11 @@ export default function ReportarScreen() {
                 placeholderTextColor={colors.stone[700]}
                 multiline
                 maxLength={motivo === 'plagio' ? DETALLE_MAXIMO - LUGAR_DEL_ORIGINAL : DETALLE_MAXIMO}
-                className="min-h-20 rounded-xl bg-sand-50 px-4 py-3 text-sm text-ink"
+                className="min-h-20 rounded-xl bg-sand-50 px-4 py-3 text-cuerpo text-ink"
                 textAlignVertical="top"
               />
             )}
-            {error && <Text className="text-sm text-accent-dark">{error}</Text>}
+            {error && <Text className="text-cuerpo text-accent-dark">{error}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -221,19 +221,19 @@ function ElegirOriginal({
   if (original) {
     return (
       <View className="gap-2">
-        <Text className="text-sm text-stone-800">¿A quién le copiaron?</Text>
+        <Text className="text-cuerpo text-stone-800">¿A quién le copiaron?</Text>
         <View className="flex-row items-center gap-3 rounded-2xl bg-sand-50 p-3">
           <Avatar initial={original.nombre.charAt(0).toUpperCase()} color={colorDe(original.handle)} size={36} uri={original.foto_url} />
           <View className="flex-1">
-            <Text className="text-sm font-semibold text-ink">{original.nombre}</Text>
-            <Text className="text-xs text-stone-700">@{original.handle}</Text>
+            <Text className="text-cuerpo font-semibold text-ink">{original.nombre}</Text>
+            <Text className="text-meta text-stone-700">@{original.handle}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Quitar a ${original.nombre} como artista original`}
             onPress={() => onElegir(null)}
             hitSlop={8}>
-            <Text className="text-sm font-semibold text-accent-dark">Quitar</Text>
+            <Text className="text-cuerpo font-semibold text-accent-dark">Quitar</Text>
           </Pressable>
         </View>
       </View>
@@ -242,7 +242,7 @@ function ElegirOriginal({
 
   return (
     <View className="gap-2">
-      <Text className="text-sm text-stone-800">¿A quién le copiaron? (opcional)</Text>
+      <Text className="text-cuerpo text-stone-800">¿A quién le copiaron? (opcional)</Text>
       <TextInput
         accessibilityLabel="Buscar al artista original"
         value={termino}
@@ -252,14 +252,14 @@ function ElegirOriginal({
         editable={!isDemo}
         autoCapitalize="none"
         autoCorrect={false}
-        className="rounded-xl bg-sand-50 px-4 py-3 text-sm text-ink"
+        className="rounded-xl bg-sand-50 px-4 py-3 text-cuerpo text-ink"
       />
       {activa && isFetching && artistas.length === 0 && <ActivityIndicator color={colors.accent.DEFAULT} />}
       {activa && isError && (
-        <Text className="text-xs text-accent-dark">No pudimos buscar ahora. Podés contarlo en el detalle.</Text>
+        <Text className="text-meta text-accent-dark">No pudimos buscar ahora. Podés contarlo en el detalle.</Text>
       )}
       {activa && !isFetching && !isError && artistas.length === 0 && (
-        <Text className="text-xs text-stone-700">Ningún artista con ese nombre. Si es de afuera, contalo en el detalle.</Text>
+        <Text className="text-meta text-stone-700">Ningún artista con ese nombre. Si es de afuera, contalo en el detalle.</Text>
       )}
       {artistas.map((perfil) => (
         <Pressable
@@ -273,8 +273,8 @@ function ElegirOriginal({
           className="flex-row items-center gap-3 rounded-2xl bg-sand-50 p-3 active:opacity-70">
           <Avatar initial={perfil.nombre.charAt(0).toUpperCase()} color={colorDe(perfil.handle)} size={36} uri={perfil.foto_url} />
           <View className="flex-1">
-            <Text className="text-sm font-semibold text-ink">{perfil.nombre}</Text>
-            <Text className="text-xs text-stone-700">@{perfil.handle}</Text>
+            <Text className="text-cuerpo font-semibold text-ink">{perfil.nombre}</Text>
+            <Text className="text-meta text-stone-700">@{perfil.handle}</Text>
           </View>
         </Pressable>
       ))}

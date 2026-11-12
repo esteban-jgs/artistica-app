@@ -103,7 +103,7 @@ export default function OpcionesPublicacionScreen() {
               <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                 <Ionicons name="eye-off-outline" size={18} color={colors.ink[700]} />
               </View>
-              <Text className="text-sm font-medium text-ink">Ocultar esta publicación</Text>
+              <Text className="text-cuerpo font-medium text-ink">Ocultar esta publicación</Text>
             </Pressable>
 
             <Pressable
@@ -113,7 +113,7 @@ export default function OpcionesPublicacionScreen() {
               <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                 <Ionicons name="flag-outline" size={18} color={colors.ink[700]} />
               </View>
-              <Text className="text-sm font-medium text-ink">Reportar publicación</Text>
+              <Text className="text-cuerpo font-medium text-ink">Reportar publicación</Text>
             </Pressable>
 
             <Pressable
@@ -123,7 +123,7 @@ export default function OpcionesPublicacionScreen() {
               <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                 <Ionicons name="close-outline" size={18} color={colors.ink[700]} />
               </View>
-              <Text className="text-sm font-medium text-ink">Cancelar</Text>
+              <Text className="text-cuerpo font-medium text-ink">Cancelar</Text>
             </Pressable>
           </View>
         </SafeAreaView>

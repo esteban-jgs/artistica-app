@@ -110,7 +110,7 @@ export default function CompartirScreen() {
           </GestureDetector>
 
           <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-            <Text className="text-base font-semibold text-ink">
+            <Text className="text-destacado font-semibold text-ink">
               {isTagging ? 'Etiquetar a un amigo' : authorName ? `Compartir obra de ${authorName}` : 'Compartir'}
             </Text>
             <Pressable onPress={handleClose} accessibilityRole="button" accessibilityLabel="Cerrar">
@@ -119,7 +119,7 @@ export default function CompartirScreen() {
           </View>
 
           <View className="gap-3 py-4">
-            <Text className="px-5 text-xs font-semibold uppercase text-stone-700">
+            <Text className="px-5 text-meta font-semibold uppercase text-stone-700">
               {isTagging ? 'Etiquetar a' : 'Enviar a'}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-4 px-5">
@@ -140,7 +140,7 @@ export default function CompartirScreen() {
                         </View>
                       )}
                     </View>
-                    <Text className="text-xs text-ink">
+                    <Text className="text-meta text-ink">
                       {sent ? (isTagging ? 'Etiquetado' : 'Enviado') : contact.name}
                     </Text>
                   </Pressable>
@@ -160,7 +160,7 @@ export default function CompartirScreen() {
                   <View className="h-9 w-9 items-center justify-center rounded-full bg-sand-100">
                     <Ionicons name={action.icon} size={18} color={colors.ink[700]} />
                   </View>
-                  <Text className="text-sm font-medium text-ink">{action.label}</Text>
+                  <Text className="text-cuerpo font-medium text-ink">{action.label}</Text>
                 </Pressable>
               ))}
             </View>
