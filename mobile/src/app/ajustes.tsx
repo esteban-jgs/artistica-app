@@ -10,8 +10,9 @@ import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
 import { cerrarSesion } from '@/lib/sesion';
 import { useLibraryStore } from '@/stores/library-store';
+import { usePreferenciasStore } from '@/stores/preferencias-store';
 import { useProfileStore } from '@/stores/profile-store';
-import { colors, NOTE_SHADOW } from '@/theme';
+import { colors, escalasTexto, NOTE_SHADOW, tipografia } from '@/theme';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -58,6 +59,59 @@ function Row({
       {detail !== undefined && <Text className="text-cuerpo text-stone-700">{detail}</Text>}
       {!destructive && <Ionicons name="chevron-forward" size={18} color={colors.stone[600]} />}
     </Pressable>
+  );
+}
+
+// Elige el tamano de la letra de toda la app. La muestra de abajo cambia
+// al instante, igual que el resto de la pantalla
+function TamanoLetra() {
+  const escala = usePreferenciasStore((state) => state.escalaTexto);
+  const setEscala = usePreferenciasStore((state) => state.setEscalaTexto);
+  return (
+    <View className="gap-3 px-4 py-3.5">
+      <View className="flex-row items-center gap-3">
+        <Ionicons name="text-outline" size={20} color={colors.ink.DEFAULT} />
+        <Text className="flex-1 text-destacado text-ink">Tamaño de la letra</Text>
+      </View>
+      <View className="flex-row gap-2" accessibilityRole="radiogroup">
+        {escalasTexto.map((opcion) => {
+          const activa = opcion.id === escala;
+          return (
+            <Pressable
+              key={opcion.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: activa }}
+              accessibilityLabel={`Letra ${opcion.etiqueta.toLowerCase()}`}
+              onPress={() => setEscala(opcion.id)}
+              className={
+                activa
+                  ? 'flex-1 items-center justify-end gap-1 rounded-xl bg-ink px-1 py-2'
+                  : 'flex-1 items-center justify-end gap-1 rounded-xl bg-sand-200 px-1 py-2 active:bg-sand-300'
+              }>
+              {/* La A muestra cada tamano fijo, sin la escala actual encima */}
+              <Text
+                allowFontScaling={false}
+                style={{
+                  fontSize: tipografia.destacado.fontSize * opcion.factor,
+                  fontWeight: '600',
+                  color: activa ? colors.sand[50] : colors.ink.DEFAULT,
+                }}>
+                A
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                className={activa ? 'text-meta text-sand-100' : 'text-meta text-stone-700'}>
+                {opcion.etiqueta}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text className="text-cuerpo text-stone-700">
+        Así se ven los mensajes, los comentarios y las descripciones en toda la app.
+      </Text>
+    </View>
   );
 }
 
@@ -120,6 +174,10 @@ export default function AjustesScreen() {
               Share.share({ message: `Mirá el perfil de ${profile.name} (@${profile.handle}) en Artística` })
             }
           />
+        </Section>
+
+        <Section title="Accesibilidad">
+          <TamanoLetra />
         </Section>
 
         <Section title="Sesión">

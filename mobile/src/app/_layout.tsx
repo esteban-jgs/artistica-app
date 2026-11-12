@@ -13,6 +13,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AvisoServidor } from '@/components/aviso-servidor';
+import { EscalaTexto } from '@/components/escala-texto';
 import { cuandoVenzaLaSesion } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
 import { cerrarSesion } from '@/lib/sesion';
@@ -67,49 +68,51 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="create" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="editar-perfil" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="cotizar" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="pagar" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="reportar" options={{ presentation: 'modal' }} />
-          <Stack.Screen
-            name="comments"
-            options={{
-              presentation: 'transparentModal',
-              animation: 'none',
-              contentStyle: { backgroundColor: 'transparent' },
-            }}
-          />
-          <Stack.Screen
-            name="share"
-            options={{
-              presentation: 'transparentModal',
-              animation: 'none',
-              contentStyle: { backgroundColor: 'transparent' },
-            }}
-          />
-          <Stack.Screen
-            name="solicitar-comision"
-            options={{
-              presentation: 'transparentModal',
-              animation: 'none',
-              contentStyle: { backgroundColor: 'transparent' },
-            }}
-          />
-          <Stack.Screen
-            name="opciones-publicacion"
-            options={{
-              presentation: 'transparentModal',
-              animation: 'none',
-              contentStyle: { backgroundColor: 'transparent' },
-            }}
-          />
-          <Stack.Screen name="ver-obra" options={{ presentation: 'fullScreenModal' }} />
-        </Stack>
-        <AvisoServidor />
+        <EscalaTexto>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="create" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="editar-perfil" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="cotizar" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="pagar" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="reportar" options={{ presentation: 'modal' }} />
+            <Stack.Screen
+              name="comments"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
+              name="share"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
+              name="solicitar-comision"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen
+              name="opciones-publicacion"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+            <Stack.Screen name="ver-obra" options={{ presentation: 'fullScreenModal' }} />
+          </Stack>
+          <AvisoServidor />
+        </EscalaTexto>
       </QueryClientProvider>
     </GestureHandlerRootView>
   );

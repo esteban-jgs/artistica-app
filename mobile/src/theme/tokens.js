@@ -69,6 +69,34 @@ const tipografia = {
   marca: { fontSize: 44, lineHeight: 48 },
 };
 
+// Tamano de la letra que la persona elige en Ajustes, encima del que ya
+// pide el sistema. No pasa de 1.5: mas grande, las pastillas y la barra de
+// navegacion ya no entran en un telefono
+const escalasTexto = [
+  { id: 'normal', etiqueta: 'Normal', factor: 1 },
+  { id: 'grande', etiqueta: 'Grande', factor: 1.15 },
+  { id: 'mas-grande', etiqueta: 'Más grande', factor: 1.3 },
+  { id: 'maxima', etiqueta: 'Máxima', factor: 1.5 },
+];
+
+// Los roles llegan a las clases como variables CSS (--texto-cuerpo,
+// --interlineado-cuerpo...), asi el tamano cambia sin recompilar. El logo
+// no escala: es marca, no texto de lectura
+/**
+ * @param {number} factor
+ * @returns {Record<`--${string}`, number>}
+ */
+function variablesTexto(factor) {
+  /** @type {Record<`--${string}`, number>} */
+  const variables = {};
+  for (const [rol, { fontSize, lineHeight }] of Object.entries(tipografia)) {
+    const f = rol === 'marca' ? 1 : factor;
+    variables[`--texto-${rol}`] = Math.round(fontSize * f);
+    variables[`--interlineado-${rol}`] = Math.round(lineHeight * f);
+  }
+  return variables;
+}
+
 // Elevacion de lo que flota sobre la pagina: tarjetas de encabezado,
 // pastillas, la barra de navegacion. Mismo tinte calido, distinta fuerza
 const FLOAT_SHADOW = {
@@ -96,4 +124,13 @@ const NOTE_SHADOW = {
   boxShadow: '0px 1px 2px rgba(48,28,12,0.40), 0px 8px 16px rgba(48,28,12,0.28)',
 };
 
-module.exports = { colors, roleColors, tipografia, FLOAT_SHADOW, PILL_SHADOW, NOTE_SHADOW };
+module.exports = {
+  colors,
+  roleColors,
+  tipografia,
+  escalasTexto,
+  variablesTexto,
+  FLOAT_SHADOW,
+  PILL_SHADOW,
+  NOTE_SHADOW,
+};

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { GlassSurface } from '@/components/glass-surface';
-import { colors, tipografia } from '@/theme';
+import { colors } from '@/theme';
 
 type GlassButtonVariant = 'primary' | 'glass' | 'ghost';
 
@@ -25,7 +25,7 @@ export function GlassButton({
         {({ pressed }) => (
           <View style={[styles.primary, pressed && styles.primaryPressed]}>
             {icon}
-            <Text style={styles.primaryLabel}>{label}</Text>
+            <Text className="text-destacado" style={styles.primaryLabel}>{label}</Text>
           </View>
         )}
       </Pressable>
@@ -39,7 +39,7 @@ export function GlassButton({
           <GlassSurface tone="light" radius={17} style={pressed && styles.glassPressed}>
             <View style={styles.glassContent}>
               {icon}
-              <Text style={styles.glassLabel}>{label}</Text>
+              <Text className="text-cuerpo" style={styles.glassLabel}>{label}</Text>
             </View>
           </GlassSurface>
         )}
@@ -51,7 +51,7 @@ export function GlassButton({
     <Pressable accessibilityRole="button" onPress={onPress} style={style}>
       {({ pressed }) => (
         <View style={[styles.ghost, pressed && styles.ghostPressed]}>
-          <Text style={styles.ghostLabel}>{label}</Text>
+          <Text className="text-cuerpo" style={styles.ghostLabel}>{label}</Text>
           {icon}
         </View>
       )}
@@ -81,7 +81,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent.dark,
   },
   primaryLabel: {
-    ...tipografia.destacado,
     fontWeight: '600',
     color: '#ffffff',
   },
@@ -100,7 +99,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   glassLabel: {
-    ...tipografia.cuerpo,
     fontWeight: '600',
     color: '#ffffff',
   },
@@ -116,7 +114,6 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   ghostLabel: {
-    ...tipografia.cuerpo,
     fontWeight: '600',
     color: 'rgba(255,255,255,0.82)',
   },

@@ -75,8 +75,8 @@ export default function AuthScreen() {
         }}>
         <View style={{ gap: 10 }}>
           <Text
+            className="text-meta"
             style={{
-              ...tipografia.meta,
               fontWeight: '600',
               letterSpacing: 2,
               textTransform: 'uppercase',
@@ -93,10 +93,10 @@ export default function AuthScreen() {
             }}>
             Artística
           </Text>
-          <Text style={{ ...tipografia.titulo, fontWeight: '700', color: colors.sand[50] }}>
+          <Text className="text-titulo" style={{ fontWeight: '700', color: colors.sand[50] }}>
             Acá tu talento se ve, se valora y se paga.
           </Text>
-          <Text style={{ ...tipografia.cuerpo, color: 'rgba(255,255,255,0.7)' }}>
+          <Text className="text-cuerpo" style={{ color: 'rgba(255,255,255,0.7)' }}>
             Publicá tu obra, construí comunidad con otros artistas y gestioná tus comisiones de
             forma segura.
           </Text>
