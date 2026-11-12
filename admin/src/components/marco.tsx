@@ -11,7 +11,7 @@ const SECCIONES = [
   { a: '/disputas', texto: 'Disputas' },
   { a: '/pagos', texto: 'Pagos con error' },
   { a: '/analitica', texto: 'Analítica' },
-  { a: '/cuentas', texto: 'Cuentas', pronto: true },
+  { a: '/cuentas', texto: 'Cuentas' },
 ];
 
 const TEMAS: { valor: Tema; texto: string }[] = [
@@ -68,7 +68,6 @@ export function Marco() {
             <li key={s.a}>
               <NavLink to={s.a} end={s.fin} className={({ isActive }) => `enlace-lateral${isActive ? ' activo' : ''}`}>
                 <span>{s.texto}</span>
-                {s.pronto && <span className="insignia insignia-aviso">Pronto</span>}
               </NavLink>
             </li>
           ))}

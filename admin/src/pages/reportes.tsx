@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAvisar } from '../components/avisos';
 import { useGuardiaDeCambios } from '../components/cambios-sin-guardar';
 import { Confirmar } from '../components/confirmar';
@@ -28,7 +28,7 @@ type Origen = (typeof ORIGENES)[number]['valor'];
 // Un perfil no se retira desde la cola en el MVP (backend/src/domain/moderacion.py)
 const NO_RETIRABLES = new Set(['perfil']);
 const NOTA_MAXIMA = 500;
-const FEMENINOS = new Set(['publicacion', 'obra', 'medio']);
+const FEMENINOS = new Set(['publicacion', 'obra', 'medio', 'resena']);
 
 // El motivo de la IA trae "codigo: detalle": el tono sale del codigo
 const tonoMotivo = (m: string): Tono => {
@@ -221,7 +221,18 @@ function DetalleReporte({ reporte, onCerrar }: { reporte: Reporte; onCerrar: () 
         <Dato etiqueta="Motivo">
           <Insignia tono={tonoMotivo(reporte.motivo)}>{motivo(reporte.motivo)}</Insignia>
         </Dato>
-        <Dato etiqueta="Origen">{reporte.origen === 'ia' ? 'Marcado por la IA (es una sospecha, no una certeza)' : 'Lo reportó una persona'}</Dato>
+        <Dato etiqueta="Origen">
+          {reporte.origen === 'ia'
+            ? 'Marcado por la IA (es una sospecha, no una certeza)'
+            : reporte.reportante
+              ? `Lo reportó ${reporte.reportante.nombre} (@${reporte.reportante.handle})`
+              : 'Lo reportó una persona'}
+        </Dato>
+        {reporte.detalle && (
+          <Dato etiqueta="Qué contó">
+            <span className="texto-usuario">{reporte.detalle}</span>
+          </Dato>
+        )}
         <Dato etiqueta="Recibido">{fecha(reporte.created_at)}</Dato>
         <Dato etiqueta="Estado">
           <Insignia tono={tonoEstado(reporte.estado)}>{estadoReporte(reporte.estado)}</Insignia>
@@ -261,7 +272,16 @@ function DetalleReporte({ reporte, onCerrar }: { reporte: Reporte; onCerrar: () 
               Retirar contenido
             </button>
           </div>
-          {!retirable && <p className="ayuda">Un perfil no se retira desde acá: se resuelve por fuera hasta que exista la suspensión de cuentas.</p>}
+          {!retirable && (
+            <p className="ayuda">
+              Un perfil no se retira desde acá: si hace falta, se suspende la cuenta.{' '}
+              {reporte.contenido?.autor && (
+                <Link to={`/cuentas?q=${encodeURIComponent(reporte.contenido.autor.handle)}`} className="enlace">
+                  Abrir en Cuentas
+                </Link>
+              )}
+            </p>
+          )}
         </div>
       ) : (
         <p className="nota">Este reporte ya se resolvió.</p>
