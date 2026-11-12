@@ -87,6 +87,19 @@ export function cuandoVenzaLaSesion(fn: () => void) {
   };
 }
 
+// Moderacion suspendio la cuenta: la API responde 403 "Cuenta suspendida" en
+// todo (lote 17b). El layout manda a la pantalla del aviso, una sola vez
+export const CUENTA_SUSPENDIDA = 'Cuenta suspendida';
+let alSuspender: (() => void) | null = null;
+let avisandoSuspension = false;
+
+export function cuandoSeSuspenda(fn: () => void) {
+  alSuspender = fn;
+  return () => {
+    if (alSuspender === fn) alSuspender = null;
+  };
+}
+
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -135,6 +148,13 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
   if (response.status === 204) return undefined as T;
 
   const payload: unknown = await response.json().catch(() => null);
+  if (response.status === 403 && readDetail(payload) === CUENTA_SUSPENDIDA && alSuspender && !avisandoSuspension) {
+    avisandoSuspension = true;
+    alSuspender();
+    setTimeout(() => {
+      avisandoSuspension = false;
+    }, 3000);
+  }
   if (!response.ok) {
     throw new ApiError(response.status, readDetail(payload) ?? `Error ${response.status} del servidor.`);
   }

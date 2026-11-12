@@ -13,7 +13,6 @@ export type CommissionStatus = 'consulta' | 'cotizado' | 'en_proceso' | 'vista_p
 export type Quote = {
   description: string;
   price: number;
-  revisions: number;
   deliveryDate: string;
   depositPercent: number;
 };
@@ -166,7 +165,6 @@ function buildDemo() {
       quote: {
         description: 'Set de 4 tazas de gres esmaltadas a mano en verde musgo, 350 ml cada una, con empaque para regalo.',
         price: 48000,
-        revisions: 1,
         deliveryDate: deliveryDateIn(30),
         depositPercent: 50,
       },
@@ -188,7 +186,6 @@ function buildDemo() {
       quote: {
         description: 'Óleo sobre lienzo de 60 × 40 cm, paisaje del Irazú al atardecer, con barniz final.',
         price: 120000,
-        revisions: 2,
         deliveryDate: deliveryDateIn(10),
         depositPercent: 40,
       },
@@ -212,7 +209,6 @@ function buildDemo() {
       quote: {
         description: 'Billetera de cuero curtido natural, cosida a mano, con iniciales grabadas.',
         price: 28000,
-        revisions: 1,
         deliveryDate: '12 de setiembre',
         depositPercent: 50,
       },
@@ -499,7 +495,6 @@ export const useCommissionsStore = create<CommissionsState>((set, get) => {
         const quote: Quote = {
           description: 'Pieza original hecha a mano según tu idea, con una ronda de cambios incluida.',
           price: 45000,
-          revisions: 1,
           deliveryDate: deliveryDateIn(21),
           depositPercent: 50,
         };

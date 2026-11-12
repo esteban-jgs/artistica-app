@@ -17,7 +17,9 @@ const colors = {
     600: '#4a423a',
   },
   accent: {
-    DEFAULT: '#c2653b',
+    // D6: el terracota de los botones baja de #c2653b a #aa5a36 para que el
+    // texto crema encima pase WCAG AA (4.71:1 en lugar de 3.81:1)
+    DEFAULT: '#aa5a36',
     dark: '#a1512d',
     darker: '#ae5731',
   },

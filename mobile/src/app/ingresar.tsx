@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CampoClave } from '@/components/formulario';
 import { isBackendConfigured } from '@/lib/api';
 import { intentar, mensajeDeError } from '@/lib/intentar';
-import { ingresar } from '@/lib/sesion';
+import { DESTINO, ingresar } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { DEMO_ACCOUNT, useProfileStore } from '@/stores/profile-store';
@@ -39,7 +39,7 @@ export default function IngresarScreen() {
     setSending(true);
     const resultado = await intentar(() => ingresar(email, password));
     setSending(false);
-    if (resultado.ok) router.replace(resultado.valor === 'listo' ? '/home' : '/registro');
+    if (resultado.ok) router.replace(DESTINO[resultado.valor]);
     else setError(mensajeDeError(resultado.error, 'No pudimos ingresar. Intentá de nuevo.'));
   };
 

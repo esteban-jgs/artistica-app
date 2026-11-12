@@ -42,7 +42,7 @@ import { colors, NOTE_SHADOW } from '@/theme';
 
 const STEPS: { status: CommissionStatus; label: string; detail: (commission: Commission) => string }[] = [
   { status: 'consulta', label: 'Consulta', detail: () => 'La idea, las referencias y el chat' },
-  { status: 'cotizado', label: 'Cotización', detail: () => 'Precio, revisiones y fecha de entrega' },
+  { status: 'cotizado', label: 'Cotización', detail: () => 'Precio y fecha de entrega' },
   {
     status: 'en_proceso',
     label: 'Anticipo pagado',
@@ -262,7 +262,7 @@ function ComisionDemo() {
         </Pressable>
         <Pressable accessibilityRole="button" onPress={openChat} className="items-center rounded-full bg-sand-50 py-3">
           <Text className="text-cuerpo font-semibold text-ink">
-            Pedir cambios ({quote.revisions} {quote.revisions === 1 ? 'revisión incluida' : 'revisiones incluidas'})
+            Pedir cambios
           </Text>
         </Pressable>
       </View>
@@ -334,7 +334,6 @@ function ComisionDemo() {
             <Section title="Cotización">
               <Text className="text-cuerpo text-ink">{quote.description}</Text>
               <View className="gap-2 border-t border-sand-300 pt-3">
-                <Row label="Revisiones incluidas" value={String(quote.revisions)} />
                 <Row label="Entrega" value={quote.deliveryDate} />
                 <Row label="Precio total" value={formatColones(quote.price)} strong />
                 <Row label={`Anticipo (${quote.depositPercent}%)`} value={formatColones(depositOf(quote))} />

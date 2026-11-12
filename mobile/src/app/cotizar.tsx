@@ -35,8 +35,6 @@ import {
 import { hasForbiddenContact, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
-const MAX_REVISIONS = 5;
-
 // El porcentaje del total que se cobra al aceptar
 function SelectorAnticipo({ valor, onCambiar }: { valor: number; onCambiar: (porcentaje: number) => void }) {
   return (
@@ -74,7 +72,6 @@ function CotizarDemo() {
   const sendQuote = useCommissionsStore((state) => state.sendQuote);
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
-  const [revisions, setRevisions] = useState(2);
   const [deliveryDate, setDeliveryDate] = useState(deliveryDateIn(14));
   const [depositPercent, setDepositPercent] = useState(50);
 
@@ -87,7 +84,7 @@ function CotizarDemo() {
   }
 
   const amount = Number(price.replace(/\D/g, ''));
-  const quote: Quote = { description: description.trim(), price: amount, revisions, deliveryDate, depositPercent };
+  const quote: Quote = { description: description.trim(), price: amount, deliveryDate, depositPercent };
   const error = (() => {
     if (description.trim() === '') return 'Describí qué incluye la pieza.';
     if (hasForbiddenContact(description))
@@ -163,29 +160,6 @@ function CotizarDemo() {
             </Field>
 
             <View className="flex-row gap-3">
-              <View className="flex-1">
-                <Field label="Revisiones">
-                  <View className="flex-row items-center justify-between rounded-xl bg-sand-50 px-2 py-1.5">
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setRevisions((value) => Math.max(0, value - 1))}
-                      hitSlop={6}
-                      accessibilityLabel="Menos revisiones"
-                      className="h-9 w-9 items-center justify-center rounded-full bg-sand-200">
-                      <Ionicons name="remove" size={18} color={colors.ink.DEFAULT} />
-                    </Pressable>
-                    <Text className="text-destacado font-semibold text-ink">{revisions}</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setRevisions((value) => Math.min(MAX_REVISIONS, value + 1))}
-                      hitSlop={6}
-                      accessibilityLabel="Más revisiones"
-                      className="h-9 w-9 items-center justify-center rounded-full bg-sand-200">
-                      <Ionicons name="add" size={18} color={colors.ink.DEFAULT} />
-                    </Pressable>
-                  </View>
-                </Field>
-              </View>
               <View className="flex-1">
                 <Field label="Entrega">
                   <TextInput
