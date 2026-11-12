@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
-import { crearPublicacion, prepararImagen, subirImagen } from '@/lib/medios';
+import { crearPublicacion, subirVarias } from '@/lib/medios';
 import { MEDIOS_POR_PUBLICACION_MAXIMO, usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -20,10 +20,9 @@ const CATEGORIES = ['Dibujantes', 'Músicos', 'Pintores', 'Artesanos', 'Escultor
 const CAPTION_MAX = 2000;
 
 type Foto = { uri: string; width: number; height: number };
-type Paso = 'preparando' | 'subiendo' | 'publicando';
+type Paso = 'subiendo' | 'publicando';
 
 const PASOS: Record<Paso, string> = {
-  preparando: 'Preparando las fotos…',
   subiendo: 'Subiendo las fotos…',
   publicando: 'Publicando…',
 };
@@ -65,6 +64,12 @@ export default function CrearScreen() {
     });
   };
 
+  const fallar = (cause: unknown) => {
+    haptics.error();
+    setError(cause instanceof Error ? cause.message : 'No pudimos publicar. Intentá de nuevo.');
+    setPaso(null);
+  };
+
   const publish = async () => {
     if (!canPublish) return;
     if (isDemo) {
@@ -76,19 +81,13 @@ export default function CrearScreen() {
     }
     setError(null);
     try {
-      const ids: string[] = [];
-      let hechas = { ...subidas };
-      for (const foto of fotos) {
-        let id = hechas[foto.uri];
-        if (!id) {
-          setPaso('preparando');
-          const uri = await prepararImagen(foto);
-          setPaso('subiendo');
-          id = await subirImagen(uri);
-          hechas = { ...hechas, [foto.uri]: id };
-          setSubidas(hechas);
-        }
-        ids.push(id);
+      setPaso('subiendo');
+      const { ids, subidas: hechas, error: fallo } = await subirVarias(fotos, subidas);
+      // Se guarda lo que si subio, para que el reintento no lo repita
+      setSubidas(hechas);
+      if (fallo) {
+        fallar(fallo);
+        return;
       }
       setPaso('publicando');
       await crearPublicacion({ texto: caption.trim(), medios: ids });
@@ -97,9 +96,7 @@ export default function CrearScreen() {
       permitirSalida();
       router.back();
     } catch (cause) {
-      haptics.error();
-      setError(cause instanceof Error ? cause.message : 'No pudimos publicar. Intentá de nuevo.');
-      setPaso(null);
+      fallar(cause);
     }
   };
 
