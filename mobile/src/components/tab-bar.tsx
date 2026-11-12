@@ -6,9 +6,12 @@ import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BurbujaAtajo, FantasmaAtajo, SUBIDA_FANTASMA } from '@/components/guia-atajo-publicar';
 import { Surface } from '@/components/surface';
 import { haptics } from '@/lib/haptics';
 import { navBarVisibility } from '@/lib/nav-visibility';
+import { usePreferenciasCargadas, usePreferenciasStore } from '@/stores/preferencias-store';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors, PILL_SHADOW } from '@/theme';
 import Animated, {
   Easing,
@@ -81,6 +84,8 @@ function HomeTabButton({
 
   const openCreate = () => {
     resetPlus();
+    // Quien ya uso el atajo no necesita la guia
+    usePreferenciasStore.getState().marcarAtajoVisto();
     haptics.tap();
     router.push('/create');
   };
@@ -163,6 +168,13 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   };
 
   const activeRoute = state.routes[state.index];
+  // La guia del atajo: una vez, a artistas, en el inicio, y solo despues de
+  // leer del telefono si ya la vieron
+  const isArtist = useProfileStore((s) => s.profile.isArtist);
+  const preferenciasCargadas = usePreferenciasCargadas();
+  const vioAtajo = usePreferenciasStore((s) => s.vioAtajoPublicar);
+  const marcarAtajoVisto = usePreferenciasStore((s) => s.marcarAtajoVisto);
+  const mostrarGuia = preferenciasCargadas && !vioAtajo && isArtist && activeRoute.name === 'home';
   const bottomOffset = BOTTOM_MARGIN + insets.bottom;
   const homeIndex = state.routes.findIndex((route) => route.name === 'home');
   const plusLeft = PILL_PADDING + homeIndex * (ITEM_SIZE + ITEM_GAP) + ITEM_SIZE / 2 - PLUS_SIZE / 2;
@@ -276,6 +288,15 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         },
         visibilityStyle,
       ]}>
+      {mostrarGuia && (
+        <BurbujaAtajo
+          ancho={state.routes.length * ITEM_SIZE + (state.routes.length - 1) * ITEM_GAP + PILL_PADDING * 2}
+          punta={plusLeft + PLUS_SIZE / 2}
+          // Deja libre el lugar por donde sube el "+" fantasma
+          separacion={-PLUS_REST_TOP + SUBIDA_FANTASMA + 14}
+          onEntendido={marcarAtajoVisto}
+        />
+      )}
       <View style={PILL_SHADOW}>
         <Animated.View
           pointerEvents="none"
@@ -301,6 +322,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         <Surface radius={32} style={pillStyle}>
           {pillContent}
         </Surface>
+
+        {mostrarGuia && <FantasmaAtajo left={plusLeft} top={PLUS_REST_TOP} size={PLUS_SIZE} />}
       </View>
     </Animated.View>
   );

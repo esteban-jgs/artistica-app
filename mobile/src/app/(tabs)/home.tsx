@@ -331,6 +331,7 @@ export default function InicioScreen() {
   const ownName = useProfileStore((state) => state.profile.name);
   const hasUnreadDemo = useCommissionsStore((state) => state.notifications.some((item) => !item.read));
   const isDemoAccount = useProfileStore((state) => state.isDemo);
+  const isArtist = useProfileStore((state) => state.profile.isArtist);
   // Con una cuenta real, el punto de la campana sale de los mismos avisos que la pestana Notis
   const avisos = useAvisos(!isDemoAccount);
   const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.lista.length > 0;
@@ -461,7 +462,11 @@ export default function InicioScreen() {
             <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/10">
               <Ionicons name="add" size={24} color={colors.accent.DEFAULT} />
             </View>
-            <Text className="flex-1 text-cuerpo font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
+            <View className="flex-1 gap-0.5">
+              <Text className="text-cuerpo font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
+              {/* El atajo de la barra, a la vista de quien publica */}
+              {isArtist && <Text className="text-meta text-stone-600">o mantené Inicio y deslizá hacia arriba</Text>}
+            </View>
           </Pressable>
         }
         ListEmptyComponent={emptyState}
