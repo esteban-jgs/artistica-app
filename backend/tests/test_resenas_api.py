@@ -462,7 +462,7 @@ def test_21_la_migracion_del_lote_17_agrega_y_quita_sus_columnas():
             motor.dispose()
 
     assert _presentes() == set(columnas)
-    _correr("downgrade", "-1")
+    _correr("downgrade", "a6b7c8d9e0f1-1")
     try:
         assert _presentes() == set()
     finally:

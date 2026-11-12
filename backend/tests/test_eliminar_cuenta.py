@@ -8,6 +8,7 @@ transacciones con `sesiones_prueba`, que comparten la conexion de la prueba.
 import contextlib
 import os
 import random
+import re
 import string
 import subprocess
 import sys
@@ -306,7 +307,9 @@ async def test_01_una_cuenta_con_todo_queda_anonimizada_y_sin_contenido_visible(
     assert identidad_falsa.borrados == [artista.id]
 
     perfil = await _recargar(sesion_api, Profile, artista.id)
-    assert perfil.handle == f"eliminada_{artista.id.hex[:8]}"
+    assert perfil.handle == f"eliminada_{artista.id.hex[:16]}"
+    assert len(perfil.handle) == 26
+    assert re.fullmatch(r"[a-z0-9_]{3,30}", perfil.handle)
     assert perfil.nombre == "Cuenta eliminada"
     assert perfil.bio is None
     assert perfil.provincia is None

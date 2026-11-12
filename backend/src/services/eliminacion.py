@@ -61,7 +61,9 @@ class ResultadoEliminacion(TypedDict):
 
 
 def handle_de_eliminada(usuario_id: uuid.UUID) -> str:
-    return f"eliminada_{usuario_id.hex[:8]}"
+    """`eliminada_` y 16 hex: 26 caracteres, dentro del maximo de 30 del handle.
+    Con 64 bits del id no hay colisiones en la practica."""
+    return f"eliminada_{usuario_id.hex[:16]}"
 
 
 async def _exigir_sin_pedidos_activos(
