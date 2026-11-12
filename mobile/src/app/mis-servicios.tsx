@@ -1,18 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { alerta } from '@/components/dialogo';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { AccionesFormulario } from '@/components/formulario';
 import { Skeleton } from '@/components/skeleton';
@@ -142,7 +134,7 @@ export default function MisServiciosScreen() {
 
   const fallo = (cause: Error) => {
     haptics.error();
-    Alert.alert('No se pudo guardar', cause.message);
+    alerta('No se pudo guardar', cause.message);
   };
 
   const limite = limites.data?.limite_servicios_activos;
@@ -214,7 +206,7 @@ export default function MisServiciosScreen() {
                   <Pressable
                     accessibilityRole="button"
                     onPress={() =>
-                      Alert.alert('Borrar servicio', `"${servicio.titulo}" deja de aparecer en tu perfil.`, [
+                      alerta('Borrar servicio', `"${servicio.titulo}" deja de aparecer en tu perfil.`, [
                         { text: 'Cancelar', style: 'cancel' },
                         {
                           text: 'Borrar',

@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
+import { alerta } from '@/components/dialogo';
 import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Image } from '@/components/image';
 import { ErrorState } from '@/components/empty-state';
@@ -198,20 +199,21 @@ function ComisionDemo() {
   const openChat = () => router.push({ pathname: '/chat/[id]', params: { id: commission.conversationId } });
 
   const confirmReject = () =>
-    Alert.alert('Rechazar cotización', 'No se te cobra nada y el chat queda abierto por si querés retomarlo.', [
+    alerta('Rechazar cotización', 'No se te cobra nada y el chat queda abierto por si querés retomarlo.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Rechazar', style: 'destructive', onPress: () => rejectQuote(commission.id) },
-    ]);
+    ], { icono: 'close-circle-outline' });
 
   const confirmApprove = () =>
     quote &&
-    Alert.alert(
+    alerta(
       'Aprobar vista previa',
       `Se cobra el saldo de ${formatColones(balanceOf(quote))} que ya está autorizado y ${counterpart.name} te libera el archivo final.`,
       [
         { text: 'Todavía no', style: 'cancel' },
         { text: 'Aprobar', onPress: () => approvePreview(commission.id) },
       ],
+      { icono: 'checkmark-done-outline' },
     );
 
   const pickPreview = async () => {
@@ -513,7 +515,7 @@ function ComisionApi({ id }: { id: string }) {
 
   const fallo = (titulo: string) => (cause: Error) => {
     haptics.error();
-    Alert.alert(titulo, cause.message);
+    alerta(titulo, cause.message);
   };
 
   const elegirFoto = async () => {
@@ -543,10 +545,15 @@ function ComisionApi({ id }: { id: string }) {
   };
 
   const confirmar = (titulo: string, mensaje: string, accion: () => void, destructivo = false) =>
-    Alert.alert(titulo, mensaje, [
-      { text: 'Volver', style: 'cancel' },
-      { text: titulo, style: destructivo ? 'destructive' : 'default', onPress: accion },
-    ]);
+    alerta(
+      titulo,
+      mensaje,
+      [
+        { text: 'Volver', style: 'cancel' },
+        { text: titulo, style: destructivo ? 'destructive' : 'default', onPress: accion },
+      ],
+      { icono: destructivo ? 'close-circle-outline' : 'checkmark-done-outline' },
+    );
 
   const header = (
     <FloatingHeader scrollY={scrollY}>
@@ -880,7 +887,7 @@ function ComisionApi({ id }: { id: string }) {
                   onSuccess: (r) =>
                     r.resultado === 'completado'
                       ? haptics.success()
-                      : Alert.alert(
+                      : alerta(
                           'Todavía sin confirmar',
                           r.mensaje ?? 'El banco no confirmó el pago. Si no lo completaste, la reserva se libera sola.',
                         ),

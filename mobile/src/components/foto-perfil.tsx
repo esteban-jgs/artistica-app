@@ -1,8 +1,9 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { alerta } from '@/components/dialogo';
 import { haptics } from '@/lib/haptics';
 import { intentar, mensajeDeError } from '@/lib/intentar';
 import { prepararImagen, subirImagen } from '@/lib/medios';
@@ -61,7 +62,7 @@ export function FotoPerfil() {
 
   const quitar = () => {
     if (ocupado) return;
-    Alert.alert('Quitar la foto', 'Tu perfil va a mostrar tu inicial en lugar de la foto.', [
+    alerta('Quitar la foto', 'Tu perfil va a mostrar tu inicial en lugar de la foto.', [
       { text: 'Volver', style: 'cancel' },
       {
         text: 'Quitar',

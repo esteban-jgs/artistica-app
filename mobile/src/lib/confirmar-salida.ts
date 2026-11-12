@@ -1,6 +1,7 @@
 import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+
+import { alerta } from '@/components/dialogo';
 
 // Pregunta antes de descartar lo escrito: atrás del sistema, el gesto o
 // router.back(). Devuelve `permitirSalida`, que se llama justo antes de salir
@@ -14,7 +15,7 @@ export function useConfirmarSalida(sucio: boolean, mensaje = 'Lo que escribiste 
     return navigation.addListener('beforeRemove', (evento) => {
       if (permitida.current) return;
       evento.preventDefault();
-      Alert.alert('¿Descartar los cambios?', mensaje, [
+      alerta('¿Descartar los cambios?', mensaje, [
         { text: 'Seguir editando', style: 'cancel' },
         {
           text: 'Descartar',
@@ -24,7 +25,7 @@ export function useConfirmarSalida(sucio: boolean, mensaje = 'Lo que escribiste 
             navigation.dispatch(evento.data.action);
           },
         },
-      ]);
+      ], { icono: 'document-text-outline' });
     });
   }, [mensaje, navigation, sucio]);
 
@@ -40,8 +41,8 @@ export function confirmarDescarte(sucio: boolean, cerrar: () => void, mensaje = 
     cerrar();
     return;
   }
-  Alert.alert('¿Descartar los cambios?', mensaje, [
+  alerta('¿Descartar los cambios?', mensaje, [
     { text: 'Seguir editando', style: 'cancel' },
     { text: 'Descartar', style: 'destructive', onPress: cerrar },
-  ]);
+  ], { icono: 'document-text-outline' });
 }
