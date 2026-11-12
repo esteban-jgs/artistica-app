@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { EmptyState, ErrorState } from '@/components/empty-state';
@@ -6,6 +7,7 @@ import { Estrellas } from '@/components/estrellas';
 import { Skeleton } from '@/components/skeleton';
 import { promedioLegible, useResenasPerfil, useResumenResenas } from '@/lib/resenas';
 import { haceCuanto } from '@/lib/tiempo';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
 
 const TIPO = { encargo: 'Encargo', evento: 'Evento', obra_disponible: 'Obra' } as const;
@@ -33,6 +35,7 @@ export function ResumenResenas({ handle, onPress }: { handle: string; onPress?: 
 /** Las reseñas que recibió el perfil, por páginas. */
 export function ListaResenas({ handle }: { handle: string }) {
   const lista = useResenasPerfil(handle, true);
+  const yo = useProfileStore((state) => state.profile.handle);
   const resenas = lista.data?.pages.flatMap((p) => p.items) ?? [];
 
   if (lista.isPending) {
@@ -68,7 +71,18 @@ export function ListaResenas({ handle }: { handle: string }) {
             </Text>
           </View>
           {r.texto ? <Text className="text-sm text-ink">{r.texto}</Text> : null}
-          <Text className="text-xs font-semibold text-stone-800">{r.autor.nombre}</Text>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-xs font-semibold text-stone-800">{r.autor.nombre}</Text>
+            {r.autor.handle !== yo && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Reportar la reseña de ${r.autor.nombre}`}
+                onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'resena', id: r.id } })}
+                hitSlop={8}>
+                <Text className="text-xs font-semibold text-stone-700">Reportar</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
       ))}
       {lista.hasNextPage && (

@@ -22,8 +22,7 @@ import { colorDe, TERMINO_MINIMO } from '@/lib/publicaciones';
 import {
   buscarArtistas,
   DETALLE_MAXIMO,
-  detalleConOriginal,
-  LUGAR_DEL_ORIGINAL,
+  idDelPerfil,
   MOTIVOS,
   type MotivoReporte,
   type ObjetivoReporte,
@@ -40,6 +39,7 @@ const QUE: Record<ObjetivoReporte, string> = {
   servicio: 'este servicio',
   perfil: 'este perfil',
   medio: 'esta imagen',
+  resena: 'esta reseña',
 };
 
 // Reportar contenido (POST /reportes). Lo revisa una persona de moderacion:
@@ -70,13 +70,15 @@ export default function ReportarScreen() {
     }
     setEnviando(true);
     setError(null);
-    const texto = detalleConOriginal(motivo === 'plagio' ? (original?.handle ?? null) : null, detalle);
+    const texto = detalle.trim();
     try {
+      const originalId = motivo === 'plagio' && original ? await idDelPerfil(original.handle) : undefined;
       await reportar({
         objetivo_tipo: params.tipo,
         objetivo_id: params.id,
         motivo,
         ...(texto ? { detalle: texto } : {}),
+        ...(originalId ? { original_perfil_id: originalId } : {}),
       });
       haptics.success();
       setListo(true);
@@ -184,7 +186,7 @@ export default function ReportarScreen() {
                 }
                 placeholderTextColor={colors.stone[700]}
                 multiline
-                maxLength={motivo === 'plagio' ? DETALLE_MAXIMO - LUGAR_DEL_ORIGINAL : DETALLE_MAXIMO}
+                maxLength={DETALLE_MAXIMO}
                 className="min-h-20 rounded-xl bg-sand-50 px-4 py-3 text-sm text-ink"
                 textAlignVertical="top"
               />

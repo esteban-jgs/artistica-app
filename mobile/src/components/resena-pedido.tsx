@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -10,12 +11,22 @@ import { colors, NOTE_SHADOW } from '@/theme';
 
 const PALABRAS = ['', 'Mal', 'Regular', 'Bien', 'Muy bien', 'Excelente'];
 
-function ResenaHecha({ titulo, resena }: { titulo: string; resena: Resena }) {
+function ResenaHecha({ titulo, resena, reportable }: { titulo: string; resena: Resena; reportable?: boolean }) {
   return (
     <View className="gap-1.5">
       <Text className="text-xs font-semibold uppercase tracking-wide text-stone-700">{titulo}</Text>
       <Estrellas value={resena.calificacion} size={18} />
       {resena.texto ? <Text className="text-sm text-ink">{resena.texto}</Text> : null}
+      {reportable && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Reportar la reseña de ${resena.autor.nombre}`}
+          onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'resena', id: resena.id } })}
+          hitSlop={8}
+          className="self-start">
+          <Text className="text-xs font-semibold text-stone-700">Reportar</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -140,7 +151,7 @@ export function ResenaPedido({
           <Text className="text-xs text-stone-700">La reseña es pública y no se puede editar.</Text>
         </>
       )}
-      {suya && <ResenaHecha titulo={`Reseña de ${suya.autor.nombre}`} resena={suya} />}
+      {suya && <ResenaHecha titulo={`Reseña de ${suya.autor.nombre}`} resena={suya} reportable />}
     </View>
   );
 }
