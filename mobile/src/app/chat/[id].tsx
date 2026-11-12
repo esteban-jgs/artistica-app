@@ -117,6 +117,7 @@ function ListaMensajes({ burbujas, listaRef }: { burbujas: Burbuja[]; listaRef: 
         maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 16 }}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       />
     </View>
   );
