@@ -720,3 +720,37 @@ def test_17_un_comodin_en_los_origenes_hace_fallar_la_configuracion(valor):
         _settings(ORIGENES_CORS=valor)
 
     assert "ORIGENES_CORS no admite comodines" in str(exc.value)
+
+
+async def test_18_una_cuenta_eliminada_no_se_suspende_ni_se_reactiva(
+    cliente, sesion_api, autenticar_como
+):
+    admin = await _perfil(sesion_api, RolPerfil.ADMIN)
+    eliminada = await _perfil(sesion_api)
+    eliminada.eliminado_en = INICIO
+    # Tambien una que quedo suspendida antes de eliminarse
+    suspendida = await _perfil(sesion_api)
+    suspendida.suspendido_en = INICIO
+    suspendida.eliminado_en = INICIO
+    await sesion_api.flush()
+    autenticar_como(admin.id)
+
+    for cuenta in (eliminada, suspendida):
+        r = await cliente.post(
+            f"{CUENTAS}/{cuenta.id}/suspension", json={"motivo": "Suplanta a alguien"}
+        )
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"] == "La cuenta está eliminada"
+        r = await cliente.delete(f"{CUENTAS}/{cuenta.id}/suspension")
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"] == "La cuenta está eliminada"
+
+    # No quedo ninguna accion de moderacion ni cambio la suspension
+    acciones = await sesion_api.execute(
+        select(AccionModeracion).where(
+            AccionModeracion.objetivo_id.in_([eliminada.id, suspendida.id])
+        )
+    )
+    assert acciones.scalars().all() == []
+    await sesion_api.refresh(suspendida)
+    assert suspendida.suspendido_en == INICIO

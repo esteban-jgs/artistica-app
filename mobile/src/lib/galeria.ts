@@ -7,6 +7,9 @@ export type EntradaGaleria = {
   image: string;
   caption?: string;
   obraId?: string;
+  // La publicacion y su conteo de comentarios, para abrirlos desde el visor
+  postId?: string;
+  comentarios?: number;
   medios?: string[];
 };
 
@@ -19,7 +22,7 @@ export function abrirGaleria(
   actual: EntradaGaleria,
   extra: Record<string, string | undefined>,
 ) {
-  const fotos: { image: string; caption?: string; obraId?: string }[] = [];
+  const fotos: Omit<EntradaGaleria, 'id' | 'medios'>[] = [];
   let inicio = 0;
   let encontrada = false;
   for (const entrada of entradas) {
@@ -28,13 +31,25 @@ export function abrirGaleria(
       encontrada = true;
     }
     for (const image of entrada.medios?.length ? entrada.medios : [entrada.image]) {
-      fotos.push({ image, caption: entrada.caption, obraId: entrada.obraId });
+      fotos.push({
+        image,
+        caption: entrada.caption,
+        obraId: entrada.obraId,
+        postId: entrada.postId,
+        comentarios: entrada.comentarios,
+      });
     }
   }
   // Una obra que no esta en el portafolio se abre sola
   if (!encontrada) {
     fotos.length = 0;
-    fotos.push({ image: actual.image, caption: actual.caption, obraId: actual.obraId });
+    fotos.push({
+      image: actual.image,
+      caption: actual.caption,
+      obraId: actual.obraId,
+      postId: actual.postId,
+      comentarios: actual.comentarios,
+    });
     inicio = 0;
   }
   router.push({

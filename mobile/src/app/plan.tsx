@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { alerta } from '@/components/dialogo';
 import { ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@/components/skeleton';
 import { api } from '@/lib/api';
@@ -71,7 +72,7 @@ export default function PlanScreen() {
       destino === 'estudio'
         ? `Tu tarifa pasa a 5 % en los pedidos que cotices desde ahora. Los pedidos ya cotizados mantienen su tarifa. En la demostración no se cobra la suscripción de ${crc(SUSCRIPCION)} al mes.`
         : 'Tu tarifa vuelve a 8 % en los pedidos que cotices desde ahora. Si tenés más servicios u obras a la venta de los que permite Taller, siguen visibles, pero no vas a poder sumar nuevos.';
-    Alert.alert(destino === 'estudio' ? 'Pasar a Estudio' : 'Volver a Taller', mensaje, [
+    alerta(destino === 'estudio' ? 'Pasar a Estudio' : 'Volver a Taller', mensaje, [
       { text: 'Volver', style: 'cancel' },
       { text: destino === 'estudio' ? 'Pasar a Estudio' : 'Volver a Taller', onPress: cambiar },
     ]);
@@ -83,7 +84,7 @@ export default function PlanScreen() {
     setCambiando(false);
     if (!resultado.ok) {
       haptics.error();
-      Alert.alert('No se pudo cambiar el plan', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
+      alerta('No se pudo cambiar el plan', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
       return;
     }
     const nuevo = resultado.valor;

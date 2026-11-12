@@ -9,13 +9,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { type ErrorBoundaryProps, router, Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AvisoServidor } from '@/components/aviso-servidor';
+import { alerta, DialogoHost } from '@/components/dialogo';
 import { EscalaTexto } from '@/components/escala-texto';
 import { cuandoSeSuspenda, cuandoVenzaLaSesion } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
+import { irALaRaiz } from '@/lib/navegar';
 import { cerrarSesion } from '@/lib/sesion';
 import { listenToAuth } from '@/stores/auth-store';
 import { colors } from '@/theme';
@@ -55,14 +57,14 @@ export default function RootLayout() {
   useEffect(
     () =>
       cuandoVenzaLaSesion(() => {
-        cerrarSesion().finally(() => router.replace('/'));
-        Alert.alert('Tu sesión venció', 'Ingresá de nuevo para seguir.');
+        cerrarSesion().finally(() => irALaRaiz('/'));
+        alerta('Tu sesión venció', 'Ingresá de nuevo para seguir.');
       }),
     [],
   );
 
   // Una cuenta suspendida recibe 403 en todo: se muestra el aviso una vez
-  useEffect(() => cuandoSeSuspenda(() => router.replace('/suspendida')), []);
+  useEffect(() => cuandoSeSuspenda(() => irALaRaiz('/suspendida')), []);
 
   if (!fontsLoaded) {
     return <View className="flex-1 bg-sand-100" />;
@@ -115,6 +117,7 @@ export default function RootLayout() {
             <Stack.Screen name="ver-obra" options={{ presentation: 'fullScreenModal' }} />
           </Stack>
           <AvisoServidor />
+          <DialogoHost />
         </EscalaTexto>
       </QueryClientProvider>
     </GestureHandlerRootView>

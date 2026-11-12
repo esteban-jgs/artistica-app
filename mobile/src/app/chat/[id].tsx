@@ -2,14 +2,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInLeft,
+  FadeInRight,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
+import { alerta } from '@/components/dialogo';
 import { ErrorState } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { StatusBadge } from '@/components/status-badge';
 import { contraparte, type Mensaje, useChat } from '@/lib/consultas';
+import { haptics } from '@/lib/haptics';
 import { proximoPaso, usePedidoDeConsulta } from '@/lib/pedidos';
 import { colorDe } from '@/lib/publicaciones';
 import { clockTime, type Message, nextStepOf, useCommissionsStore } from '@/stores/commissions-store';
@@ -27,6 +38,8 @@ type Burbuja = {
   imagen?: string;
   // El aviso suave del Maestro: no bloquea, lo ven los dos lados (D21)
   aviso?: string | null;
+  // Llego con el chat abierto: entra animado. El historial aparece quieto
+  nuevo?: boolean;
 };
 
 const desdeDemo = (message: Message): Burbuja => ({
@@ -66,7 +79,13 @@ function BurbujaMensaje({ burbuja }: { burbuja: Burbuja }) {
   if (burbuja.tipo === 'sistema') return <NotaSistema texto={burbuja.texto} />;
   const mine = burbuja.tipo === 'mio';
   return (
-    <View className={mine ? 'items-end gap-1' : 'items-start gap-1'}>
+    <Animated.View
+      entering={
+        burbuja.nuevo
+          ? (mine ? FadeInRight : FadeInLeft).springify().damping(18).stiffness(180)
+          : undefined
+      }
+      className={mine ? 'items-end gap-1' : 'items-start gap-1'}>
       <View
         className={
           mine
@@ -93,7 +112,38 @@ function BurbujaMensaje({ burbuja }: { burbuja: Burbuja }) {
           <Text className="text-meta text-ink">{burbuja.aviso}</Text>
         </View>
       )}
-    </View>
+    </Animated.View>
+  );
+}
+
+// Boton de actualizar el chat: gira mientras busca mensajes nuevos
+function BotonActualizar({ actualizando, onPress }: { actualizando: boolean; onPress: () => void }) {
+  const giro = useSharedValue(0);
+  useEffect(() => {
+    if (actualizando) {
+      giro.value = 0;
+      giro.value = withRepeat(withTiming(360, { duration: 700, easing: Easing.linear }), -1);
+    } else {
+      // Termina la vuelta en curso en vez de cortarla de golpe
+      giro.value = withTiming(Math.ceil(giro.value / 360) * 360, { duration: 250 });
+    }
+  }, [actualizando, giro]);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ rotate: `${giro.value}deg` }] }));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
+      disabled={actualizando}
+      hitSlop={8}
+      accessibilityLabel="Actualizar mensajes"
+      className="h-9 w-9 items-center justify-center rounded-full active:bg-sand-200">
+      <Animated.View style={estilo}>
+        <Ionicons name="refresh" size={20} color={colors.stone[800]} />
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -251,7 +301,12 @@ function ChatDemo({ id }: { id: string }) {
   const markConversationRead = useCommissionsStore((state) => state.markConversationRead);
   const [draft, setDraft] = useState('');
   const listaRef = useRef<FlashListRef<Burbuja>>(null);
-  const burbujas = useMemo(() => conversation?.messages.map(desdeDemo) ?? [], [conversation?.messages]);
+  // Lo que ya estaba al abrir no se anima; lo que se manda despues si
+  const [iniciales] = useState(() => new Set(conversation?.messages.map((m) => m.id) ?? []));
+  const burbujas = useMemo(
+    () => conversation?.messages.map((m) => ({ ...desdeDemo(m), nuevo: !iniciales.has(m.id) })) ?? [],
+    [conversation?.messages, iniciales],
+  );
 
   const messageCount = conversation?.messages.length ?? 0;
   useEffect(() => {
@@ -319,11 +374,20 @@ const ESTADO_CONSULTA = {
 
 // El chat de una consulta con los datos de la API. `id` es el de la consulta
 function ChatApi({ id }: { id: string }) {
-  const { consulta, mensajes, cargando, error, reintentar, enviar, descartar } = useChat(id);
+  const { consulta, mensajes, cargando, error, reintentar, enviar, descartar, actualizar, actualizando } = useChat(id);
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const listaRef = useRef<FlashListRef<Burbuja>>(null);
-  const burbujas = useMemo(() => [PAGO_PROTEGIDO, ...mensajes.map(desdeApi)], [mensajes]);
+  // Lo que ya estaba al abrir el chat no se anima; lo que llega despues si.
+  // Unos segundos de margen por si el reloj del telefono va adelantado
+  const [abiertoEn] = useState(() => Date.now() - 3000);
+  const burbujas = useMemo(
+    () => [
+      PAGO_PROTEGIDO,
+      ...mensajes.map((m) => ({ ...desdeApi(m), nuevo: new Date(m.created_at).getTime() > abiertoEn })),
+    ],
+    [mensajes, abiertoEn],
+  );
   const datos = consulta.data;
   const otro = datos ? contraparte(datos) : null;
   const cerrada = datos?.estado === 'descartada';
@@ -345,14 +409,14 @@ function ChatApi({ id }: { id: string }) {
   };
 
   const confirmarDescarte = () =>
-    Alert.alert('Descartar consulta', 'La conversación queda cerrada. Si cambian de idea, pueden abrir otra.', [
+    alerta('Descartar consulta', 'La conversación queda cerrada. Si cambian de idea, pueden abrir otra.', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Descartar',
         style: 'destructive',
         onPress: () =>
           descartar.mutate(undefined, {
-            onError: (cause) => Alert.alert('No se pudo descartar', cause.message),
+            onError: (cause) => alerta('No se pudo descartar', cause.message),
           }),
       },
     ]);
@@ -373,15 +437,19 @@ function ChatApi({ id }: { id: string }) {
           }
           onPerfil={() => otro?.es_artista && router.push({ pathname: '/artista/[id]', params: { id: otro.handle } })}
           accion={
-            datos?.estado === 'abierta' && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={confirmarDescarte}
-                hitSlop={8}
-                accessibilityLabel="Descartar consulta">
-                <Ionicons name="close-circle-outline" size={22} color={colors.stone[800]} />
-              </Pressable>
-            )
+            <View className="flex-row items-center gap-1">
+              <BotonActualizar actualizando={actualizando} onPress={actualizar} />
+              {datos?.estado === 'abierta' && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={confirmarDescarte}
+                  hitSlop={8}
+                  accessibilityLabel="Descartar consulta"
+                  className="h-9 w-9 items-center justify-center rounded-full active:bg-sand-200">
+                  <Ionicons name="close-circle-outline" size={22} color={colors.stone[800]} />
+                </Pressable>
+              )}
+            </View>
           }
         />
         {pedido.data && paso && (

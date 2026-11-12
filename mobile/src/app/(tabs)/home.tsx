@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { AppBackground } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
@@ -19,6 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { useVistasEnPantalla } from '@/lib/metricas';
 import { aHandle, aPost } from '@/lib/publicaciones';
 import { navBarVisibility } from '@/lib/nav-visibility';
+import { useIndicador } from '@/lib/use-indicador';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useLibraryStore } from '@/stores/library-store';
 import { ageInMinutes, type Post, usePostsStore } from '@/stores/posts-store';
@@ -277,18 +278,21 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
               })
             }
           />
+          {/* La API no cuenta compartidos ni tiene etiquetas: con cuenta real no se inventan */}
           <ReactionButton
             icon="paper-plane-outline"
             label="Compartir"
-            count={post.shares}
+            count={post.remote ? undefined : post.shares}
             onPress={() => router.push({ pathname: '/share', params: { authorName: post.name } })}
           />
           <View className="flex-1" />
-          <ReactionButton
-            icon="pricetag-outline"
-            label="Etiquetar"
-            onPress={() => router.push({ pathname: '/share', params: { authorName: post.name, mode: 'tag' } })}
-          />
+          {!post.remote && (
+            <ReactionButton
+              icon="pricetag-outline"
+              label="Etiquetar"
+              onPress={() => router.push({ pathname: '/share', params: { authorName: post.name, mode: 'tag' } })}
+            />
+          )}
           <ReactionButton
             icon={saved ? 'bookmark' : 'bookmark-outline'}
             label={saved ? 'Quitar de guardados' : 'Guardar'}
@@ -335,32 +339,49 @@ export default function InicioScreen() {
   const isArtist = useProfileStore((state) => state.profile.isArtist);
   // Con una cuenta real, el punto de la campana sale de los mismos avisos que la pestana Notis
   const avisos = useAvisos(!isDemoAccount);
-  const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.lista.length > 0;
+  const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.pendientes > 0;
   const [tab, setTabState] = useState<Tab>('seguidos');
   const setTab = (next: Tab) => {
     if (next !== tab) haptics.select();
     setTabState(next);
   };
 
-  // Seguidos es siempre cronologico y solo trae a quien seguis (mas lo
-  // propio). Para ti respeta el orden curado de la store.
+  // Seguidos es siempre cronologico y solo trae a quien seguis. Para ti
+  // respeta el orden curado de la store. Lo propio no aparece en ninguno
   const demoPosts = useMemo(() => {
-    if (tab === 'para-ti') return allPosts;
-    return allPosts
-      .filter((post) => post.name === ownName || followed.includes(post.name))
+    const ajenos = allPosts.filter((post) => post.name !== ownName);
+    if (tab === 'para-ti') return ajenos;
+    return ajenos
+      .filter((post) => followed.includes(post.name))
       .sort((a, b) => ageInMinutes(a.time) - ageInMinutes(b.time));
   }, [allPosts, followed, ownName, tab]);
 
   // Con una cuenta real el feed viene de la API, paginado por cursor
   const isDemo = useProfileStore((state) => state.isDemo);
   const feed = useFeed(tab, !isDemo);
-  const remotePosts = useMemo(() => feed.data?.pages.flatMap((page) => page.items.map(aPost)) ?? [], [feed.data]);
+  // Lo propio no va en el feed: se ve en el perfil, y el inicio es para descubrir a otros
+  const ownHandle = useProfileStore((state) => state.profile.handle);
+  const hidden = useLibraryStore((state) => state.hidden);
+  const remotePosts = useMemo(
+    () =>
+      feed.data?.pages.flatMap((page) =>
+        page.items
+          .filter((item) => item.artista.handle !== ownHandle && !hidden.includes(item.id))
+          .map(aPost),
+      ) ?? [],
+    [feed.data, hidden, ownHandle],
+  );
   const posts = isDemo ? demoPosts : remotePosts;
   // Cada publicacion que se ve cuenta para las metricas del artista (lote 10)
   const vistas = useVistasEnPantalla();
   const loadMore = () => {
     if (!isDemo && feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
   };
+  // Si una pagina entera era propia y quedo vacia, se pide la siguiente sola
+  const faltanAjenos = !isDemo && remotePosts.length < 3 && feed.hasNextPage && !feed.isFetching;
+  useEffect(() => {
+    if (faltanAjenos) feed.fetchNextPage();
+  }, [faltanAjenos, feed]);
 
   const emptyState = (() => {
     if (!isDemo && feed.isPending) {
@@ -386,6 +407,7 @@ export default function InicioScreen() {
     return <EmptyState icon="images-outline" title="Todavía no hay publicaciones" message="Volvé en un rato." />;
   })();
   const tabBarSpace = useTabBarSpace();
+  const indicador = useIndicador(2, tab === 'seguidos' ? 0 : 1);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const scrollY = useSharedValue(0);
   const wasCollapsed = useSharedValue(false);
@@ -569,13 +591,15 @@ export default function InicioScreen() {
 
         <Animated.View pointerEvents={isCollapsed ? 'none' : 'auto'} className="mx-5" style={[FLOAT_SHADOW, pillStyle]}>
           <Surface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
+            <View onLayout={indicador.onLayout} pointerEvents="none" style={StyleSheet.absoluteFill} />
+            <Animated.View pointerEvents="none" className="rounded-full bg-accent" style={indicador.estilo} />
             {(['seguidos', 'para-ti'] as const).map((item) => (
               <Pressable
                 key={item}
                 onPress={() => setTab(item)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: tab === item }}
-                className={tab === item ? 'flex-1 rounded-full bg-accent py-2' : 'flex-1 py-2'}>
+                className="flex-1 py-2">
                 <Text
                   className={
                     tab === item

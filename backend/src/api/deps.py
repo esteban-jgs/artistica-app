@@ -5,10 +5,11 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.core.database import AsyncSessionLocal
 from src.core.security import verify_token
+from src.identidad import Identidad, obtener_identidad
 from src.models.users import Profile, RolPerfil
 from src.payments.contrato import PasarelaDePagos
 from src.payments.fabrica import obtener_pasarela
@@ -89,12 +90,17 @@ async def get_current_user(
     """Carga el perfil del usuario. El 404 le indica a la app que mande al registro.
 
     Una cuenta suspendida recibe 403, salvo en GET /perfiles/yo: la app lo usa
-    para mostrarle el aviso.
+    para mostrarle el aviso. Una cuenta eliminada recibe 401 en cualquier ruta: su
+    token puede seguir vigente hasta vencer, pero ya no sirve.
     """
     profile = await session.get(Profile, user_id)
     if not profile:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Perfil no registrado"
+        )
+    if profile.eliminado_en is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Cuenta eliminada"
         )
     if profile.suspendido_en is not None and not _es_mi_perfil(request):
         raise HTTPException(
@@ -109,10 +115,15 @@ Usuario = Annotated[Profile, Depends(get_current_user)]
 async def get_usuario_opcional(
     payload: PayloadToken, session: Sesion
 ) -> Profile | None:
-    """Quien mira, si mando token. Sin token o sin perfil, None; token roto, 401."""
+    """Quien mira, si mando token. Sin token o sin perfil, None; token roto, 401.
+
+    Una cuenta eliminada mira como una persona sin sesion."""
     if payload is None:
         return None
-    return await session.get(Profile, _id_del_payload(payload))
+    profile = await session.get(Profile, _id_del_payload(payload))
+    if profile is not None and profile.eliminado_en is not None:
+        return None
+    return profile
 
 
 UsuarioOpcional = Annotated[Profile | None, Depends(get_usuario_opcional)]
@@ -156,3 +167,20 @@ def get_almacenamiento() -> Almacenamiento:
 
 
 AlmacenamientoDeMedios = Annotated[Almacenamiento, Depends(get_almacenamiento)]
+
+
+def get_identidad() -> Identidad:
+    """La identidad del proceso. Las pruebas la sobrescriben con una falsa."""
+    return obtener_identidad()
+
+
+IdentidadDeUsuarios = Annotated[Identidad, Depends(get_identidad)]
+
+
+def get_sesiones() -> async_sessionmaker[AsyncSession]:
+    """La fabrica de sesiones, para lo que abre sus propias transacciones porque
+    llama a un servicio externo entre una y otra. Las pruebas la sobrescriben."""
+    return AsyncSessionLocal
+
+
+FabricaDeSesiones = Annotated[async_sessionmaker[AsyncSession], Depends(get_sesiones)]

@@ -99,6 +99,12 @@ export function useArtista(handle: string, enabled: boolean) {
   return { perfil, social, publicaciones, obras, servicios };
 }
 
+// Las publicaciones de un artista, con la misma clave que su perfil publico:
+// lo que se publica o comenta desde una pantalla queda al dia en la otra
+export function usePublicacionesDe(handle: string, enabled: boolean) {
+  return usePaginado<Publicacion>(['artista', handle, 'publicaciones'], `/artistas/${handle}/publicaciones`, enabled);
+}
+
 export function useListaSocial(handle: string, lista: ListaSocial) {
   return usePaginado<PerfilResumido>(['artista', handle, lista], `/perfiles/${handle}/${lista}`, true);
 }

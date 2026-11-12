@@ -4,11 +4,15 @@ Cada handler cierra la transaccion con commit despues de llamar al servicio.
 Las rutas /perfiles/yo van antes que /perfiles/{handle}.
 """
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException, status
 
 from src.api.deps import (
     AlmacenamientoDeMedios,
     Artista,
+    FabricaDeSesiones,
+    IdentidadDeUsuarios,
     IdUsuario,
     Pasarela,
     Sesion,
@@ -20,13 +24,16 @@ from src.domain.politicas import PoliticasPedido
 from src.schemas.perfiles import (
     ActualizacionPerfil,
     CambioPlan,
+    EliminacionCuenta,
     EstadoOnboardingRespuesta,
     FotoPerfil,
     PerfilPropio,
     PerfilPublico,
     RegistroPerfil,
+    ResultadoEliminacionCuenta,
     ResultadoPlan,
 )
+from src.services import eliminacion
 from src.services import perfiles as servicio
 
 router = APIRouter(prefix="/perfiles", tags=["perfiles"])
@@ -65,6 +72,28 @@ async def actualizar_mi_perfil(
     )
     await session.commit()
     return PerfilPropio.desde(perfil, _politicas())
+
+
+@router.delete("/yo")
+async def eliminar_mi_cuenta(
+    datos: EliminacionCuenta,  # noqa: ARG001  el esquema ya valida la confirmacion
+    user_id: IdUsuario,
+    sesiones: FabricaDeSesiones,
+    almacenamiento: AlmacenamientoDeMedios,
+    identidad: IdentidadDeUsuarios,
+) -> ResultadoEliminacionCuenta:
+    # Sin `Usuario` ni `Sesion`: el servicio abre sus propias transacciones, para
+    # no llamar a Storage ni a Supabase con una abierta. Una cuenta suspendida
+    # tambien puede eliminarse: es un derecho
+    try:
+        resultado = await eliminacion.eliminar_cuenta(
+            sesiones, almacenamiento, identidad, user_id, datetime.now(UTC)
+        )
+    except eliminacion.CuentaNoEliminable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+    return ResultadoEliminacionCuenta(**resultado)
 
 
 @router.post("/yo/artista")

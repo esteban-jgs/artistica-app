@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-h
 import { Surface } from '@/components/surface';
 import { Image } from '@/components/image';
 import { haptics } from '@/lib/haptics';
+import { useIndicador } from '@/lib/use-indicador';
 import { useLibraryStore } from '@/stores/library-store';
 import type { Post } from '@/stores/posts-store';
 import { FLOAT_SHADOW } from '@/theme';
@@ -58,6 +59,7 @@ export default function BibliotecaScreen() {
   const saved = useLibraryStore((state) => state.saved);
   const liked = useLibraryStore((state) => state.liked);
   const items = list === 'guardados' ? saved : liked;
+  const indicador = useIndicador(2, list === 'guardados' ? 0 : 1);
 
   const changeList = (next: List) => {
     if (next === list) return;
@@ -104,13 +106,15 @@ export default function BibliotecaScreen() {
         className="absolute inset-x-0 px-5"
         style={{ top: headerOffset + 8, ...FLOAT_SHADOW }}>
         <Surface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
+          <View onLayout={indicador.onLayout} pointerEvents="none" style={StyleSheet.absoluteFill} />
+          <Animated.View pointerEvents="none" className="rounded-full bg-accent" style={indicador.estilo} />
           {(Object.keys(LISTS) as List[]).map((item) => (
             <Pressable
               key={item}
               onPress={() => changeList(item)}
               accessibilityRole="tab"
               accessibilityState={{ selected: list === item }}
-              className={list === item ? 'flex-1 rounded-full bg-accent py-2' : 'flex-1 py-2'}>
+              className="flex-1 py-2">
               <Text
                 className={
                   list === item

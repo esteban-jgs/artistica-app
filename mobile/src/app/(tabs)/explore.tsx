@@ -18,6 +18,7 @@ import { useExplorar } from '@/lib/feed';
 import { useVistasEnPantalla } from '@/lib/metricas';
 import { aPost, colorDe } from '@/lib/publicaciones';
 import { useDebounced } from '@/lib/use-debounced';
+import { useLibraryStore } from '@/stores/library-store';
 import { type Post, usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
@@ -139,13 +140,15 @@ export default function ExplorarScreen() {
   const feed = useExplorar(category === 'Todos' ? null : category, debouncedQuery, !isDemo);
   // La busqueda de publicaciones no mira nombres: las artistas se buscan aparte
   const { artistas } = useArtistasBuscados(debouncedQuery, !isDemo, 8);
+  // Lo que se oculto desde las opciones de una publicacion tampoco aparece aca
+  const hidden = useLibraryStore((state) => state.hidden);
   const remoteArtworks = useMemo(
     () =>
       (feed.data?.pages.flatMap((page) => page.items.map(aPost)) ?? []).filter(
         // "Abiertos a comisiones" hoy es la obra disponible de la publicacion (pendientes, D1)
-        (post) => post.image !== '' && (!onlyOpen || post.acceptsCommissions),
+        (post) => post.image !== '' && !hidden.includes(post.id) && (!onlyOpen || post.acceptsCommissions),
       ),
-    [feed.data, onlyOpen],
+    [feed.data, hidden, onlyOpen],
   );
   const artworks = isDemo ? demoArtworks : remoteArtworks;
   const vistas = useVistasEnPantalla();

@@ -178,6 +178,12 @@ def _registrar(
     )
 
 
+def _exigir_no_eliminada(perfil: Profile) -> None:
+    """Una cuenta anonimizada no vuelve: suspenderla o reactivarla no tiene sentido."""
+    if perfil.eliminado_en is not None:
+        raise ReglaDeNegocioViolada("La cuenta está eliminada")
+
+
 async def suspender(
     session: AsyncSession,
     moderador: Profile,
@@ -187,6 +193,7 @@ async def suspender(
 ) -> Profile:
     # El bloqueo evita que dos moderadores suspendan a la vez y dupliquen la accion
     perfil = await bloquear_perfil(session, perfil_id)
+    _exigir_no_eliminada(perfil)
     if perfil.id == moderador.id:
         raise CuentaNoSuspendible("No podes suspender tu propia cuenta")
     if perfil.rol == RolPerfil.ADMIN:
@@ -206,6 +213,7 @@ async def reactivar(
     motivo: str | None,
 ) -> Profile:
     perfil = await bloquear_perfil(session, perfil_id)
+    _exigir_no_eliminada(perfil)
     if perfil.suspendido_en is None:
         raise ReglaDeNegocioViolada("La cuenta no esta suspendida")
     perfil.suspendido_en = None

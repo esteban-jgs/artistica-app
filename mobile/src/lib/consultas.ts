@@ -101,8 +101,7 @@ async function traerNuevos(consultaId: string, desde: () => string | undefined, 
 // la pantalla esta abierta y la app en primer plano, enviar y descartar
 export function useChat(consultaId: string) {
   const queryClient = useQueryClient();
-  // Lo que llega despues del historial: mensajes nuevos y los propios enviados
-  const [recientes, setRecientes] = useState<Mensaje[]>([]);
+  const claveHistorial = useMemo(() => ['consultas', consultaId, 'historial'] as const, [consultaId]);
   const ultimoCursor = useRef<string | null>(null);
 
   const consulta = useQuery({
@@ -118,7 +117,7 @@ export function useChat(consultaId: string) {
 
   // Historial completo al abrir. La API lo da del mas nuevo al mas viejo
   const historial = useQuery({
-    queryKey: ['consultas', consultaId, 'historial'],
+    queryKey: claveHistorial,
     queryFn: async () => {
       const todos: Mensaje[] = [];
       let siguiente: string | undefined;
@@ -134,25 +133,27 @@ export function useChat(consultaId: string) {
     staleTime: Infinity,
   });
 
-  const mensajes = useMemo(() => {
-    const vistos = new Set<string>();
-    return [...(historial.data ?? []), ...recientes].filter((m) => {
-      if (vistos.has(m.id)) return false;
-      vistos.add(m.id);
-      return true;
-    });
-  }, [historial.data, recientes]);
+  const mensajes = useMemo(() => historial.data ?? [], [historial.data]);
 
   useEffect(() => {
     ultimoCursor.current = mensajes.length > 0 ? mensajes[mensajes.length - 1].cursor : null;
   }, [mensajes]);
 
-  // Suma mensajes del mas viejo al mas nuevo; los repetidos se descartan arriba
-  const agregar = useCallback((nuevos: Mensaje[]) => {
-    if (nuevos.length === 0) return;
-    ultimoCursor.current = nuevos[nuevos.length - 1].cursor;
-    setRecientes((prev) => [...prev, ...nuevos]);
-  }, []);
+  // Suma mensajes del mas viejo al mas nuevo al historial guardado en la
+  // cache, sin repetidos. Antes vivian en un estado de la pantalla y al
+  // salir del chat y volver se perdian: quedaba solo el historial viejo
+  const agregar = useCallback(
+    (nuevos: Mensaje[]) => {
+      if (nuevos.length === 0) return;
+      ultimoCursor.current = nuevos[nuevos.length - 1].cursor;
+      queryClient.setQueryData<Mensaje[]>(claveHistorial, (previos = []) => {
+        const vistos = new Set(previos.map((m) => m.id));
+        const sinRepetir = nuevos.filter((m) => !vistos.has(m.id));
+        return sinRepetir.length > 0 ? [...previos, ...sinRepetir] : previos;
+      });
+    },
+    [claveHistorial, queryClient],
+  );
 
   const cargando = historial.isPending;
   const error = historial.error;
@@ -167,10 +168,20 @@ export function useChat(consultaId: string) {
     }
   }, [agregar, consultaId, marcarLeido, queryClient]);
 
-  // Solo con la pantalla enfocada y la app activa
+  // Actualizar a mano: lo nuevo desde el ultimo mensaje y el estado de la consulta
+  const [actualizando, setActualizando] = useState(false);
+  const actualizar = useCallback(async () => {
+    setActualizando(true);
+    await Promise.all([pedirNuevos(), consulta.refetch()]);
+    setActualizando(false);
+  }, [consulta, pedirNuevos]);
+
+  // Solo con la pantalla enfocada y la app activa. Al volver al chat se
+  // pide lo nuevo enseguida, sin esperar la primera vuelta
   useFocusEffect(
     useCallback(() => {
       if (cargando) return undefined;
+      pedirNuevos();
       let timer: ReturnType<typeof setInterval> | null = setInterval(pedirNuevos, INTERVALO_CHAT);
       const sub = AppState.addEventListener('change', (estado) => {
         if (estado === 'active') {
@@ -205,5 +216,5 @@ export function useChat(consultaId: string) {
     },
   });
 
-  return { consulta, mensajes, cargando, error, reintentar, enviar, descartar };
+  return { consulta, mensajes, cargando, error, reintentar, enviar, descartar, actualizar, actualizando };
 }

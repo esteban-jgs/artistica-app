@@ -58,6 +58,8 @@ export default function EditarPerfilScreen() {
     if (profile.isArtist && role.trim() === '') return 'Contá qué tipo de arte hacés.';
     if (hasForbiddenContact(`${bio} ${about}`))
       return 'No se permiten teléfonos ni WhatsApp: el contacto va por la plataforma.';
+    // La ficha solo se edita en la demo: con cuenta real no puede trabar el guardado
+    if (!isDemo) return null;
     if (!Number.isInteger(low) || !Number.isInteger(high) || low <= 0 || high <= 0)
       return 'Los precios tienen que ser números enteros.';
     if (low > high) return 'El precio mínimo no puede ser mayor que el máximo.';
@@ -179,6 +181,10 @@ export default function EditarPerfilScreen() {
               />
             </Field>
 
+            {/* "Sobre mí" y la ficha no tienen lugar en la API: con cuenta real
+                solo quedaban en la memoria de la app y nadie mas los veia. Los
+                precios reales van en Mis servicios */}
+            {isDemo && (
             <Field label={`Sobre mí · ${about.length}/${ABOUT_MAX}`}>
               <TextInput
                 accessibilityLabel="Sobre mí"
@@ -192,6 +198,7 @@ export default function EditarPerfilScreen() {
                 textAlignVertical="top"
               />
             </Field>
+            )}
 
             <Field label="Provincia">
               <View className="flex-row flex-wrap gap-2">
@@ -211,7 +218,7 @@ export default function EditarPerfilScreen() {
               </View>
             </Field>
 
-            {profile.isArtist && (
+            {profile.isArtist && isDemo && (
               <Field label="Ficha de comisión">
                 <View className="gap-4 rounded-2xl bg-sand-50 p-4">
                   <View className="flex-row items-center gap-3">

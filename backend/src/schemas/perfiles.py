@@ -2,7 +2,7 @@
 
 import uuid
 from decimal import Decimal
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -97,6 +97,14 @@ class FotoPerfil(BaseModel):
     medio_id: uuid.UUID
 
 
+class EliminacionCuenta(BaseModel):
+    """La palabra que confirma. Cualquier otra da 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confirmacion: Literal["ELIMINAR"]
+
+
 class CambioPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -152,6 +160,13 @@ class ResultadoPlan(BaseModel):
     plan: PlanArtista
     tarifa_porcentaje: Decimal
     tarifa_sincronizada: bool | None
+
+
+class ResultadoEliminacionCuenta(BaseModel):
+    eliminada: bool
+    # Falso si no se pudo borrar el usuario de inicio de sesion. La cuenta ya
+    # quedo anonimizada y sin acceso de todos modos
+    acceso_revocado: bool
 
 
 class EstadoOnboardingRespuesta(BaseModel):

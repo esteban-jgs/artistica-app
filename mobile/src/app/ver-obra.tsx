@@ -5,7 +5,8 @@ import { FlatList, Pressable, ScrollView, Text, useWindowDimensions, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Image } from '@/components/image';
-import { colones, useObra, useSimilares } from '@/lib/artistas';
+import { colones, useObra, usePublicacionesDe, useSimilares } from '@/lib/artistas';
+import { aHandle } from '@/lib/publicaciones';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -19,6 +20,9 @@ export default function VerObraScreen() {
     acceptsCommissions,
     obraId: obraIdParam,
     authorHandle: authorHandleParam,
+    postId: postIdParam,
+    comentarios: comentariosParam,
+    remote,
     items,
     index,
   } =
@@ -32,23 +36,28 @@ export default function VerObraScreen() {
       // Con una cuenta real: la obra (para las similares) y el handle del artista
       obraId?: string;
       authorHandle?: string;
-      // JSON con [{ image, caption, obraId }] para deslizar entre las fotos de un portafolio
+      // La publicacion, para abrir sus comentarios. `remote` dice si es de la API
+      postId?: string;
+      comentarios?: string;
+      remote?: string;
+      // JSON con [{ image, caption, obraId, postId, comentarios }] para deslizar entre las fotos de un portafolio
       items?: string;
       index?: string;
     }>();
   const { width } = useWindowDimensions();
-  const galeria = useMemo<{ image: string; caption?: string; obraId?: string }[] | null>(() => {
+  const galeria = useMemo<{ image: string; caption?: string; obraId?: string; postId?: string; comentarios?: number }[] | null>(() => {
     try {
       const lista = items ? JSON.parse(items) : null;
-      if (Array.isArray(lista) && lista.length > 1) return lista;
+      if (Array.isArray(lista) && lista.length > 0) return lista;
     } catch {}
     return null;
   }, [items]);
   const inicio = galeria ? Math.min(Math.max(Number(index) || 0, 0), galeria.length - 1) : 0;
   const [actual, setActual] = useState(inicio);
-  // Con galeria, el texto y la obra salen de la foto que se ve
+  // Con galeria, el texto, la obra y la publicacion salen de la foto que se ve
   const foto = galeria?.[actual];
   const obraId = foto?.obraId ?? obraIdParam;
+  const postId = foto?.postId ?? postIdParam;
   const ownName = useProfileStore((state) => state.profile.name);
   const ownHandle = useProfileStore((state) => state.profile.handle);
   const isDemo = useProfileStore((state) => state.isDemo);
@@ -68,6 +77,25 @@ export default function VerObraScreen() {
     ? authorHandle !== ownHandle
     : Boolean(authorName) && authorName !== ownName && authorRole !== undefined;
 
+  // El conteo sale de la galeria cargada, que se ajusta al comentar o borrar;
+  // si no esta en la cache, el que vino con el enlace
+  const delArtista = usePublicacionesDe(authorHandle ?? '', false);
+  const publicacion = delArtista.data?.pages.flatMap((page) => page.items).find((p) => p.id === postId);
+  const totalComentarios = publicacion?.comentarios_total ?? foto?.comentarios ?? Number(comentariosParam ?? 0);
+  const esMia = authorHandle === ownHandle || (!authorHandle && authorName === ownName);
+
+  const openComments = () =>
+    postId &&
+    router.push({
+      pathname: '/comments',
+      params: {
+        postId,
+        authorHandle: authorHandle ?? aHandle(authorName ?? ''),
+        total: String(totalComentarios),
+        remote: remote === '1' ? '1' : '',
+      },
+    });
+
   const openArtist = () =>
     (authorHandle || authorName) &&
     router.replace({
@@ -75,10 +103,20 @@ export default function VerObraScreen() {
       params: { id: authorHandle ?? authorName ?? '', name: authorName, role: authorRole, color: authorColor },
     });
 
+  // Con cuenta real la consulta necesita el id del artista: sin el, la hoja
+  // caia en la version de la demo y la consulta no llegaba a nadie
+  const artistId = servidor?.artista_id ?? publicacion?.artista.id;
+  const puedeSolicitar = acceptsCommissions === '1' && (isDemo || Boolean(artistId));
   const requestCommission = () =>
     router.replace({
       pathname: '/solicitar-comision',
-      params: { artistName: authorName, postImage: image, postCaption: caption },
+      params: {
+        artistName: authorName,
+        postImage: image,
+        postCaption: caption,
+        ...(artistId ? { artistId } : {}),
+        ...(obraId ? { obraId } : {}),
+      },
     });
 
   return (
@@ -103,7 +141,7 @@ export default function VerObraScreen() {
         </View>
 
         <View className="flex-1 items-center justify-center">
-          {galeria ? (
+          {galeria && galeria.length > 1 ? (
             <FlatList
               data={galeria}
               horizontal
@@ -132,7 +170,7 @@ export default function VerObraScreen() {
           )}
         </View>
 
-        {galeria && (
+        {galeria && galeria.length > 1 && (
           <Text className="pt-2 text-center text-meta text-sand-100">
             {actual + 1} / {galeria.length}
           </Text>
@@ -172,9 +210,27 @@ export default function VerObraScreen() {
           </View>
         )}
 
-        {(caption || showArtist) && (
+        {(caption || showArtist || postId) && (
           <View className="gap-3 px-5 pb-6 pt-3">
             {caption && <Text className="text-cuerpo text-sand-100">{caption}</Text>}
+            {postId && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={openComments}
+                accessibilityLabel={`Ver comentarios, ${totalComentarios}`}
+                className="flex-row items-center gap-2 self-start rounded-full bg-sand-50/15 px-4 py-2.5 active:bg-sand-50/25">
+                <Ionicons name="chatbubble-outline" size={17} color="#fdf8f3" />
+                <Text className="text-cuerpo font-semibold text-sand-50">
+                  {totalComentarios === 0
+                    ? 'Sin comentarios todavía'
+                    : totalComentarios === 1
+                      ? '1 comentario'
+                      : `${totalComentarios} comentarios`}
+                </Text>
+                {/* En lo propio se recuerda que desde ahi se pueden borrar */}
+                {esMia && totalComentarios > 0 && <Text className="text-meta text-sand-200">· leer o borrar</Text>}
+              </Pressable>
+            )}
             {showArtist && (
               <View className="flex-row gap-2">
                 <Pressable
@@ -202,7 +258,7 @@ export default function VerObraScreen() {
                     <Text className="text-cuerpo font-semibold text-ink">La quiero · {colones(aLaVenta.precio)}</Text>
                   </Pressable>
                 ) : (
-                  acceptsCommissions === '1' && (
+                  puedeSolicitar && (
                     <Pressable
                       accessibilityRole="button"
                       onPress={requestCommission}
