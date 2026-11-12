@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/skeleton';
 import { ListaResenas, ResumenResenas } from '@/components/resenas-perfil';
 import { colones, type Obra, type Servicio, useArtista, useSeguir } from '@/lib/artistas';
 import { separarCategorias } from '@/lib/categorias';
+import { abrirGaleria } from '@/lib/galeria';
 import { haptics } from '@/lib/haptics';
 import { aPost, colorDe } from '@/lib/publicaciones';
 import { usePostsStore } from '@/stores/posts-store';
@@ -232,23 +233,15 @@ function ArtistaApi({ handle }: { handle: string }) {
     image: post.image,
     caption: post.caption,
     obraId: post.remote?.obraId ?? undefined,
+    medios: post.originales,
   }));
   const featured = portfolio.slice(0, FEATURED_COUNT);
   const listaObras = obras.data?.pages.flatMap((page) => page.items) ?? [];
   const activos = (servicios.data?.pages.flatMap((page) => page.items) ?? []).filter((s) => s.activo);
   const loSigo = social.data?.lo_sigo ?? false;
 
-  const openObra = (item: { image: string; caption?: string; obraId?: string }) =>
-    router.push({
-      pathname: '/ver-obra',
-      params: {
-        image: item.image,
-        caption: item.caption,
-        authorName: datos?.nombre,
-        authorHandle: handle,
-        ...(item.obraId ? { obraId: item.obraId } : {}),
-      },
-    });
+  const openObra = (item: { id?: string; image: string; caption?: string; obraId?: string; medios?: string[] }) =>
+    abrirGaleria(portfolio, item, { authorName: datos?.nombre, authorHandle: handle });
 
   // Abre la consulta (F11): sobre un servicio, o en general si no se elige ninguno
   const solicitar = (servicio?: Servicio) =>

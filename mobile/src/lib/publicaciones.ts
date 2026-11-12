@@ -80,6 +80,8 @@ export function aPost(publicacion: Publicacion): Post {
     place: '',
     // Las miniaturas llegan con el lote 11; mientras tanto, la imagen original
     image: imagen ? (imagen.miniatura_url ?? imagen.url) : '',
+    medios: publicacion.medios.map((medio) => medio.miniatura_url ?? medio.url),
+    originales: publicacion.medios.map((medio) => medio.url),
     caption: publicacion.texto,
     tags: [],
     likes: conteoCorto(publicacion.me_gusta_total),

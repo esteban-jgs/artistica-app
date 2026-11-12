@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Image } from '@/components/image';
@@ -16,8 +17,10 @@ export default function VerObraScreen() {
     authorRole,
     authorColor,
     acceptsCommissions,
-    obraId,
+    obraId: obraIdParam,
     authorHandle: authorHandleParam,
+    items,
+    index,
   } =
     useLocalSearchParams<{
       image: string;
@@ -29,7 +32,23 @@ export default function VerObraScreen() {
       // Con una cuenta real: la obra (para las similares) y el handle del artista
       obraId?: string;
       authorHandle?: string;
+      // JSON con [{ image, caption, obraId }] para deslizar entre las fotos de un portafolio
+      items?: string;
+      index?: string;
     }>();
+  const { width } = useWindowDimensions();
+  const galeria = useMemo<{ image: string; caption?: string; obraId?: string }[] | null>(() => {
+    try {
+      const lista = items ? JSON.parse(items) : null;
+      if (Array.isArray(lista) && lista.length > 1) return lista;
+    } catch {}
+    return null;
+  }, [items]);
+  const inicio = galeria ? Math.min(Math.max(Number(index) || 0, 0), galeria.length - 1) : 0;
+  const [actual, setActual] = useState(inicio);
+  // Con galeria, el texto y la obra salen de la foto que se ve
+  const foto = galeria?.[actual];
+  const obraId = foto?.obraId ?? obraIdParam;
   const ownName = useProfileStore((state) => state.profile.name);
   const ownHandle = useProfileStore((state) => state.profile.handle);
   const isDemo = useProfileStore((state) => state.isDemo);
@@ -40,8 +59,8 @@ export default function VerObraScreen() {
   // Con la obra cargada, la imagen, el titulo y el autor salen del servidor:
   // un enlace armado no puede mostrar una obra atribuida a otra persona
   const servidor = obra.data;
-  const image = servidor?.medios[0]?.url ?? imageParam;
-  const caption = servidor?.titulo ?? captionParam;
+  const image = foto?.image ?? servidor?.medios[0]?.url ?? imageParam;
+  const caption = servidor?.titulo ?? foto?.caption ?? captionParam;
   const authorHandle = servidor?.artista_handle ?? authorHandleParam;
   const authorName = servidor ? `@${servidor.artista_handle}` : authorNameParam;
   // Solo se ofrece ir al artista cuando la obra es de otra persona
@@ -84,13 +103,40 @@ export default function VerObraScreen() {
         </View>
 
         <View className="flex-1 items-center justify-center">
-          <Image
-            source={{ uri: image }}
-            className="h-full w-full"
-            contentFit="contain"
-            style={{ backgroundColor: 'transparent' }}
-          />
+          {galeria ? (
+            <FlatList
+              data={galeria}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              initialScrollIndex={inicio}
+              getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+              keyExtractor={(item, i) => `${i}-${item.image}`}
+              onMomentumScrollEnd={(event) => setActual(Math.round(event.nativeEvent.contentOffset.x / width))}
+              windowSize={3}
+              renderItem={({ item }) => (
+                <Image
+                  source={{ uri: item.image }}
+                  contentFit="contain"
+                  style={{ width, height: '100%', backgroundColor: 'transparent' }}
+                />
+              )}
+            />
+          ) : (
+            <Image
+              source={{ uri: image }}
+              className="h-full w-full"
+              contentFit="contain"
+              style={{ backgroundColor: 'transparent' }}
+            />
+          )}
         </View>
+
+        {galeria && (
+          <Text className="pt-2 text-center text-meta text-sand-100">
+            {actual + 1} / {galeria.length}
+          </Text>
+        )}
 
         {similares.data && similares.data.length > 0 && (
           <View className="gap-2 pt-3">
