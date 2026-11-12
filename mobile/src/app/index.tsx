@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
@@ -28,13 +28,7 @@ function getTimeTint(hour: number) {
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const authLoading = useAuthStore((state) => state.isLoading);
-  const session = useAuthStore((state) => state.session);
   const checked = useRef(false);
-  // Se enciende solo si la sesion guardada no pudo validarse (sin servidor)
-  const [sinValidar, setSinValidar] = useState(false);
-  // Mientras se lee la sesion guardada y se carga el perfil no se muestra la
-  // bienvenida: con sesion, la persona debe ir directo al feed sin verla
-  const validando = authLoading || (session !== null && !sinValidar);
 
   // Con una sesion guardada al abrir la app se salta la bienvenida. Solo se
   // mira una vez: las sesiones que nacen en ingresar o registro navegan solas
@@ -45,7 +39,7 @@ export default function AuthScreen() {
     // Sin servidor se queda en la bienvenida y se puede ingresar de nuevo
     cargarMiPerfil()
       .then((result) => router.replace(DESTINO[result]))
-      .catch(() => setSinValidar(true));
+      .catch(() => {});
   }, [authLoading]);
 
   // Entra a la cuenta de demostración, con datos de ejemplo y sin red. Antes
@@ -59,14 +53,6 @@ export default function AuthScreen() {
   const hour = useMemo(() => new Date().getHours(), []);
   const greeting = useMemo(() => getGreeting(hour), [hour]);
   const timeTint = useMemo(() => getTimeTint(hour), [hour]);
-
-  if (validando) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#18130d', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.sand[50]} />
-      </View>
-    );
-  }
 
   return (
     <View style={{ flex: 1, backgroundColor: '#18130d' }}>
