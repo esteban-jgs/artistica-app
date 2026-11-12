@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useAvisar } from '../components/avisos';
 import { useGuardiaDeCambios } from '../components/cambios-sin-guardar';
 import { Confirmar } from '../components/confirmar';
-import { CargarMas, Cargando, ErrorEstado, NoDisponible, Vacio } from '../components/estados';
+import { CargarMas, Cargando, ErrorEstado, Vacio } from '../components/estados';
 import { LimiteError } from '../components/limite-error';
 import { Encabezado, useOrden } from '../components/orden';
 import { CopiarId, Dato, Insignia, Persona, TextoUsuario, type Tono } from '../components/piezas';
@@ -19,7 +19,7 @@ import {
   tipoPedido,
   urlSegura,
 } from '../lib/formato';
-import { useMensajes, usePedido, useResolverDisputa } from '../lib/moderacion';
+import { descargaFinal, useMensajes, usePedido, useResolverDisputa } from '../lib/moderacion';
 import type { Cobro, Pedido } from '../lib/tipos';
 
 const RESOLUCION_MAXIMA = 2000;
@@ -244,11 +244,55 @@ function SeccionEntregas({ pedido }: { pedido: Pedido }) {
         </ul>
       )}
       {pedido.finales.length > 0 && (
-        <NoDisponible titulo={`Archivo final (${pedido.finales.length})`}>
-          El archivo final es privado y la API todavía no tiene una descarga para moderación.
-        </NoDisponible>
+        <div className="finales">
+          <h3 className="subtitulo">Archivo final</h3>
+          {pedido.finales.map((f, i) => (
+            <DescargaFinal key={f.id} pedidoId={pedido.id} entregableId={f.id} nombre={pedido.finales.length > 1 ? `Archivo final ${i + 1}` : 'Archivo final'} creado={f.created_at} />
+          ))}
+        </div>
       )}
     </article>
+  );
+}
+
+/**
+ * El archivo final es privado: la API firma un enlace corto (E14). Se pide al
+ * tocar y se muestra para abrirlo con un clic propio, que el navegador no bloquea.
+ */
+function DescargaFinal({ pedidoId, entregableId, nombre, creado }: { pedidoId: string; entregableId: string; nombre: string; creado: string }) {
+  const [enlace, setEnlace] = useState<{ url: string; expira_en: string } | null>(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const url = urlSegura(enlace?.url);
+
+  const pedir = async () => {
+    setCargando(true);
+    setError(null);
+    try {
+      setEnlace(await descargaFinal(pedidoId, entregableId));
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  return (
+    <div className="fila-botones">
+      <span>
+        {nombre} <span className="ayuda">Subido {fecha(creado)}</span>
+      </span>
+      {url ? (
+        <a className="boton boton-primario" href={url} target="_blank" rel="noopener noreferrer">
+          Abrir ({`vence ${new Date(enlace?.expira_en ?? '').toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit' })}`})
+        </a>
+      ) : (
+        <button type="button" className="boton boton-secundario" onClick={pedir} disabled={cargando}>
+          {cargando ? 'Pidiendo enlace…' : 'Pedir enlace de descarga'}
+        </button>
+      )}
+      {error && <span className="texto-error">{error}</span>}
+    </div>
   );
 }
 
