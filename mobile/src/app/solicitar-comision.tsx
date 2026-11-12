@@ -10,10 +10,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HojaInferior, ManijaHoja, TituloHoja } from '@/components/bottom-sheet';
 import { Image } from '@/components/image';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { abrirConsulta } from '@/lib/consultas';
@@ -127,148 +126,133 @@ export default function SolicitarComisionScreen() {
   };
 
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-      <Animated.View
-        pointerEvents="box-none"
-        style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, backdropStyle]}>
-        <Pressable className="flex-1 bg-ink/40" onPress={intentarCerrar} />
-      </Animated.View>
+    <HojaInferior
+      backdropStyle={backdropStyle}
+      sheetStyle={sheetStyle}
+      onCerrar={intentarCerrar}
+      alto={{ height: sheetHeight }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <SafeAreaView edges={['bottom']} className="flex-1">
+          <ManijaHoja gesture={dragGesture} />
 
-      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: sheetHeight }, sheetStyle]}>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <SafeAreaView edges={['bottom']} className="flex-1">
-            <GestureDetector gesture={dragGesture}>
-              <View className="items-center py-3">
-                <View className="h-1 w-10 rounded-full bg-sand-300" />
-              </View>
-            </GestureDetector>
+          <TituloHoja titulo={artistName ? `Solicitar comisión a ${artistName}` : 'Solicitar comisión'} onCerrar={intentarCerrar} />
 
-            <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-              <Text className="text-destacado font-semibold text-ink">
-                {artistName ? `Solicitar comisión a ${artistName}` : 'Solicitar comisión'}
+          {sent ? (
+            <View className="flex-1 items-center justify-center gap-3 px-8">
+              <Ionicons name="checkmark-circle" size={48} color={colors.accent.DEFAULT} />
+              <Text className="text-center text-destacado font-semibold text-ink">
+                Listo, le avisamos a {artistName ?? 'el artista'}
               </Text>
-              <Pressable onPress={intentarCerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
-                <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
+              <Text className="text-center text-cuerpo text-stone-700">
+                Te va a responder con una cotización por el chat de esta consulta. La seguís en Mensajes.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={viewConsulta}
+                className="mt-2 rounded-full bg-accent px-6 py-3">
+                <Text className="text-cuerpo font-semibold text-sand-50">Ver mi consulta</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={handleClose} className="py-2">
+                <Text className="text-cuerpo font-semibold text-stone-800">Seguir explorando</Text>
               </Pressable>
             </View>
-
-            {sent ? (
-              <View className="flex-1 items-center justify-center gap-3 px-8">
-                <Ionicons name="checkmark-circle" size={48} color={colors.accent.DEFAULT} />
-                <Text className="text-center text-destacado font-semibold text-ink">
-                  Listo, le avisamos a {artistName ?? 'el artista'}
-                </Text>
-                <Text className="text-center text-cuerpo text-stone-700">
-                  Te va a responder con una cotización por el chat de esta consulta. La seguís en Mensajes.
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={viewConsulta}
-                  className="mt-2 rounded-full bg-accent px-6 py-3">
-                  <Text className="text-cuerpo font-semibold text-sand-50">Ver mi consulta</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={handleClose} className="py-2">
-                  <Text className="text-cuerpo font-semibold text-stone-800">Seguir explorando</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View className="flex-1 gap-5 px-5 py-4">
-                {remote && (servicioTitulo || (obraId && postImage)) ? (
-                  // La consulta referencia un servicio o una obra: no hay adjuntos en el MVP
-                  <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
-                    {postImage && !servicioTitulo ? (
-                      <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
-                    ) : (
-                      <View className="h-14 w-14 items-center justify-center rounded-xl bg-sand-200">
-                        <Ionicons name="brush-outline" size={22} color={colors.accent.DEFAULT} />
-                      </View>
-                    )}
-                    <View className="flex-1 gap-0.5">
-                      <Text className="text-meta font-semibold uppercase text-stone-700">
-                        {servicioTitulo ? 'Sobre el servicio' : 'Sobre esta obra'}
-                      </Text>
-                      <Text className="text-meta text-stone-700" numberOfLines={2}>
-                        {servicioTitulo ?? postCaption}
-                      </Text>
-                    </View>
-                  </View>
-                ) : remote ? null : postImage && referenceAttached ? (
-                  <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
+          ) : (
+            <View className="flex-1 gap-5 px-5 py-4">
+              {remote && (servicioTitulo || (obraId && postImage)) ? (
+                // La consulta referencia un servicio o una obra: no hay adjuntos en el MVP
+                <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
+                  {postImage && !servicioTitulo ? (
                     <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
-                    <View className="flex-1 gap-0.5">
-                      <Text className="text-meta font-semibold uppercase text-stone-700">Quiero algo así</Text>
-                      {postCaption && (
-                        <Text className="text-meta text-stone-700" numberOfLines={2}>
-                          {postCaption}
-                        </Text>
-                      )}
-                    </View>
-                    <Pressable
-                      onPress={() => setReferenceAttached(false)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Quitar la publicación de referencia">
-                      <Ionicons name="close-circle" size={20} color={colors.stone[700]} />
-                    </Pressable>
-                  </View>
-                ) : (
-                  postImage && (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setReferenceAttached(true)}
-                      className="flex-row items-center gap-2 self-start rounded-full bg-sand-100 px-3 py-2">
-                      <Ionicons name="image-outline" size={16} color={colors.accent.DEFAULT} />
-                      <Text className="text-meta font-medium text-ink">Adjuntar la publicación que viste</Text>
-                    </Pressable>
-                  )
-                )}
-
-                <View className="gap-2">
-                  <Text className="text-meta font-semibold uppercase text-stone-700">Contame tu idea</Text>
-                  <TextInput
-                    accessibilityLabel="Tu idea"
-                    value={idea}
-                    onChangeText={(text) => {
-                      setIdea(text);
-                      setError(null);
-                    }}
-                    maxLength={2000}
-                    placeholder="Describí lo que tenés en mente, referencias, tamaño…"
-                    placeholderTextColor={colors.stone[700]}
-                    multiline
-                    numberOfLines={4}
-                    className="rounded-2xl bg-sand-100 px-4 py-3 text-cuerpo text-ink"
-                    style={{ minHeight: 100, textAlignVertical: 'top' }}
-                  />
-                </View>
-
-                {error && (
-                  <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
-                    <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-                    <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
-                  </View>
-                )}
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={handleSend}
-                  disabled={!idea.trim() || sending}
-                  className={
-                    idea.trim() && !sending
-                      ? 'items-center rounded-full bg-accent py-3'
-                      : 'items-center rounded-full bg-accent/40 py-3'
-                  }>
-                  {sending ? (
-                    <ActivityIndicator color={colors.sand[50]} />
                   ) : (
-                    <Text className="text-cuerpo font-semibold text-sand-50">Enviar consulta</Text>
+                    <View className="h-14 w-14 items-center justify-center rounded-xl bg-sand-200">
+                      <Ionicons name="brush-outline" size={22} color={colors.accent.DEFAULT} />
+                    </View>
                   )}
-                </Pressable>
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-meta font-semibold uppercase text-stone-700">
+                      {servicioTitulo ? 'Sobre el servicio' : 'Sobre esta obra'}
+                    </Text>
+                    <Text className="text-meta text-stone-700" numberOfLines={2}>
+                      {servicioTitulo ?? postCaption}
+                    </Text>
+                  </View>
+                </View>
+              ) : remote ? null : postImage && referenceAttached ? (
+                <View className="flex-row items-center gap-3 rounded-2xl bg-sand-100 p-2.5">
+                  <Image source={{ uri: postImage }} className="h-14 w-14 rounded-xl" />
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-meta font-semibold uppercase text-stone-700">Quiero algo así</Text>
+                    {postCaption && (
+                      <Text className="text-meta text-stone-700" numberOfLines={2}>
+                        {postCaption}
+                      </Text>
+                    )}
+                  </View>
+                  <Pressable
+                    onPress={() => setReferenceAttached(false)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Quitar la publicación de referencia">
+                    <Ionicons name="close-circle" size={20} color={colors.stone[700]} />
+                  </Pressable>
+                </View>
+              ) : (
+                postImage && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setReferenceAttached(true)}
+                    className="flex-row items-center gap-2 self-start rounded-full bg-sand-100 px-3 py-2">
+                    <Ionicons name="image-outline" size={16} color={colors.accent.DEFAULT} />
+                    <Text className="text-meta font-medium text-ink">Adjuntar la publicación que viste</Text>
+                  </Pressable>
+                )
+              )}
+
+              <View className="gap-2">
+                <Text className="text-meta font-semibold uppercase text-stone-700">Contame tu idea</Text>
+                <TextInput
+                  accessibilityLabel="Tu idea"
+                  value={idea}
+                  onChangeText={(text) => {
+                    setIdea(text);
+                    setError(null);
+                  }}
+                  maxLength={2000}
+                  placeholder="Describí lo que tenés en mente, referencias, tamaño…"
+                  placeholderTextColor={colors.stone[700]}
+                  multiline
+                  numberOfLines={4}
+                  className="rounded-2xl bg-sand-100 px-4 py-3 text-cuerpo text-ink"
+                  style={{ minHeight: 100, textAlignVertical: 'top' }}
+                />
               </View>
-            )}
-          </SafeAreaView>
-        </KeyboardAvoidingView>
-      </Animated.View>
-    </View>
+
+              {error && (
+                <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-3 py-2">
+                  <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
+                  <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
+                </View>
+              )}
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleSend}
+                disabled={!idea.trim() || sending}
+                className={
+                  idea.trim() && !sending
+                    ? 'items-center rounded-full bg-accent py-3'
+                    : 'items-center rounded-full bg-accent/40 py-3'
+                }>
+                {sending ? (
+                  <ActivityIndicator color={colors.sand[50]} />
+                ) : (
+                  <Text className="text-cuerpo font-semibold text-sand-50">Enviar consulta</Text>
+                )}
+              </Pressable>
+            </View>
+          )}
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </HojaInferior>
   );
 }

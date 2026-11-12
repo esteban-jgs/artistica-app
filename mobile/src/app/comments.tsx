@@ -13,10 +13,9 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HojaInferior, ManijaHoja, TituloHoja } from '@/components/bottom-sheet';
 import { Avatar } from '@/components/avatar';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { ErrorState } from '@/components/empty-state';
@@ -536,106 +535,93 @@ export default function ComentariosScreen() {
   })();
 
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: altoTeclado }}>
-      <Animated.View
-        pointerEvents="box-none"
-        style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, backdropStyle]}>
-        <Pressable className="flex-1 bg-ink/40" onPress={intentarCerrar} />
-      </Animated.View>
+    <HojaInferior
+      backdropStyle={backdropStyle}
+      sheetStyle={sheetStyle}
+      onCerrar={intentarCerrar}
+      alto={{ height: altoVisible }} paddingBottom={altoTeclado}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <SafeAreaView edges={altoTeclado ? [] : ['bottom']} className="flex-1">
+          <ManijaHoja gesture={dragGesture} />
 
-      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: altoVisible }, sheetStyle]}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <SafeAreaView edges={altoTeclado ? [] : ['bottom']} className="flex-1">
-            <GestureDetector gesture={dragGesture}>
-              <View className="items-center py-3">
-                <View className="h-1 w-10 rounded-full bg-sand-300" />
-              </View>
-            </GestureDetector>
+          <TituloHoja titulo={`Comentarios · ${totalCount}`} onCerrar={intentarCerrar} etiquetaCerrar="Cerrar comentarios" />
 
-            <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-              <Text className="text-destacado font-semibold text-ink">Comentarios · {totalCount}</Text>
-              <Pressable onPress={intentarCerrar} accessibilityRole="button" accessibilityLabel="Cerrar comentarios">
-                <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              ref={listaRef}
-              className="flex-1"
-              contentContainerClassName="gap-5 px-5 py-4"
-              keyboardShouldPersistTaps="handled">
-              {listBody}
-              {remote && api.lista.hasNextPage && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => api.lista.fetchNextPage()}
-                  disabled={api.lista.isFetchingNextPage}
-                  className="items-center py-2">
-                  {api.lista.isFetchingNextPage ? (
-                    <ActivityIndicator color={colors.stone[700]} />
-                  ) : (
-                    <Text className="text-cuerpo font-semibold text-stone-700">Cargar más comentarios</Text>
-                  )}
-                </Pressable>
-              )}
-            </ScrollView>
-
-            {replyingTo && (
-              <View className="flex-row items-center justify-between bg-sand-200 px-5 py-2">
-                <Text className="text-meta text-stone-700">
-                  Respondiendo a <Text className="font-semibold text-ink">{replyingTo.name}</Text>
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setReplyingTo(null);
-                    setDraft((prev) => prev.replace(ETIQUETA, ''));
-                  }}
-                  hitSlop={8}
-                  accessibilityLabel="Cancelar respuesta">
-                  <Ionicons name="close" size={16} color={colors.stone[700]} />
-                </Pressable>
-              </View>
-            )}
-
-            {error && (
-              <View className="flex-row items-center gap-2 bg-accent/10 px-5 py-2">
-                <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-                <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
-              </View>
-            )}
-
-            <View className="flex-row items-center gap-3 border-t border-sand-300 px-5 py-3">
-              <Avatar initial={profile.initial} color={profile.color} size={32} uri={profile.photo} />
-              <TextInput
-                accessibilityLabel="Comentario"
-                ref={inputRef}
-                value={draft}
-                onChangeText={(text) => {
-                  setDraft(text);
-                  setError(null);
-                }}
-                placeholder={replyingTo ? `Responder a ${replyingTo.name}…` : 'Agregá un comentario…'}
-                placeholderTextColor={colors.stone[700]}
-                maxLength={1000}
-                className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-cuerpo text-ink"
-              />
+          <ScrollView
+            ref={listaRef}
+            className="flex-1"
+            contentContainerClassName="gap-5 px-5 py-4"
+            keyboardShouldPersistTaps="handled">
+            {listBody}
+            {remote && api.lista.hasNextPage && (
               <Pressable
-                onPress={handleSend}
-                disabled={!draft.trim() || api.enviar.isPending}
-                hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Enviar comentario">
-                {api.enviar.isPending ? (
-                  <ActivityIndicator size="small" color={colors.accent.DEFAULT} />
+                onPress={() => api.lista.fetchNextPage()}
+                disabled={api.lista.isFetchingNextPage}
+                className="items-center py-2">
+                {api.lista.isFetchingNextPage ? (
+                  <ActivityIndicator color={colors.stone[700]} />
                 ) : (
-                  <Ionicons name="send" size={20} color={draft.trim() ? colors.accent.DEFAULT : '#c9beb2'} />
+                  <Text className="text-cuerpo font-semibold text-stone-700">Cargar más comentarios</Text>
                 )}
               </Pressable>
+            )}
+          </ScrollView>
+
+          {replyingTo && (
+            <View className="flex-row items-center justify-between bg-sand-200 px-5 py-2">
+              <Text className="text-meta text-stone-700">
+                Respondiendo a <Text className="font-semibold text-ink">{replyingTo.name}</Text>
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setReplyingTo(null);
+                  setDraft((prev) => prev.replace(ETIQUETA, ''));
+                }}
+                hitSlop={8}
+                accessibilityLabel="Cancelar respuesta">
+                <Ionicons name="close" size={16} color={colors.stone[700]} />
+              </Pressable>
             </View>
-          </SafeAreaView>
-        </KeyboardAvoidingView>
-      </Animated.View>
-    </View>
+          )}
+
+          {error && (
+            <View className="flex-row items-center gap-2 bg-accent/10 px-5 py-2">
+              <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
+              <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
+            </View>
+          )}
+
+          <View className="flex-row items-center gap-3 border-t border-sand-300 px-5 py-3">
+            <Avatar initial={profile.initial} color={profile.color} size={32} uri={profile.photo} />
+            <TextInput
+              accessibilityLabel="Comentario"
+              ref={inputRef}
+              value={draft}
+              onChangeText={(text) => {
+                setDraft(text);
+                setError(null);
+              }}
+              placeholder={replyingTo ? `Responder a ${replyingTo.name}…` : 'Agregá un comentario…'}
+              placeholderTextColor={colors.stone[700]}
+              maxLength={1000}
+              className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-cuerpo text-ink"
+            />
+            <Pressable
+              onPress={handleSend}
+              disabled={!draft.trim() || api.enviar.isPending}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar comentario">
+              {api.enviar.isPending ? (
+                <ActivityIndicator size="small" color={colors.accent.DEFAULT} />
+              ) : (
+                <Ionicons name="send" size={20} color={draft.trim() ? colors.accent.DEFAULT : '#c9beb2'} />
+              )}
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </HojaInferior>
   );
 }
