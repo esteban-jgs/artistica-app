@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HojaInferior, ManijaHoja, TituloHoja } from '@/components/bottom-sheet';
 import { Avatar } from '@/components/avatar';
 import { useBottomSheet } from '@/lib/use-bottom-sheet';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
 const QUICK_CONTACTS: {
@@ -28,7 +29,10 @@ const SHARE_ACTIONS: { id: string; label: string; icon: keyof typeof Ionicons.gl
 
 export default function CompartirScreen() {
   const { authorName, mode } = useLocalSearchParams<{ authorName?: string; mode?: 'tag' }>();
-  const isTagging = mode === 'tag';
+  // Los contactos y las etiquetas son de la demo: la API no tiene ni lo uno ni
+  // lo otro. Con cuenta real queda solo compartir afuera, que si funciona
+  const isDemo = useProfileStore((state) => state.isDemo);
+  const isTagging = mode === 'tag' && isDemo;
   const [sentTo, setSentTo] = useState<string[]>([]);
   const sheet = useBottomSheet(0.6);
   const { sheetHeight, backdropStyle, sheetStyle, close: handleClose } = sheet;
@@ -61,6 +65,7 @@ export default function CompartirScreen() {
 
         <TituloHoja titulo={isTagging ? 'Etiquetar a un amigo' : authorName ? `Compartir obra de ${authorName}` : 'Compartir'} onCerrar={handleClose} />
 
+        {isDemo && (
         <View className="gap-3 py-4">
           <Text className="px-5 text-meta font-semibold uppercase text-stone-700">
             {isTagging ? 'Etiquetar a' : 'Enviar a'}
@@ -91,10 +96,11 @@ export default function CompartirScreen() {
             })}
           </ScrollView>
         </View>
+        )}
 
         {!isTagging && (
-          <View className="border-t border-sand-300 py-2">
-            {SHARE_ACTIONS.map((action) => (
+          <View className={isDemo ? 'border-t border-sand-300 py-2' : 'py-2'}>
+            {SHARE_ACTIONS.filter((action) => isDemo || action.id !== 'tag').map((action) => (
               <Pressable
                 accessibilityRole="button"
                 key={action.id}

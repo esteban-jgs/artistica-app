@@ -1,20 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, Share, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, Share, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
+import { alerta } from '@/components/dialogo';
 import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { ErrorInline } from '@/components/empty-state';
 import { FEATURED_COUNT, FotoConAro, NotaPerfil, PastillaEstado, PastillaRol, Pestanas, TiraDestacada } from '@/components/perfil';
 import { PolaroidGrid } from '@/components/polaroid-grid';
-import { colones } from '@/lib/artistas';
+import { colones, usePublicacionesDe } from '@/lib/artistas';
 import { useIniciarOnboarding, useMisServicios, useOnboarding } from '@/lib/catalogo';
 import { haptics } from '@/lib/haptics';
 import { aPerfilDeLaApp, hacerseArtista } from '@/lib/perfiles';
+import { aPost } from '@/lib/publicaciones';
 import { cargarMiPerfil } from '@/lib/sesion';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -71,7 +73,7 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
                 onPress={() =>
                   iniciar.mutate(undefined, {
                     onSuccess: (r) => (r.puede_cobrar ? haptics.success() : undefined),
-                    onError: (cause) => Alert.alert('No se pudo abrir la verificación', cause.message),
+                    onError: (cause) => alerta('No se pudo abrir la verificación', cause.message),
                   })
                 }
                 disabled={iniciar.isPending}
@@ -165,6 +167,7 @@ export default function PerfilScreen() {
       cargarMiPerfil().catch(() => undefined),
       queryClient.invalidateQueries({ queryKey: ['perfil', 'onboarding'] }),
       queryClient.invalidateQueries({ queryKey: ['servicios', 'mios'] }),
+      queryClient.invalidateQueries({ queryKey: ['artista', profile.handle, 'publicaciones'] }),
     ]);
     setRefrescando(false);
   };
@@ -173,10 +176,16 @@ export default function PerfilScreen() {
   const headerOffset = useFloatingHeaderOffset();
   const ownColor = roleColors[profile.color];
 
-  // Solo la cuenta con historial rellena la galeria con obras anteriores
-  // a la app; una cuenta nueva muestra unicamente lo que publico.
-  const ownPosts = allPosts.filter((post) => post.name === profile.name);
-  const paddingNeeded = profile.stats ? Math.max(0, PORTFOLIO_COUNT - ownPosts.length) : 0;
+  // Con una cuenta real, lo publicado sale de la API (antes salia de los
+  // datos de la demo y la galeria quedaba vacia). En la demo, solo la cuenta
+  // con historial rellena la galeria con obras anteriores a la app
+  const publicaciones = usePublicacionesDe(profile.handle, !isDemo && profile.isArtist);
+  const remotePosts = useMemo(
+    () => (publicaciones.data?.pages.flatMap((page) => page.items.map(aPost)) ?? []).filter((p) => p.image !== ''),
+    [publicaciones.data],
+  );
+  const ownPosts = isDemo ? allPosts.filter((post) => post.name === profile.name) : remotePosts;
+  const paddingNeeded = isDemo && profile.stats ? Math.max(0, PORTFOLIO_COUNT - ownPosts.length) : 0;
   const portfolio = [
     ...ownPosts.map((post) => ({ id: post.id, image: post.image, caption: post.caption })),
     ...Array.from({ length: paddingNeeded }, (_, i) => ({
@@ -188,11 +197,27 @@ export default function PerfilScreen() {
   const featured = portfolio.slice(0, FEATURED_COUNT);
   const rest = portfolio.slice(FEATURED_COUNT);
 
-  const openObra = (item: { image: string; caption?: string }) =>
+  // Las publicaciones abren con sus comentarios: se leen y, como son propias, se pueden borrar
+  const openObra = (item: { id: string; image: string; caption?: string }) => {
+    const post = ownPosts.find((p) => p.id === item.id);
     router.push({
       pathname: '/ver-obra',
-      params: { image: item.image, caption: item.caption, authorName: profile.name },
+      params: {
+        image: item.image,
+        caption: item.caption,
+        authorName: profile.name,
+        authorHandle: profile.handle,
+        ...(post
+          ? {
+              postId: post.id,
+              comentarios: String(post.comments),
+              remote: post.remote ? '1' : '',
+              ...(post.remote?.obraId ? { obraId: post.remote.obraId } : {}),
+            }
+          : {}),
+      },
     });
+  };
 
   const shareProfile = () =>
     Share.share({ message: `Mirá el perfil de ${profile.name} (@${profile.handle}) en Artística` });
@@ -202,7 +227,7 @@ export default function PerfilScreen() {
       try {
         setProfile(aPerfilDeLaApp(await hacerseArtista(), profile));
       } catch (cause) {
-        Alert.alert('No se pudo activar', cause instanceof Error ? cause.message : 'Intentá de nuevo.');
+        alerta('No se pudo activar', cause instanceof Error ? cause.message : 'Intentá de nuevo.');
         return;
       }
     }
@@ -212,7 +237,10 @@ export default function PerfilScreen() {
 
   const meta = profile.stats
     ? `${profile.place} · Responde en ${profile.stats.responseDays}d · ${profile.stats.delivered} entregadas · ${profile.stats.followers} seguidores`
-    : `${profile.place} · Nuevo en Artística`;
+    : // Con cuenta real no hay de donde sacar esas cifras: no se dice "nuevo" a quien no lo es
+      isDemo
+      ? `${profile.place} · Nuevo en Artística`
+      : profile.place;
 
   return (
     <View className="flex-1 bg-sand-100">
@@ -302,7 +330,8 @@ export default function PerfilScreen() {
           </NotaPerfil>
         )}
 
-        {profile.isArtist && (
+        {/* "Sobre mí" solo existe en la demo: la API no lo guarda */}
+        {profile.isArtist && isDemo && (
           <Pestanas
             opciones={[
               { id: 'portafolio', label: 'Portafolio' },
@@ -314,7 +343,11 @@ export default function PerfilScreen() {
         )}
 
         {profile.isArtist && tab === 'portafolio' ? (
-          portfolio.length === 0 ? (
+          !isDemo && publicaciones.isPending ? (
+            <View className="items-center py-10">
+              <ActivityIndicator color={colors.sand[50]} />
+            </View>
+          ) : portfolio.length === 0 ? (
             <View className="mt-4 items-center gap-3 rounded-xl bg-sand-50 px-4 py-8" style={NOTE_SHADOW}>
               <Ionicons name="images-outline" size={28} color={colors.stone[700]} />
               <Text className="text-center text-cuerpo text-stone-700">
@@ -328,7 +361,23 @@ export default function PerfilScreen() {
               </Pressable>
             </View>
           ) : (
-            <PolaroidGrid items={rest} tapeColor={ownColor.base} onOpen={openObra} />
+            <>
+              <PolaroidGrid items={rest} tapeColor={ownColor.base} onOpen={openObra} />
+              {publicaciones.hasNextPage && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => publicaciones.fetchNextPage()}
+                  disabled={publicaciones.isFetchingNextPage}
+                  className="mt-2 items-center self-center rounded-full bg-sand-50 px-5 py-2.5"
+                  style={NOTE_SHADOW}>
+                  {publicaciones.isFetchingNextPage ? (
+                    <ActivityIndicator color={colors.stone[700]} />
+                  ) : (
+                    <Text className="text-cuerpo font-semibold text-ink">Ver más obras</Text>
+                  )}
+                </Pressable>
+              )}
+            </>
           )
         ) : (
           profile.about !== '' && (
