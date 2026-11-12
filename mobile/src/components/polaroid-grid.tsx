@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { colors, NOTE_SHADOW } from '@/theme';
 
@@ -190,12 +190,10 @@ export function PolaroidGrid({
               {fila.map((item, posicion) => {
                 const index = filaIndex * columns + posicion;
                 return (
-                  // Cada foto cae al corcho apenas despues de la anterior
-                  <Animated.View
-                    key={item.id}
-                    entering={ZoomIn.delay(Math.min(index, 12) * 45)
-                      .springify()
-                      .damping(14)}>
+                  // Cada foto aparece apenas despues de la anterior, con un
+                  // fundido corto: sin resorte ni cambio de tamano, que hacia
+                  // rebotar las fotos al abrir el perfil o cambiar de columnas
+                  <Animated.View key={item.id} entering={FadeIn.duration(220).delay(Math.min(index, 8) * 30)}>
                     <Polaroid
                       item={item}
                       index={index}
