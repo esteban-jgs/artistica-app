@@ -86,7 +86,7 @@ export function cuandoVenzaLaSesion(fn: () => void) {
   };
 }
 
-type Opciones = { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal; sinSesion?: boolean };
+type Opciones = { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal; sinSesion?: boolean };
 
 export async function api<T>(ruta: string, { method = 'GET', body, signal, sinSesion }: Opciones = {}): Promise<T> {
   if (!supabase) throw new ApiError(0, 'Falta configurar el panel: revisá admin/.env.local.');

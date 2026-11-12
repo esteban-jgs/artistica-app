@@ -1,7 +1,6 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values (.value) are mutable refs by design, not React-compiler-managed state; this screen mutates several of them from gesture/timing callbacks. */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,26 +13,20 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HojaInferior, ManijaHoja, TituloHoja } from '@/components/bottom-sheet';
 import { Avatar } from '@/components/avatar';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@/components/skeleton';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { useAltoTeclado } from '@/lib/teclado';
 import { type Comentario, type Respuesta, useComentarios } from '@/lib/comentarios';
 import { haptics } from '@/lib/haptics';
 import { aHandle, colorDe } from '@/lib/publicaciones';
 import { haceCuanto } from '@/lib/tiempo';
+import { useBottomSheet } from '@/lib/use-bottom-sheet';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -138,11 +131,11 @@ const ETIQUETA = /^@([a-z0-9_]{3,30})(\s|$)/;
 function TextoConEtiqueta({ text, respondiendoA }: { text: string; respondiendoA?: { handle: string } | null }) {
   const match = ETIQUETA.exec(text);
   const handle = respondiendoA?.handle ?? match?.[1];
-  if (!handle) return <Text className="text-xl leading-snug tracking-tight text-ink">{text}</Text>;
+  if (!handle) return <Text className="text-cuerpo text-ink">{text}</Text>;
   // Un comentario viejo puede traer la etiqueta en el texto y en respondiendo_a: se muestra una vez
   const cuerpo = match && match[1] === handle ? text.slice(handle.length + 1).trimStart() : text;
   return (
-    <Text className="text-xl leading-snug tracking-tight text-ink">
+    <Text className="text-cuerpo text-ink">
       <Text
         className="font-semibold text-accent-dark"
         accessibilityRole="link"
@@ -258,28 +251,13 @@ const INITIAL_COMMENTS: Comment[] = [
 
 export default function ComentariosScreen() {
   const { height: windowHeight } = useWindowDimensions();
-  const sheetHeight = Math.round(windowHeight * 0.75);
+  const sheet = useBottomSheet(0.75);
+  const { sheetHeight, backdropStyle, sheetStyle, close: handleClose } = sheet;
   // En Android la hoja sube sobre el teclado y se achica para seguir entrando
   const altoTeclado = useAltoTeclado();
   const altoVisible = altoTeclado ? Math.min(sheetHeight, windowHeight - altoTeclado - 48) : sheetHeight;
 
-  const backdropOpacity = useSharedValue(0);
-  const sheetTranslateY = useSharedValue(sheetHeight);
-
-  useEffect(() => {
-    backdropOpacity.value = withTiming(1, { duration: 220 });
-    sheetTranslateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable refs, not reactive deps
-  }, []);
-
   const [draft, setDraft] = useState('');
-
-  const handleClose = () => {
-    backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
-      if (finished) runOnJS(router.back)();
-    });
-  };
 
   // Lo escrito no se pierde sin preguntar: ni con la X, ni tocando afuera, ni
   // arrastrando la hoja, ni con el atras del sistema
@@ -288,8 +266,7 @@ export default function ComentariosScreen() {
   const intentarCerrar = () => {
     if (sucio) {
       // Si la arrastraron para cerrarla, vuelve a su lugar mientras se pregunta
-      sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-      backdropOpacity.value = withTiming(1, { duration: 200 });
+      sheet.restore();
     }
     confirmarDescarte(
       sucio,
@@ -301,29 +278,7 @@ export default function ComentariosScreen() {
     );
   };
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sheetTranslateY.value }],
-  }));
-
-  // Dragging the handle down even a little (small distance or a quick
-  // flick) dismisses the sheet entirely instead of requiring a full
-  // drag to the bottom of the screen.
-  const dragGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      const nextY = Math.max(0, event.translationY);
-      sheetTranslateY.value = nextY;
-      backdropOpacity.value = interpolate(nextY, [0, sheetHeight], [1, 0], 'clamp');
-    })
-    .onEnd((event) => {
-      const shouldDismiss = event.translationY > 36 || event.velocityY > 700;
-      if (shouldDismiss) {
-        runOnJS(intentarCerrar)();
-      } else {
-        sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-        backdropOpacity.value = withTiming(1, { duration: 200 });
-      }
-    });
+  const dragGesture = sheet.drag(intentarCerrar);
 
   const params = useLocalSearchParams<{ postId?: string; authorHandle?: string; total?: string; remote?: string }>();
   const postId = params.postId ?? '';
@@ -407,15 +362,15 @@ export default function ComentariosScreen() {
     if (!text || api.enviar.isPending) return;
     setError(null);
     if (remote) {
-      try {
-        await api.enviar.mutateAsync({ texto: text, respuestaA: replyingTo?.targetId, padre: replyingTo?.parentId });
-        setDelta((value) => value + 1);
-      } catch (cause) {
+      const destino = { texto: text, respuestaA: replyingTo?.targetId, padre: replyingTo?.parentId };
+      const resultado = await intentar(() => api.enviar.mutateAsync(destino));
+      if (!resultado.ok) {
         // Lo escrito no se pierde: el motivo va arriba del campo (por ejemplo, un telefono)
-        setError(cause instanceof Error ? cause.message : 'No pudimos comentar. Intentá de nuevo.');
+        setError(mensajeDeError(resultado.error, 'No pudimos comentar. Intentá de nuevo.'));
         haptics.error();
         return;
       }
+      setDelta((value) => value + 1);
     } else {
       sendDemo(text);
     }
@@ -475,12 +430,10 @@ export default function ComentariosScreen() {
 
   const showMoreReplies = async (item: Item) => {
     setLoadingReplies(item.id);
-    try {
-      await api.cargarRespuestas(item.id);
-    } catch (cause) {
-      Alert.alert('No pudimos cargar las respuestas', cause instanceof Error ? cause.message : 'Intentá de nuevo.');
-    } finally {
-      setLoadingReplies(null);
+    const resultado = await intentar(() => api.cargarRespuestas(item.id));
+    setLoadingReplies(null);
+    if (!resultado.ok) {
+      Alert.alert('No pudimos cargar las respuestas', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
     }
   };
 
@@ -489,13 +442,13 @@ export default function ComentariosScreen() {
       <Avatar initial={item.initial} color={item.color} size={size} uri={item.photo} />
       <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-2">
-          <Text className="text-base font-semibold text-ink">{item.name}</Text>
-          <Text className="text-xs text-stone-600">{item.time}</Text>
+          <Text className="text-destacado font-semibold text-ink">{item.name}</Text>
+          <Text className="text-meta text-stone-600">{item.time}</Text>
         </View>
         <TextoConEtiqueta text={item.text} respondiendoA={item.respondiendoA} />
         <View className="flex-row gap-4">
           <Pressable onPress={() => startReply(item)} hitSlop={6} accessibilityRole="button">
-            <Text className="text-sm font-semibold text-stone-600">Responder</Text>
+            <Text className="text-cuerpo font-semibold text-stone-600">Responder</Text>
           </Pressable>
           {remote && item.handle !== me && (
             <Pressable
@@ -503,7 +456,7 @@ export default function ComentariosScreen() {
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Reportar comentario de ${item.name}`}>
-              <Text className="text-sm font-semibold text-stone-600">Reportar</Text>
+              <Text className="text-cuerpo font-semibold text-stone-600">Reportar</Text>
             </Pressable>
           )}
           {canDelete(item) && (
@@ -512,7 +465,7 @@ export default function ComentariosScreen() {
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Borrar comentario de ${item.name}`}>
-              <Text className="text-sm font-semibold text-stone-600">Borrar</Text>
+              <Text className="text-cuerpo font-semibold text-stone-600">Borrar</Text>
             </Pressable>
           )}
         </View>
@@ -528,7 +481,7 @@ export default function ComentariosScreen() {
           size={16}
           color={item.liked ? colors.gold : colors.stone[700]}
         />
-        <Text className="text-xs text-stone-600">{item.likes}</Text>
+        <Text className="text-meta text-stone-600">{item.likes}</Text>
       </Pressable>
     </View>
   );
@@ -549,8 +502,8 @@ export default function ComentariosScreen() {
     if (items.length === 0) {
       return (
         <View className="items-center gap-1 py-10">
-          <Text className="font-serif text-xl italic text-ink">Todavía no hay comentarios</Text>
-          <Text className="text-sm text-stone-700">Contale al artista qué te pareció.</Text>
+          <Text className="font-serif text-titulo italic text-ink">Todavía no hay comentarios</Text>
+          <Text className="text-cuerpo text-stone-700">Contale al artista qué te pareció.</Text>
         </View>
       );
     }
@@ -568,7 +521,7 @@ export default function ComentariosScreen() {
                 onPress={() => showMoreReplies(item)}
                 disabled={loadingReplies === item.id}
                 hitSlop={6}>
-                <Text className="text-sm font-semibold text-stone-700">
+                <Text className="text-cuerpo font-semibold text-stone-700">
                   {loadingReplies === item.id
                     ? 'Cargando…'
                     : `Ver ${item.repliesTotal - item.replies.length} respuestas más`}
@@ -582,106 +535,93 @@ export default function ComentariosScreen() {
   })();
 
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: altoTeclado }}>
-      <Animated.View
-        pointerEvents="box-none"
-        style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }, backdropStyle]}>
-        <Pressable className="flex-1 bg-ink/40" onPress={intentarCerrar} />
-      </Animated.View>
+    <HojaInferior
+      backdropStyle={backdropStyle}
+      sheetStyle={sheetStyle}
+      onCerrar={intentarCerrar}
+      alto={{ height: altoVisible }} paddingBottom={altoTeclado}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <SafeAreaView edges={altoTeclado ? [] : ['bottom']} className="flex-1">
+          <ManijaHoja gesture={dragGesture} />
 
-      <Animated.View className="rounded-t-3xl bg-sand-50" style={[{ height: altoVisible }, sheetStyle]}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <SafeAreaView edges={altoTeclado ? [] : ['bottom']} className="flex-1">
-            <GestureDetector gesture={dragGesture}>
-              <View className="items-center py-3">
-                <View className="h-1 w-10 rounded-full bg-sand-300" />
-              </View>
-            </GestureDetector>
+          <TituloHoja titulo={`Comentarios · ${totalCount}`} onCerrar={intentarCerrar} etiquetaCerrar="Cerrar comentarios" />
 
-            <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
-              <Text className="text-base font-semibold text-ink">Comentarios · {totalCount}</Text>
-              <Pressable onPress={intentarCerrar} accessibilityRole="button" accessibilityLabel="Cerrar comentarios">
-                <Ionicons name="close" size={22} color={colors.ink.DEFAULT} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              ref={listaRef}
-              className="flex-1"
-              contentContainerClassName="gap-5 px-5 py-4"
-              keyboardShouldPersistTaps="handled">
-              {listBody}
-              {remote && api.lista.hasNextPage && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => api.lista.fetchNextPage()}
-                  disabled={api.lista.isFetchingNextPage}
-                  className="items-center py-2">
-                  {api.lista.isFetchingNextPage ? (
-                    <ActivityIndicator color={colors.stone[700]} />
-                  ) : (
-                    <Text className="text-sm font-semibold text-stone-700">Cargar más comentarios</Text>
-                  )}
-                </Pressable>
-              )}
-            </ScrollView>
-
-            {replyingTo && (
-              <View className="flex-row items-center justify-between bg-sand-200 px-5 py-2">
-                <Text className="text-xs text-stone-700">
-                  Respondiendo a <Text className="font-semibold text-ink">{replyingTo.name}</Text>
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setReplyingTo(null);
-                    setDraft((prev) => prev.replace(ETIQUETA, ''));
-                  }}
-                  hitSlop={8}
-                  accessibilityLabel="Cancelar respuesta">
-                  <Ionicons name="close" size={16} color={colors.stone[700]} />
-                </Pressable>
-              </View>
-            )}
-
-            {error && (
-              <View className="flex-row items-center gap-2 bg-accent/10 px-5 py-2">
-                <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
-                <Text className="flex-1 text-xs text-accent-dark">{error}</Text>
-              </View>
-            )}
-
-            <View className="flex-row items-center gap-3 border-t border-sand-300 px-5 py-3">
-              <Avatar initial={profile.initial} color={profile.color} size={32} uri={profile.photo} />
-              <TextInput
-                accessibilityLabel="Comentario"
-                ref={inputRef}
-                value={draft}
-                onChangeText={(text) => {
-                  setDraft(text);
-                  setError(null);
-                }}
-                placeholder={replyingTo ? `Responder a ${replyingTo.name}…` : 'Agregá un comentario…'}
-                placeholderTextColor={colors.stone[700]}
-                maxLength={1000}
-                className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-sm text-ink"
-              />
+          <ScrollView
+            ref={listaRef}
+            className="flex-1"
+            contentContainerClassName="gap-5 px-5 py-4"
+            keyboardShouldPersistTaps="handled">
+            {listBody}
+            {remote && api.lista.hasNextPage && (
               <Pressable
-                onPress={handleSend}
-                disabled={!draft.trim() || api.enviar.isPending}
-                hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Enviar comentario">
-                {api.enviar.isPending ? (
-                  <ActivityIndicator size="small" color={colors.accent.DEFAULT} />
+                onPress={() => api.lista.fetchNextPage()}
+                disabled={api.lista.isFetchingNextPage}
+                className="items-center py-2">
+                {api.lista.isFetchingNextPage ? (
+                  <ActivityIndicator color={colors.stone[700]} />
                 ) : (
-                  <Ionicons name="send" size={20} color={draft.trim() ? colors.accent.DEFAULT : '#c9beb2'} />
+                  <Text className="text-cuerpo font-semibold text-stone-700">Cargar más comentarios</Text>
                 )}
               </Pressable>
+            )}
+          </ScrollView>
+
+          {replyingTo && (
+            <View className="flex-row items-center justify-between bg-sand-200 px-5 py-2">
+              <Text className="text-meta text-stone-700">
+                Respondiendo a <Text className="font-semibold text-ink">{replyingTo.name}</Text>
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setReplyingTo(null);
+                  setDraft((prev) => prev.replace(ETIQUETA, ''));
+                }}
+                hitSlop={8}
+                accessibilityLabel="Cancelar respuesta">
+                <Ionicons name="close" size={16} color={colors.stone[700]} />
+              </Pressable>
             </View>
-          </SafeAreaView>
-        </KeyboardAvoidingView>
-      </Animated.View>
-    </View>
+          )}
+
+          {error && (
+            <View className="flex-row items-center gap-2 bg-accent/10 px-5 py-2">
+              <Ionicons name="alert-circle-outline" size={16} color={colors.accent.DEFAULT} />
+              <Text className="flex-1 text-meta text-accent-dark">{error}</Text>
+            </View>
+          )}
+
+          <View className="flex-row items-center gap-3 border-t border-sand-300 px-5 py-3">
+            <Avatar initial={profile.initial} color={profile.color} size={32} uri={profile.photo} />
+            <TextInput
+              accessibilityLabel="Comentario"
+              ref={inputRef}
+              value={draft}
+              onChangeText={(text) => {
+                setDraft(text);
+                setError(null);
+              }}
+              placeholder={replyingTo ? `Responder a ${replyingTo.name}…` : 'Agregá un comentario…'}
+              placeholderTextColor={colors.stone[700]}
+              maxLength={1000}
+              className="flex-1 rounded-full bg-sand-100 px-4 py-2.5 text-cuerpo text-ink"
+            />
+            <Pressable
+              onPress={handleSend}
+              disabled={!draft.trim() || api.enviar.isPending}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar comentario">
+              {api.enviar.isPending ? (
+                <ActivityIndicator size="small" color={colors.accent.DEFAULT} />
+              ) : (
+                <Ionicons name="send" size={20} color={draft.trim() ? colors.accent.DEFAULT : '#c9beb2'} />
+              )}
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </HojaInferior>
   );
 }

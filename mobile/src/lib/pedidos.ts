@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
 
 import { api, ApiError } from '@/lib/api';
 import { abrirNavegador, abrirSesionDeAutenticacion } from '@/lib/enlaces';
@@ -93,6 +94,8 @@ export function usePedidos(enabled: boolean) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.siguiente_cursor ?? undefined,
     refetchInterval: 20000,
+    // Las pestanas quedan montadas detras: solo sondea la pantalla que se ve
+    subscribed: useIsFocused(),
     enabled,
   });
 }
@@ -113,6 +116,8 @@ export function usePedido(id: string) {
     queryFn: () => api<Pedido>(`/pedidos/${id}`),
     // El otro lado puede avanzar el pedido: se mira cada tanto con la pantalla abierta
     refetchInterval: 15000,
+    // Las pestanas quedan montadas detras: solo sondea la pantalla que se ve
+    subscribed: useIsFocused(),
   });
 }
 

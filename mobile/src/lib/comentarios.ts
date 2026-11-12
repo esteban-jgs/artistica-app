@@ -77,7 +77,11 @@ export function useComentarios(publicacionId: string, enabled: boolean) {
 
   const refrescar = (padre?: string) => {
     if (padre) {
-      setExtra(({ [padre]: _quitado, ...resto }) => resto);
+      setExtra((prev) => {
+        const resto = { ...prev };
+        delete resto[padre];
+        return resto;
+      });
     }
     return queryClient.invalidateQueries({ queryKey: key });
   };

@@ -7,10 +7,11 @@ import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-
 import { AppBackground } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { GlassSurface } from '@/components/glass-surface';
+import { Surface } from '@/components/surface';
 import { Image } from '@/components/image';
 import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
+import { Pin } from '@/components/pin';
 import { type FeedTab, useFeed, useMeGusta } from '@/lib/feed';
 import { useAvisos } from '@/lib/avisos';
 import { haptics } from '@/lib/haptics';
@@ -45,43 +46,6 @@ const FLOATING_HEADER_HEIGHT = 168;
 // small icon pair under "Artística".
 const COLLAPSE_DISTANCE = 40;
 const MINI_TOGGLE_HEIGHT = 30;
-
-// Posts read as notes pinned to a corkboard, held down by a single pin
-// at the top instead of a tilted strip of tape.
-function Pin({ color }: { color: string }) {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top: -9,
-        left: '50%',
-        marginLeft: -9,
-        zIndex: 10,
-        elevation: 10,
-        height: 18,
-        width: 18,
-        borderRadius: 9,
-        backgroundColor: color,
-        shadowColor: '#000',
-        shadowOpacity: 0.3,
-        shadowRadius: 3,
-        shadowOffset: { width: 0, height: 2 },
-      }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: 4,
-          height: 5,
-          width: 5,
-          borderRadius: 2.5,
-          backgroundColor: 'rgba(255,255,255,0.45)',
-        }}
-      />
-    </View>
-  );
-}
 
 // A small fan of stars that pop up and out when you tap "me gusta" —
 // each one on its own delay/angle so the burst reads as organic
@@ -147,7 +111,7 @@ function openArtistProfile(post: Post) {
 }
 
 // Boton de una accion de la fila de reacciones: icono y, si hay, el conteo
-function ActionButton({
+function ReactionButton({
   icon,
   label,
   count,
@@ -170,7 +134,7 @@ function ActionButton({
       hitSlop={4}
       className="h-10 min-w-10 flex-row items-center justify-center gap-1.5 rounded-full px-2 active:bg-sand-200">
       {children ?? (icon && <Ionicons name={icon} size={21} color={color} />)}
-      {count !== undefined && <Text className="text-sm font-medium text-stone-900">{count}</Text>}
+      {count !== undefined && <Text className="text-cuerpo font-medium text-stone-900">{count}</Text>}
     </Pressable>
   );
 }
@@ -229,13 +193,13 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
                 <Text className="font-semibold text-ink">{post.name}</Text>
                 {post.role !== '' && (
                   <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: roleColors[post.color].bg }}>
-                    <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
+                    <Text className="text-meta font-medium" style={{ color: roleColors[post.color].fg }}>
                       {post.role}
                     </Text>
                   </View>
                 )}
               </View>
-              <Text className="text-xs text-stone-700">{[post.time, post.place].filter(Boolean).join(' · ')}</Text>
+              <Text className="text-meta text-stone-700">{[post.time, post.place].filter(Boolean).join(' · ')}</Text>
             </View>
           </Pressable>
           <Pressable
@@ -283,7 +247,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
             se ve entera y nada se apila con la barra de navegacion */}
         <View className="-mx-2 -my-1 flex-row items-center">
           <View className="relative">
-            <ActionButton label="Me gusta" count={post.likes} onPress={handleLikePress}>
+            <ReactionButton label="Me gusta" count={post.likes} onPress={handleLikePress}>
               <Animated.View style={starStyle}>
                 <Ionicons
                   name={liked ? 'star' : 'star-outline'}
@@ -291,10 +255,11 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
                   color={liked ? colors.gold : colors.ink.DEFAULT}
                 />
               </Animated.View>
-            </ActionButton>
-            <LikeBurst trigger={burstTrigger} />
+            </ReactionButton>
+            {/* Las cinco estrellas animadas se montan con el primer me gusta, no en cada tarjeta */}
+            {burstTrigger > 0 && <LikeBurst trigger={burstTrigger} />}
           </View>
-          <ActionButton
+          <ReactionButton
             icon="chatbubble-outline"
             label="Comentarios"
             count={post.comments}
@@ -311,19 +276,19 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
               })
             }
           />
-          <ActionButton
+          <ReactionButton
             icon="paper-plane-outline"
             label="Compartir"
             count={post.shares}
             onPress={() => router.push({ pathname: '/share', params: { authorName: post.name } })}
           />
           <View className="flex-1" />
-          <ActionButton
+          <ReactionButton
             icon="pricetag-outline"
             label="Etiquetar"
             onPress={() => router.push({ pathname: '/share', params: { authorName: post.name, mode: 'tag' } })}
           />
-          <ActionButton
+          <ReactionButton
             icon={saved ? 'bookmark' : 'bookmark-outline'}
             label={saved ? 'Quitar de guardados' : 'Guardar'}
             color={saved ? colors.accent.DEFAULT : colors.ink.DEFAULT}
@@ -332,7 +297,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
         </View>
 
         <Text
-          className="font-serif text-lg italic text-ink"
+          className="font-serif text-destacado italic text-ink"
           numberOfLines={captionExpanded ? undefined : 2}
           ellipsizeMode="tail">
           <Text style={{ color: roleColors[post.color].fg }}>— </Text>
@@ -340,11 +305,11 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
         </Text>
 
         <Pressable accessibilityRole="button" onPress={() => setCaptionExpanded((value) => !value)} hitSlop={4}>
-          <Text className="text-xs font-semibold text-stone-700">{captionExpanded ? 'Ver menos' : 'Ver más'}</Text>
+          <Text className="text-meta font-semibold text-stone-700">{captionExpanded ? 'Ver menos' : 'Ver más'}</Text>
         </Pressable>
 
         {post.tags.length > 0 && (
-          <Text className="text-xs font-medium" style={{ color: roleColors[post.color].fg }}>
+          <Text className="text-meta font-medium" style={{ color: roleColors[post.color].fg }}>
             {post.tags.map((tag) => `#${tag}`).join('  ')}
           </Text>
         )}
@@ -352,6 +317,9 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
     </View>
   );
 });
+
+const renderPost = ({ item }: { item: Post }) => <PostCard post={item} />;
+const postKey = (post: Post) => post.id;
 
 function PostSeparator() {
   return <View className="h-8" />;
@@ -363,6 +331,7 @@ export default function InicioScreen() {
   const ownName = useProfileStore((state) => state.profile.name);
   const hasUnreadDemo = useCommissionsStore((state) => state.notifications.some((item) => !item.read));
   const isDemoAccount = useProfileStore((state) => state.isDemo);
+  const isArtist = useProfileStore((state) => state.profile.isArtist);
   // Con una cuenta real, el punto de la campana sale de los mismos avisos que la pestana Notis
   const avisos = useAvisos(!isDemoAccount);
   const hasUnread = isDemoAccount ? hasUnreadDemo : avisos.lista.length > 0;
@@ -420,6 +389,7 @@ export default function InicioScreen() {
   const scrollY = useSharedValue(0);
   const wasCollapsed = useSharedValue(false);
   const lastScrollY = useSharedValue(0);
+  const navTarget = useSharedValue(1);
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
     const y = event.contentOffset.y;
@@ -436,13 +406,13 @@ export default function InicioScreen() {
     // itself no longer hides: it only collapses the pill below, so
     // there's a single animation driving it instead of this direction
     // based one fighting with the collapse.
+    // La animacion arranca solo cuando cambia el destino: relanzarla en
+    // cada evento de scroll la reiniciaba sin parar
     const delta = y - lastScrollY.value;
-    if (y <= 10) {
-      navBarVisibility.value = withTiming(1, { duration: 200 });
-    } else if (delta > 6) {
-      navBarVisibility.value = withTiming(0, { duration: 200 });
-    } else if (delta < -6) {
-      navBarVisibility.value = withTiming(1, { duration: 200 });
+    const target = y <= 10 || delta < -6 ? 1 : delta > 6 ? 0 : navTarget.value;
+    if (target !== navTarget.value) {
+      navTarget.value = target;
+      navBarVisibility.value = withTiming(target, { duration: 200 });
     }
     lastScrollY.value = y;
   });
@@ -472,8 +442,8 @@ export default function InicioScreen() {
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         data={posts}
-        keyExtractor={(post) => post.id}
-        renderItem={({ item }) => <PostCard post={item} />}
+        keyExtractor={postKey}
+        renderItem={renderPost}
         viewabilityConfig={vistas.viewabilityConfig}
         onViewableItemsChanged={vistas.onViewableItemsChanged}
         ItemSeparatorComponent={PostSeparator}
@@ -492,7 +462,11 @@ export default function InicioScreen() {
             <View className="h-12 w-12 items-center justify-center rounded-full bg-accent/10">
               <Ionicons name="add" size={24} color={colors.accent.DEFAULT} />
             </View>
-            <Text className="flex-1 text-sm font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
+            <View className="flex-1 gap-0.5">
+              <Text className="text-cuerpo font-medium text-stone-700">¿Qué querés compartir hoy?</Text>
+              {/* El atajo de la barra, a la vista de quien publica */}
+              {isArtist && <Text className="text-meta text-stone-600">o mantené Inicio y deslizá hacia arriba</Text>}
+            </View>
           </Pressable>
         }
         ListEmptyComponent={emptyState}
@@ -521,7 +495,7 @@ export default function InicioScreen() {
       <View pointerEvents="box-none" className="absolute inset-x-0 top-0 pt-14">
         <View className="flex-row items-center justify-between px-5 pb-3">
           <View style={FLOAT_SHADOW}>
-            <GlassSurface radius={16} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+            <Surface radius={16} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
               <View className="flex-row items-center gap-2">
                 <Image
                   source={require('@/assets/images/logo-mark.png')}
@@ -529,7 +503,7 @@ export default function InicioScreen() {
                   contentFit="contain"
                   transition={0}
                 />
-                <Text className="font-serif text-2xl italic text-sand-50">Artística</Text>
+                <Text className="font-serif text-encabezado italic text-sand-50">Artística</Text>
               </View>
 
               <Animated.View
@@ -568,7 +542,7 @@ export default function InicioScreen() {
                   />
                 </Pressable>
               </Animated.View>
-            </GlassSurface>
+            </Surface>
           </View>
 
           <View style={FLOAT_SHADOW}>
@@ -576,11 +550,11 @@ export default function InicioScreen() {
               onPress={() => router.push({ pathname: '/messages', params: { tab: 'notificaciones' } })}
               accessibilityRole="button"
               accessibilityLabel="Notificaciones">
-              <GlassSurface
+              <Surface
                 radius={22}
                 style={{ height: 44, width: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="notifications-outline" size={20} color={colors.sand[50]} />
-              </GlassSurface>
+              </Surface>
               {hasUnread && (
                 <View
                   pointerEvents="none"
@@ -593,7 +567,7 @@ export default function InicioScreen() {
         </View>
 
         <Animated.View pointerEvents={isCollapsed ? 'none' : 'auto'} className="mx-5" style={[FLOAT_SHADOW, pillStyle]}>
-          <GlassSurface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
+          <Surface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
             {(['seguidos', 'para-ti'] as const).map((item) => (
               <Pressable
                 key={item}
@@ -604,14 +578,14 @@ export default function InicioScreen() {
                 <Text
                   className={
                     tab === item
-                      ? 'text-center text-sm font-semibold text-sand-50'
-                      : 'text-center text-sm font-medium text-sand-200'
+                      ? 'text-center text-cuerpo font-semibold text-sand-50'
+                      : 'text-center text-cuerpo font-medium text-sand-200'
                   }>
                   {item === 'seguidos' ? 'Seguidos' : 'Para ti'}
                 </Text>
               </Pressable>
             ))}
-          </GlassSurface>
+          </Surface>
         </Animated.View>
       </View>
     </View>

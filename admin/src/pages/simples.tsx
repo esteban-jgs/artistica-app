@@ -1,5 +1,5 @@
 import { Link, isRouteErrorResponse, useRouteError } from 'react-router';
-import { CargarMas, Cargando, ErrorEstado, NoDisponible, Vacio } from '../components/estados';
+import { CargarMas, Cargando, ErrorEstado, Vacio } from '../components/estados';
 import { AvisoOrdenParcial, Encabezado, useOrden } from '../components/orden';
 import { CopiarId, Insignia } from '../components/piezas';
 import { fecha, hace, legible } from '../lib/formato';
@@ -70,21 +70,6 @@ export function Pagos() {
       )}
       <AvisoOrdenParcial ordenando={orden !== null} hayMas={Boolean(hasNextPage)} />
       <CargarMas hayMas={Boolean(hasNextPage)} cargando={isFetchingNextPage} onCargar={() => fetchNextPage()} />
-    </section>
-  );
-}
-
-export function Cuentas() {
-  return (
-    <section className="pantalla">
-      <header className="pantalla-cabecera">
-        <h1>Cuentas</h1>
-        <p className="pantalla-texto">Buscar personas, ver su historial y suspender o reactivar una cuenta.</p>
-      </header>
-      <NoDisponible titulo="Falta la parte del servidor">
-        La API todavía no tiene cómo buscar cuentas ni suspenderlas. Está pedido al backend (cuentas, suspensión y registro de
-        acciones). Mientras tanto, un perfil reportado se resuelve por fuera de la cola.
-      </NoDisponible>
     </section>
   );
 }

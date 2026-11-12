@@ -20,6 +20,8 @@ export type PerfilPropio = {
   puede_cobrar: boolean;
   // Lote 14b: URL publica de la foto, o null
   foto_url?: string | null;
+  // Lote 17b: moderacion la suspendio; la app muestra el aviso en vez de la cuenta
+  suspendida?: boolean;
 };
 
 export type ActualizacionPerfil = Partial<{

@@ -31,6 +31,19 @@ maestro test .                        # todos
 
 `subflujos/` tiene los pasos que comparten varios flujos, como abrir la app conectada a Metro o ingresar con la cuenta de la demo.
 
+## Capturas del manual de usuario
+
+`manual/` saca las capturas de `docs/ArtisTica_Manual_Usuario.md` con las cuentas reales de la demo (las de `api/semilla.json`). Solo miran: no pagan, no publican ni envían nada, así los encargos de la demo quedan intactos. El correo y la clave llegan por `-e`:
+
+```sh
+maestro test -e CORREO=... -e CLAVE=... manual/M1-cliente.yaml   # Andrea: bienvenida, inicio, comentarios, reporte, perfil y chat
+maestro test -e CORREO=... -e CLAVE=... manual/M1b-cliente-encargo.yaml  # Andrea: encargo, pago y editar perfil
+maestro test -e CORREO=... -e CLAVE=... manual/M2-artista.yaml   # Valeria: atajo, publicar, servicios, métricas y plan
+maestro test -e CORREO=... -e CLAVE=... manual/M3-cotizar.yaml   # Diego: cotizar desde el chat
+```
+
+Las capturas quedan en la carpeta de resultados de Maestro (`~/.maestro/tests/<fecha>/<flujo>/takeScreenshot/`). En modo desarrollo la app a veces se cierra al arrancar: los flujos abren la app una sola vez y conviene reintentarlos si fallan en "Crear mi cuenta".
+
 ## Pruebas contra la API
 
 `api/prueba_api.py` hace las mismas llamadas que la app contra la API de la demo, flujo por flujo, sin emulador. Crea dos cuentas de prueba ya confirmadas (`prueba.artista.*@artistica.test` y `prueba.cliente.*@artistica.test`) con la API de administración de Supabase, así que necesita la service key de `backend/.env.demo`. Nunca imprime llaves ni tokens.

@@ -34,7 +34,7 @@ export function Avatar({
     <View
       className="items-center justify-center rounded-full"
       style={{ width: size, height: size, backgroundColor: roleColors[color].base }}>
-      <Text className="font-serif text-lg text-sand-50" style={{ fontSize: size * 0.4 }}>
+      <Text className="font-serif text-sand-50" style={{ fontSize: size * 0.4 }}>
         {initial}
       </Text>
     </View>

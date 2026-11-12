@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -10,12 +11,22 @@ import { colors, NOTE_SHADOW } from '@/theme';
 
 const PALABRAS = ['', 'Mal', 'Regular', 'Bien', 'Muy bien', 'Excelente'];
 
-function ResenaHecha({ titulo, resena }: { titulo: string; resena: Resena }) {
+function ResenaHecha({ titulo, resena, reportable }: { titulo: string; resena: Resena; reportable?: boolean }) {
   return (
     <View className="gap-1.5">
-      <Text className="text-xs font-semibold uppercase tracking-wide text-stone-700">{titulo}</Text>
+      <Text className="text-meta font-semibold uppercase tracking-wide text-stone-700">{titulo}</Text>
       <Estrellas value={resena.calificacion} size={18} />
-      {resena.texto ? <Text className="text-sm text-ink">{resena.texto}</Text> : null}
+      {resena.texto ? <Text className="text-cuerpo text-ink">{resena.texto}</Text> : null}
+      {reportable && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Reportar la reseña de ${resena.autor.nombre}`}
+          onPress={() => router.push({ pathname: '/reportar', params: { tipo: 'resena', id: resena.id } })}
+          hitSlop={8}
+          className="self-start">
+          <Text className="text-meta font-semibold text-stone-700">Reportar</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -57,9 +68,9 @@ export function ResenaPedido({
   if (resenas.isError) {
     return (
       <View className={contenedor} style={NOTE_SHADOW}>
-        <Text className="text-sm text-stone-800">No pudimos cargar las reseñas del pedido.</Text>
+        <Text className="text-cuerpo text-stone-800">No pudimos cargar las reseñas del pedido.</Text>
         <Pressable accessibilityRole="button" onPress={() => resenas.refetch()} className="self-start">
-          <Text className="text-sm font-semibold text-accent-dark">Reintentar</Text>
+          <Text className="text-cuerpo font-semibold text-accent-dark">Reintentar</Text>
         </Pressable>
       </View>
     );
@@ -98,7 +109,7 @@ export function ResenaPedido({
         <ResenaHecha titulo="Tu reseña" resena={mia} />
       ) : (
         <>
-          <Text className="text-sm font-semibold text-ink">¿Cómo te fue con {otroNombre}?</Text>
+          <Text className="text-cuerpo font-semibold text-ink">¿Cómo te fue con {otroNombre}?</Text>
           <Estrellas
             value={estrellas}
             onChange={(n) => {
@@ -107,7 +118,7 @@ export function ResenaPedido({
             }}
             disabled={dejar.isPending}
           />
-          <Text className="text-center text-xs text-stone-700" accessibilityLiveRegion="polite">
+          <Text className="text-center text-meta text-stone-700" accessibilityLiveRegion="polite">
             {estrellas ? PALABRAS[estrellas] : 'Tocá una estrella'}
           </Text>
           <TextInput
@@ -122,10 +133,10 @@ export function ResenaPedido({
             multiline
             maxLength={TEXTO_MAXIMO}
             editable={!dejar.isPending}
-            className="min-h-20 rounded-xl bg-sand-100 px-3 py-2 text-sm text-ink"
+            className="min-h-20 rounded-xl bg-sand-100 px-3 py-2 text-cuerpo text-ink"
             textAlignVertical="top"
           />
-          {error && <Text className="text-sm text-accent-dark">{error}</Text>}
+          {error && <Text className="text-cuerpo text-accent-dark">{error}</Text>}
           <Pressable
             accessibilityRole="button"
             onPress={enviar}
@@ -134,13 +145,13 @@ export function ResenaPedido({
             {dejar.isPending ? (
               <ActivityIndicator color={colors.sand[50]} />
             ) : (
-              <Text className="text-sm font-semibold text-sand-50">Publicar reseña</Text>
+              <Text className="text-cuerpo font-semibold text-sand-50">Publicar reseña</Text>
             )}
           </Pressable>
-          <Text className="text-xs text-stone-700">La reseña es pública y no se puede editar.</Text>
+          <Text className="text-meta text-stone-700">La reseña es pública y no se puede editar.</Text>
         </>
       )}
-      {suya && <ResenaHecha titulo={`Reseña de ${suya.autor.nombre}`} resena={suya} />}
+      {suya && <ResenaHecha titulo={`Reseña de ${suya.autor.nombre}`} resena={suya} reportable />}
     </View>
   );
 }

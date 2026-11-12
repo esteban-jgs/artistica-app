@@ -73,13 +73,6 @@ export function partesMotivo(m: string) {
 
 export const motivo = (m: string | null | undefined) => (m ? etiquetaMotivo(partesMotivo(m).codigo) : 'Sin dato');
 
-/** "posible_duplicado: obra <id>" -> el id de la obra original. */
-export function obraOriginal(m: string) {
-  const { codigo, detalle } = partesMotivo(m);
-  const id = codigo === 'posible_duplicado' ? detalle?.match(/^obra ([0-9a-f-]{36})$/i)?.[1] : undefined;
-  return id ?? null;
-}
-
 /** Solo una URL https de la propia Supabase se muestra como imagen. */
 export function urlSegura(url: string | null | undefined) {
   if (!url) return null;
@@ -99,6 +92,7 @@ export const tipoObjetivo = tabla({
   servicio: 'Servicio',
   perfil: 'Perfil',
   medio: 'Imagen',
+  resena: 'Reseña',
 });
 
 export const estadoReporte = tabla({ pendiente: 'Pendiente', revisado: 'Retirado', descartado: 'Descartado' });
