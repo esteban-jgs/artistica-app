@@ -18,6 +18,7 @@ import { Image } from '@/components/image';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { abrirConsulta } from '@/lib/consultas';
 import { haptics } from '@/lib/haptics';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { useBottomSheet } from '@/lib/use-bottom-sheet';
 import { type Party, useCommissionsStore } from '@/stores/commissions-store';
 import { usePostsStore } from '@/stores/posts-store';
@@ -77,22 +78,22 @@ export default function SolicitarComisionScreen() {
     if (!artistId) return;
     setSending(true);
     setError(null);
-    try {
-      const consulta = await abrirConsulta({
-        artista_id: artistId,
-        texto: idea.trim(),
-        ...(servicioId ? { servicio_id: servicioId } : obraId ? { obra_id: obraId } : {}),
-      });
-      queryClient.invalidateQueries({ queryKey: ['consultas'] });
-      haptics.success();
-      setConsultaId(consulta.id);
-    } catch (cause) {
+    const datos = {
+      artista_id: artistId,
+      texto: idea.trim(),
+      ...(servicioId ? { servicio_id: servicioId } : obraId ? { obra_id: obraId } : {}),
+    };
+    const resultado = await intentar(() => abrirConsulta(datos));
+    setSending(false);
+    if (!resultado.ok) {
       // Por ejemplo el limite de 5 consultas por dia de una cuenta nueva (429)
-      setError(cause instanceof Error ? cause.message : 'No pudimos enviar la consulta. Intentá de nuevo.');
+      setError(mensajeDeError(resultado.error, 'No pudimos enviar la consulta. Intentá de nuevo.'));
       haptics.error();
-    } finally {
-      setSending(false);
+      return;
     }
+    queryClient.invalidateQueries({ queryKey: ['consultas'] });
+    haptics.success();
+    setConsultaId(resultado.valor.id);
   };
 
   const handleSend = () => {

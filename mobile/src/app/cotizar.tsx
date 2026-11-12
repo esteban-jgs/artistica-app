@@ -18,6 +18,7 @@ import { haptics } from '@/lib/haptics';
 import { api } from '@/lib/api';
 import type { Servicio } from '@/lib/artistas';
 import type { Consulta } from '@/lib/consultas';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { cotizar, type DatosCotizacion, type Pedido, useAccionesPedido } from '@/lib/pedidos';
 import {
   artistNetOf,
@@ -326,20 +327,20 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
     };
     setSending(true);
     setServerError(null);
-    try {
-      const pedido = pedidoId
-        ? await acciones.contraoferta.mutateAsync(datos)
-        : await cotizar(consultaId ?? '', datos, tipo);
-      queryClient.invalidateQueries({ queryKey: ['pedidos'] });
-      queryClient.invalidateQueries({ queryKey: ['consultas'] });
-      haptics.success();
-      permitirSalida();
-      router.replace({ pathname: '/comision/[id]', params: { id: pedido.id } });
-    } catch (cause) {
+    // Contraoferta sobre un pedido, o primera cotizacion desde la consulta
+    const enviar = pedidoId ? () => acciones.contraoferta.mutateAsync(datos) : () => cotizar(consultaId ?? '', datos, tipo);
+    const resultado = await intentar(enviar);
+    if (!resultado.ok) {
       haptics.error();
-      setServerError(cause instanceof Error ? cause.message : 'No pudimos enviar la cotización.');
+      setServerError(mensajeDeError(resultado.error, 'No pudimos enviar la cotización.'));
       setSending(false);
+      return;
     }
+    queryClient.invalidateQueries({ queryKey: ['pedidos'] });
+    queryClient.invalidateQueries({ queryKey: ['consultas'] });
+    haptics.success();
+    permitirSalida();
+    router.replace({ pathname: '/comision/[id]', params: { id: resultado.valor.id } });
   };
 
   const anticipo = Math.round((amount * depositPercent) / 100);

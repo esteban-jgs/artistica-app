@@ -21,6 +21,7 @@ import { Avatar } from '@/components/avatar';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@/components/skeleton';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { useAltoTeclado } from '@/lib/teclado';
 import { type Comentario, type Respuesta, useComentarios } from '@/lib/comentarios';
 import { haptics } from '@/lib/haptics';
@@ -362,15 +363,15 @@ export default function ComentariosScreen() {
     if (!text || api.enviar.isPending) return;
     setError(null);
     if (remote) {
-      try {
-        await api.enviar.mutateAsync({ texto: text, respuestaA: replyingTo?.targetId, padre: replyingTo?.parentId });
-        setDelta((value) => value + 1);
-      } catch (cause) {
+      const destino = { texto: text, respuestaA: replyingTo?.targetId, padre: replyingTo?.parentId };
+      const resultado = await intentar(() => api.enviar.mutateAsync(destino));
+      if (!resultado.ok) {
         // Lo escrito no se pierde: el motivo va arriba del campo (por ejemplo, un telefono)
-        setError(cause instanceof Error ? cause.message : 'No pudimos comentar. Intentá de nuevo.');
+        setError(mensajeDeError(resultado.error, 'No pudimos comentar. Intentá de nuevo.'));
         haptics.error();
         return;
       }
+      setDelta((value) => value + 1);
     } else {
       sendDemo(text);
     }
@@ -430,12 +431,10 @@ export default function ComentariosScreen() {
 
   const showMoreReplies = async (item: Item) => {
     setLoadingReplies(item.id);
-    try {
-      await api.cargarRespuestas(item.id);
-    } catch (cause) {
-      Alert.alert('No pudimos cargar las respuestas', cause instanceof Error ? cause.message : 'Intentá de nuevo.');
-    } finally {
-      setLoadingReplies(null);
+    const resultado = await intentar(() => api.cargarRespuestas(item.id));
+    setLoadingReplies(null);
+    if (!resultado.ok) {
+      Alert.alert('No pudimos cargar las respuestas', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
     }
   };
 

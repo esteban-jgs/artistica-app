@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/immutability -- los shared values de Reanimated (.value) se modifican por diseno, no son estado de React */
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -24,24 +23,25 @@ export function useBottomSheet(heightRatio: number) {
   const translateY = useSharedValue(sheetHeight);
 
   useEffect(() => {
-    backdropOpacity.value = withTiming(1, { duration: 220 });
-    translateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- los shared values son referencias estables
-  }, []);
+    backdropOpacity.set(withTiming(1, { duration: 220 }));
+    translateY.set(withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) }));
+    // Los shared values son referencias estables: corre una sola vez, al montarse.
+    // Sin supresion de lint, para que React Compiler no se salte este hook
+  }, [backdropOpacity, translateY]);
 
   const close = () => {
-    backdropOpacity.value = withTiming(0, { duration: 160 });
-    translateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
+    backdropOpacity.set(withTiming(0, { duration: 160 }));
+    translateY.set(withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
       if (finished) runOnJS(router.back)();
-    });
+    }));
   };
 
   // Devuelve la hoja a su lugar: tras un arrastre corto, o mientras se
   // pregunta si descartar lo escrito. Worklet para usarla desde el gesto
   const restore = () => {
     'worklet';
-    translateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-    backdropOpacity.value = withTiming(1, { duration: 200 });
+    translateY.set(withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) }));
+    backdropOpacity.set(withTiming(1, { duration: 200 }));
   };
 
   // Arrastrar la manija apenas (poca distancia o un tiron rapido) cierra la
@@ -50,8 +50,8 @@ export function useBottomSheet(heightRatio: number) {
     Gesture.Pan()
       .onUpdate((event) => {
         const nextY = Math.max(0, event.translationY);
-        translateY.value = nextY;
-        backdropOpacity.value = interpolate(nextY, [0, sheetHeight], [1, 0], 'clamp');
+        translateY.set(nextY);
+        backdropOpacity.set(interpolate(nextY, [0, sheetHeight], [1, 0], 'clamp'));
       })
       .onEnd((event) => {
         if (event.translationY > 36 || event.velocityY > 700) runOnJS(onDismiss)();

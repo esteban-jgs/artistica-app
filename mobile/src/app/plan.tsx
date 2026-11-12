@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/skeleton';
 import { api } from '@/lib/api';
 import { colones } from '@/lib/artistas';
 import { haptics } from '@/lib/haptics';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import type { Pedido } from '@/lib/pedidos';
 import { aPerfilDeLaApp, cambiarPlan, obtenerMiPerfil } from '@/lib/perfiles';
 import type { Pagina } from '@/lib/publicaciones';
@@ -78,20 +79,20 @@ export default function PlanScreen() {
 
   const cambiar = async () => {
     setCambiando(true);
-    try {
-      const nuevo = await cambiarPlan(destino);
-      queryClient.setQueryData(['perfiles', 'yo'], nuevo);
-      setProfile(aPerfilDeLaApp(nuevo, profile));
-      // Las métricas y los límites dependen del plan
-      queryClient.invalidateQueries({ queryKey: ['metricas'] });
-      queryClient.invalidateQueries({ queryKey: ['catalogo', 'limites'] });
-      haptics.success();
-    } catch (causa) {
+    const resultado = await intentar(() => cambiarPlan(destino));
+    setCambiando(false);
+    if (!resultado.ok) {
       haptics.error();
-      Alert.alert('No se pudo cambiar el plan', causa instanceof Error ? causa.message : 'Intentá de nuevo.');
-    } finally {
-      setCambiando(false);
+      Alert.alert('No se pudo cambiar el plan', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
+      return;
     }
+    const nuevo = resultado.valor;
+    queryClient.setQueryData(['perfiles', 'yo'], nuevo);
+    setProfile(aPerfilDeLaApp(nuevo, profile));
+    // Las métricas y los límites dependen del plan
+    queryClient.invalidateQueries({ queryKey: ['metricas'] });
+    queryClient.invalidateQueries({ queryKey: ['catalogo', 'limites'] });
+    haptics.success();
   };
 
   const total = cobrado.data ?? 0;

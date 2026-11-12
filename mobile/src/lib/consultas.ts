@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { api } from '@/lib/api';
+import { intentar } from '@/lib/intentar';
 import type { PerfilResumido } from '@/lib/artistas';
 import type { Pagina } from '@/lib/publicaciones';
 
@@ -81,6 +82,21 @@ export function useNoLeidos(enabled: boolean) {
   });
 }
 
+// Lo posterior al ultimo mensaje, pagina por pagina; cada una se entrega al
+// llegar. Devuelve si hubo algo nuevo. Fuera del hook, para que el bucle no
+// quede dentro de un try que React Compiler no sabe compilar
+async function traerNuevos(consultaId: string, desde: () => string | undefined, agregar: (items: Mensaje[]) => void) {
+  let hubo = false;
+  let siguiente: string | undefined;
+  do {
+    const pagina = await api<Pagina<Mensaje>>(`/consultas/${consultaId}/mensajes/nuevos${cursor(siguiente ?? desde())}`);
+    if (pagina.items.length > 0) hubo = true;
+    agregar(pagina.items);
+    siguiente = pagina.siguiente_cursor ?? undefined;
+  } while (siguiente);
+  return hubo;
+}
+
 // Una conversacion: historial, mensajes nuevos cada pocos segundos mientras
 // la pantalla esta abierta y la app en primer plano, enviar y descartar
 export function useChat(consultaId: string) {
@@ -143,22 +159,11 @@ export function useChat(consultaId: string) {
   const reintentar = () => historial.refetch();
 
   const pedirNuevos = useCallback(async () => {
-    try {
-      let hubo = false;
-      let siguiente: string | undefined;
-      do {
-        const desde = siguiente ?? ultimoCursor.current ?? undefined;
-        const pagina = await api<Pagina<Mensaje>>(`/consultas/${consultaId}/mensajes/nuevos${cursor(desde)}`);
-        if (pagina.items.length > 0) hubo = true;
-        agregar(pagina.items);
-        siguiente = pagina.siguiente_cursor ?? undefined;
-      } while (siguiente);
-      if (hubo) {
-        marcarLeido();
-        queryClient.invalidateQueries({ queryKey: ['consultas', consultaId] });
-      }
-    } catch {
-      // Sin red se reintenta en la siguiente vuelta, desde el mismo cursor
+    // Sin red se reintenta en la siguiente vuelta, desde el mismo cursor
+    const resultado = await intentar(() => traerNuevos(consultaId, () => ultimoCursor.current ?? undefined, agregar));
+    if (resultado.ok && resultado.valor) {
+      marcarLeido();
+      queryClient.invalidateQueries({ queryKey: ['consultas', consultaId] });
     }
   }, [agregar, consultaId, marcarLeido, queryClient]);
 

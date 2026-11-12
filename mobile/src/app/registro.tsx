@@ -5,6 +5,7 @@ import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiError, isBackendConfigured } from '@/lib/api';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { cerrarSesion, completarPerfil, crearCuenta, datosPendientes } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
@@ -160,12 +161,10 @@ export default function RegistroScreen() {
       return;
     }
     setSending(true);
-    try {
-      await submitRemote();
-    } catch (cause) {
-      setServerError(cause instanceof Error ? cause.message : 'No pudimos crear la cuenta. Intentá de nuevo.');
-    } finally {
-      setSending(false);
+    const resultado = await intentar(submitRemote);
+    setSending(false);
+    if (!resultado.ok) {
+      setServerError(mensajeDeError(resultado.error, 'No pudimos crear la cuenta. Intentá de nuevo.'));
     }
   };
 

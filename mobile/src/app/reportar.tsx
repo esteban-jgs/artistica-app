@@ -18,6 +18,7 @@ import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { Avatar } from '@/components/avatar';
 import type { PerfilResumido } from '@/lib/artistas';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { colorDe, TERMINO_MINIMO } from '@/lib/publicaciones';
 import {
   buscarArtistas,
@@ -71,25 +72,22 @@ export default function ReportarScreen() {
     setEnviando(true);
     setError(null);
     const texto = detalleConOriginal(motivo === 'plagio' ? (original?.handle ?? null) : null, detalle);
-    try {
-      await reportar({
-        objetivo_tipo: params.tipo,
-        objetivo_id: params.id,
-        motivo,
-        ...(texto ? { detalle: texto } : {}),
-      });
-      haptics.success();
+    const reporte = {
+      objetivo_tipo: params.tipo,
+      objetivo_id: params.id,
+      motivo,
+      ...(texto ? { detalle: texto } : {}),
+    };
+    const resultado = await intentar(() => reportar(reporte));
+    setEnviando(false);
+    // Si ya lo habias reportado, para la persona es lo mismo: queda registrado
+    const yaReportado = !resultado.ok && resultado.error instanceof ApiError && resultado.error.status === 409;
+    if (resultado.ok || yaReportado) {
+      if (resultado.ok) haptics.success();
       setListo(true);
-    } catch (cause) {
-      // Si ya lo habias reportado, para la persona es lo mismo: queda registrado
-      if (cause instanceof ApiError && cause.status === 409) {
-        setListo(true);
-      } else {
-        haptics.error();
-        setError(cause instanceof Error ? cause.message : 'No pudimos enviar el reporte. Intentá de nuevo.');
-      }
-    } finally {
-      setEnviando(false);
+    } else {
+      haptics.error();
+      setError(mensajeDeError(resultado.error, 'No pudimos enviar el reporte. Intentá de nuevo.'));
     }
   };
 

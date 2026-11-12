@@ -5,6 +5,7 @@ import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isBackendConfigured } from '@/lib/api';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { ingresar } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
@@ -36,14 +37,10 @@ export default function IngresarScreen() {
       return;
     }
     setSending(true);
-    try {
-      const result = await ingresar(email, password);
-      router.replace(result === 'listo' ? '/home' : '/registro');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No pudimos ingresar. Intentá de nuevo.');
-    } finally {
-      setSending(false);
-    }
+    const resultado = await intentar(() => ingresar(email, password));
+    setSending(false);
+    if (resultado.ok) router.replace(resultado.valor === 'listo' ? '/home' : '/registro');
+    else setError(mensajeDeError(resultado.error, 'No pudimos ingresar. Intentá de nuevo.'));
   };
 
   const forgotPassword = () => {

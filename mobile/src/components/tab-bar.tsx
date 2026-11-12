@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/immutability -- this React-Compiler-oriented rule doesn't understand Reanimated's mutable shared values, which are intentionally mutated from gesture worklets below (and passed as props to share them between components). This project doesn't run the React Compiler, so the rule's assumption doesn't apply. */
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -75,9 +74,9 @@ function HomeTabButton({
 }) {
   const resetPlus = () => {
     'worklet';
-    armed.value = false;
-    holding.value = withTiming(0, { duration: 150 });
-    dragY.value = withTiming(0, { duration: 150 });
+    armed.set(false);
+    holding.set(withTiming(0, { duration: 150 }));
+    dragY.set(withTiming(0, { duration: 150 }));
   };
 
   const openCreate = () => {
@@ -100,12 +99,12 @@ function HomeTabButton({
   const holdAndDrag = Gesture.Pan()
     .activateAfterLongPress(HOLD_DELAY)
     .onStart(() => {
-      holding.value = withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) });
+      holding.set(withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) }));
     })
     .onUpdate((event) => {
       const next = Math.min(0, event.translationY);
-      dragY.value = next;
-      armed.value = next < -DRAG_TRIGGER;
+      dragY.set(next);
+      armed.set(next < -DRAG_TRIGGER);
     })
     .onEnd(() => {
       if (armed.value) {
@@ -173,16 +172,16 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const indicatorX = useSharedValue(state.index * (ITEM_SIZE + ITEM_GAP));
 
   useEffect(() => {
-    indicatorX.value = withSpring(state.index * (ITEM_SIZE + ITEM_GAP), {
+    indicatorX.set(withSpring(state.index * (ITEM_SIZE + ITEM_GAP), {
       damping: 28,
       stiffness: 220,
-    });
+    }));
 
     // Only the Home feed drives navBarVisibility (it's a module-level
     // value shared across screens). Force it back on when leaving Home
     // so it can't get stuck hidden on a tab with no scroll handler for it.
     if (activeRoute.name !== 'home') {
-      navBarVisibility.value = withTiming(1, { duration: 200 });
+      navBarVisibility.set(withTiming(1, { duration: 200 }));
     }
   }, [state.index, indicatorX, activeRoute.name]);
 

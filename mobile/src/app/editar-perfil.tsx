@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FotoPerfil } from '@/components/foto-perfil';
 import { CATEGORIAS, unirCategorias } from '@/lib/categorias';
 import { useConfirmarSalida } from '@/lib/confirmar-salida';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { actualizarMiPerfil, aPerfilDeLaApp } from '@/lib/perfiles';
 import { hasForbiddenContact, PROVINCES, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -80,20 +81,21 @@ export default function EditarPerfilScreen() {
     if (!isDemo) {
       setSaving(true);
       setServerError(null);
-      try {
-        // El backend guarda bio, provincia y categorias; el resto queda en la app por ahora
-        const saved = await actualizarMiPerfil({
-          bio: changes.bio,
-          provincia: PROVINCES.includes(place) ? place : null,
-          ...(profile.isArtist ? { categorias: unirCategorias(changes.category, changes.role) } : {}),
-        });
-        setProfile(aPerfilDeLaApp(saved, { ...profile, ...changes }));
-        permitirSalida();
-        router.back();
-      } catch (cause) {
-        setServerError(cause instanceof Error ? cause.message : 'No pudimos guardar. Intentá de nuevo.');
+      // El backend guarda bio, provincia y categorias; el resto queda en la app por ahora
+      const datos = {
+        bio: changes.bio,
+        provincia: PROVINCES.includes(place) ? place : null,
+        ...(profile.isArtist ? { categorias: unirCategorias(changes.category, changes.role) } : {}),
+      };
+      const resultado = await intentar(() => actualizarMiPerfil(datos));
+      if (!resultado.ok) {
+        setServerError(mensajeDeError(resultado.error, 'No pudimos guardar. Intentá de nuevo.'));
         setSaving(false);
+        return;
       }
+      setProfile(aPerfilDeLaApp(resultado.valor, { ...profile, ...changes }));
+      permitirSalida();
+      router.back();
       return;
     }
     updateProfile(changes);
