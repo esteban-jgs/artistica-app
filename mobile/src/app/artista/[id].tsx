@@ -13,6 +13,7 @@ import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
 import { Skeleton } from '@/components/skeleton';
 import { ListaResenas, ResumenResenas } from '@/components/resenas-perfil';
+import { Pin } from '@/components/pin';
 import { colones, type Obra, type Servicio, useArtista, useSeguir } from '@/lib/artistas';
 import { separarCategorias } from '@/lib/categorias';
 import { haptics } from '@/lib/haptics';
@@ -24,48 +25,6 @@ import { colors, NOTE_SHADOW, roleColors } from '@/theme';
 const FEATURED_COUNT = 3;
 const PORTFOLIO_COUNT = 12;
 const OPEN_UNTIL_MONTHS = ['enero', 'marzo', 'mayo', 'julio', 'setiembre', 'noviembre'];
-
-// Nota pineada al corcho, igual que las publicaciones del feed (ver Pin
-// en home.tsx): se duplica a proposito en vez de compartir un componente,
-// siguiendo como ya esta hecho el resto de hojas de esta pantalla. El
-// contenedor que la usa SIEMPRE tiene que declarar el mismo ancho que la
-// tarjeta interna (ver uso abajo): el "50%" del pin se calcula contra
-// ese ancho, y si el padre lo deja ambiguo (p. ej. un "items-center" sin
-// ancho propio) el pin termina flotando fuera de la tarjeta.
-function Pin({ color }: { color: string }) {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top: -9,
-        left: '50%',
-        marginLeft: -9,
-        zIndex: 10,
-        elevation: 10,
-        height: 18,
-        width: 18,
-        borderRadius: 9,
-        backgroundColor: color,
-        shadowColor: '#000',
-        shadowOpacity: 0.3,
-        shadowRadius: 3,
-        shadowOffset: { width: 0, height: 2 },
-      }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: 4,
-          height: 5,
-          width: 5,
-          borderRadius: 2.5,
-          backgroundColor: 'rgba(255,255,255,0.45)',
-        }}
-      />
-    </View>
-  );
-}
 
 // Deriva numeros creibles y estables a partir del nombre, para que cada
 // artista mock se vea distinto sin necesitar backend todavia. Cuando

@@ -11,6 +11,7 @@ import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-h
 import { ErrorInline } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
+import { Pin } from '@/components/pin';
 import { colones } from '@/lib/artistas';
 import { useIniciarOnboarding, useMisServicios, useOnboarding } from '@/lib/catalogo';
 import { haptics } from '@/lib/haptics';
@@ -22,44 +23,6 @@ import { colors, NOTE_SHADOW, roleColors } from '@/theme';
 
 const FEATURED_COUNT = 3;
 const PORTFOLIO_COUNT = 12;
-
-// Nota pineada al corcho, igual que las publicaciones del feed (ver Pin
-// en home.tsx): se duplica a proposito en vez de compartir un componente,
-// como ya esta hecho en el resto de pantallas de perfil y las hojas.
-function Pin({ color }: { color: string }) {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top: -9,
-        left: '50%',
-        marginLeft: -9,
-        zIndex: 10,
-        elevation: 10,
-        height: 18,
-        width: 18,
-        borderRadius: 9,
-        backgroundColor: color,
-        shadowColor: '#000',
-        shadowOpacity: 0.3,
-        shadowRadius: 3,
-        shadowOffset: { width: 0, height: 2 },
-      }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: 4,
-          height: 5,
-          width: 5,
-          borderRadius: 2.5,
-          backgroundColor: 'rgba(255,255,255,0.45)',
-        }}
-      />
-    </View>
-  );
-}
 
 const ESTADO_COBROS = {
   no_iniciado: {

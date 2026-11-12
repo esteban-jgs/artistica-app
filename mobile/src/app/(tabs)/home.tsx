@@ -11,6 +11,7 @@ import { Surface } from '@/components/surface';
 import { Image } from '@/components/image';
 import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
+import { Pin } from '@/components/pin';
 import { type FeedTab, useFeed, useMeGusta } from '@/lib/feed';
 import { useAvisos } from '@/lib/avisos';
 import { haptics } from '@/lib/haptics';
@@ -45,43 +46,6 @@ const FLOATING_HEADER_HEIGHT = 168;
 // small icon pair under "Artística".
 const COLLAPSE_DISTANCE = 40;
 const MINI_TOGGLE_HEIGHT = 30;
-
-// Posts read as notes pinned to a corkboard, held down by a single pin
-// at the top instead of a tilted strip of tape.
-function Pin({ color }: { color: string }) {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top: -9,
-        left: '50%',
-        marginLeft: -9,
-        zIndex: 10,
-        elevation: 10,
-        height: 18,
-        width: 18,
-        borderRadius: 9,
-        backgroundColor: color,
-        shadowColor: '#000',
-        shadowOpacity: 0.3,
-        shadowRadius: 3,
-        shadowOffset: { width: 0, height: 2 },
-      }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: 4,
-          height: 5,
-          width: 5,
-          borderRadius: 2.5,
-          backgroundColor: 'rgba(255,255,255,0.45)',
-        }}
-      />
-    </View>
-  );
-}
 
 // A small fan of stars that pop up and out when you tap "me gusta" —
 // each one on its own delay/angle so the burst reads as organic
