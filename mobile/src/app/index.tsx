@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { LoginGallery } from '@/components/login-gallery';
-import { cargarMiPerfil, DESTINO } from '@/lib/sesion';
+import { intentar } from '@/lib/intentar';
+import { irALaRaiz } from '@/lib/navegar';
+import { cargarMiPerfil, cerrarSesion, DESTINO } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -29,18 +32,39 @@ export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const authLoading = useAuthStore((state) => state.isLoading);
   const checked = useRef(false);
+  // Con una sesion guardada no se muestran los botones de ingreso: se espera
+  // al perfil. Si el servidor no responde se ofrece reintentar, porque la
+  // sesion sigue guardada y volver a ingresar no hace falta
+  const hasSession = useAuthStore((state) => state.session !== null);
+  const [fallo, setFallo] = useState(false);
+  const entrando = authLoading || (hasSession && !fallo) ? 'cargando' : hasSession ? 'error' : 'no';
 
-  // Con una sesion guardada al abrir la app se salta la bienvenida. Solo se
-  // mira una vez: las sesiones que nacen en ingresar o registro navegan solas
+  const cargarConLaSesion = () =>
+    intentar(cargarMiPerfil).then((resultado) => {
+      if (resultado.ok) irALaRaiz(DESTINO[resultado.valor]);
+      else setFallo(true);
+    });
+
+  // Solo se mira una vez: las sesiones que nacen en ingresar o registro navegan solas
   useEffect(() => {
     if (authLoading || checked.current) return;
     checked.current = true;
     if (!useAuthStore.getState().session) return;
-    // Sin servidor se queda en la bienvenida y se puede ingresar de nuevo
-    cargarMiPerfil()
-      .then((result) => router.replace(DESTINO[result]))
-      .catch(() => {});
+    intentar(cargarMiPerfil).then((resultado) => {
+      if (resultado.ok) irALaRaiz(DESTINO[resultado.valor]);
+      else setFallo(true);
+    });
   }, [authLoading]);
+
+  const entrarConLaSesion = () => {
+    setFallo(false);
+    cargarConLaSesion();
+  };
+
+  const usarOtraCuenta = async () => {
+    await intentar(cerrarSesion);
+    setFallo(false);
+  };
 
   // Entra a la cuenta de demostración, con datos de ejemplo y sin red. Antes
   // colgaba de botones de Google y Apple que nunca se conectaron, y quien los
@@ -104,7 +128,34 @@ export default function AuthScreen() {
           </Text>
         </View>
 
-        <View style={{ marginTop: 28, gap: 10 }}>
+        {entrando === 'cargando' ? (
+          <Animated.View entering={FadeIn} style={{ marginTop: 28, alignItems: 'center', gap: 12, paddingVertical: 18 }}>
+            <ActivityIndicator color={colors.sand[50]} />
+            <Text className="text-cuerpo" style={{ color: 'rgba(255,255,255,0.75)' }}>
+              Entrando a tu cuenta…
+            </Text>
+          </Animated.View>
+        ) : entrando === 'error' ? (
+          <Animated.View entering={FadeInDown.springify().damping(16)} style={{ marginTop: 28, gap: 10 }}>
+            <Text className="text-cuerpo" style={{ color: 'rgba(255,255,255,0.75)', textAlign: 'center' }}>
+              Tu sesión sigue guardada, pero no pudimos conectar con el servidor.
+            </Text>
+            <ActionButton
+              variant="primary"
+              icon={<Ionicons name="refresh" size={18} color="#ffffff" />}
+              label="Reintentar"
+              onPress={entrarConLaSesion}
+            />
+            <ActionButton
+              variant="ghost"
+              icon={<Ionicons name="swap-horizontal-outline" size={14} color="rgba(255,255,255,0.82)" />}
+              label="Usar otra cuenta"
+              onPress={usarOtraCuenta}
+              style={{ alignSelf: 'center' }}
+            />
+          </Animated.View>
+        ) : (
+        <Animated.View entering={FadeInDown.springify().damping(16)} style={{ marginTop: 28, gap: 10 }}>
           <ActionButton
             variant="primary"
             icon={<Ionicons name="mail-outline" size={19} color="#ffffff" />}
@@ -124,7 +175,8 @@ export default function AuthScreen() {
             onPress={() => router.push('/ingresar')}
             style={{ alignSelf: 'center' }}
           />
-        </View>
+        </Animated.View>
+        )}
       </SafeAreaView>
     </View>
   );

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { alerta } from '@/components/dialogo';
 import { CampoClave } from '@/components/formulario';
 import { isBackendConfigured } from '@/lib/api';
 import { intentar, mensajeDeError } from '@/lib/intentar';
+import { irALaRaiz } from '@/lib/navegar';
 import { DESTINO, ingresar } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
@@ -29,7 +31,7 @@ export default function IngresarScreen() {
     if (email.trim().toLowerCase() === DEMO_ACCOUNT.email && password === DEMO_ACCOUNT.password) {
       signIn();
       loadDemo();
-      router.replace('/home');
+      irALaRaiz('/home');
       return;
     }
     if (!isBackendConfigured) {
@@ -39,14 +41,14 @@ export default function IngresarScreen() {
     setSending(true);
     const resultado = await intentar(() => ingresar(email, password));
     setSending(false);
-    if (resultado.ok) router.replace(DESTINO[resultado.valor]);
+    if (resultado.ok) irALaRaiz(DESTINO[resultado.valor]);
     else setError(mensajeDeError(resultado.error, 'No pudimos ingresar. Intentá de nuevo.'));
   };
 
   const forgotPassword = () => {
     // Se responde igual exista o no la cuenta, para no revelar que correos estan registrados
     if (supabase && email.trim() !== '') supabase.auth.resetPasswordForEmail(email.trim()).catch(() => {});
-    Alert.alert(
+    alerta(
       'Revisá tu correo',
       `Si ${email.trim() || 'tu correo'} tiene cuenta, te mandamos un enlace para cambiar la contraseña.`,
     );
