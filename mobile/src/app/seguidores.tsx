@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Skeleton } from '@/components/skeleton';
 import { type ListaSocial, type PerfilResumido, useListaSocial } from '@/lib/artistas';
 import { colorDe } from '@/lib/publicaciones';
@@ -23,7 +23,7 @@ export default function SeguidoresScreen() {
   const params = useLocalSearchParams<{ handle: string; lista?: ListaSocial }>();
   const lista: ListaSocial = params.lista === 'siguiendo' ? 'siguiendo' : 'seguidores';
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { bottom } = useSafeAreaInsets();
   const query = useListaSocial(params.handle, lista);
   const perfiles = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -96,7 +96,7 @@ export default function SeguidoresScreen() {
         )}
       />
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -108,7 +108,7 @@ export default function SeguidoresScreen() {
             <View style={{ width: 24 }} />
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }

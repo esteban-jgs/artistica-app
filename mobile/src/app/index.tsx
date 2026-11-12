@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GlassButton } from '@/components/glass-button';
+import { ActionButton } from '@/components/action-button';
 import { LoginGallery } from '@/components/login-gallery';
 import { cargarMiPerfil } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
@@ -103,27 +103,27 @@ export default function AuthScreen() {
         </View>
 
         <View style={{ marginTop: 28, gap: 10 }}>
-          <GlassButton
+          <ActionButton
             variant="primary"
             icon={<Ionicons name="mail-outline" size={19} color="#ffffff" />}
             label="Crear mi cuenta"
             onPress={() => router.push('/registro')}
           />
           <View style={{ flexDirection: 'row', gap: 9 }}>
-            <GlassButton
-              variant="glass"
+            <ActionButton
+              variant="surface"
               icon={<Ionicons name="logo-google" size={17} color="#ffffff" />}
               label="Google"
               onPress={enterWithProvider}
             />
-            <GlassButton
-              variant="glass"
+            <ActionButton
+              variant="surface"
               icon={<Ionicons name="logo-apple" size={17} color="#ffffff" />}
               label="Apple"
               onPress={enterWithProvider}
             />
           </View>
-          <GlassButton
+          <ActionButton
             variant="ghost"
             icon={<Ionicons name="arrow-forward-outline" size={14} color="rgba(255,255,255,0.82)" />}
             label="Ya tengo cuenta"

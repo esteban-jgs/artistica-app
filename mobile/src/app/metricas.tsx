@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { BarChart } from '@/components/bar-chart';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Image } from '@/components/image';
 import { Skeleton } from '@/components/skeleton';
 import { ApiError } from '@/lib/api';
@@ -56,7 +56,7 @@ function conversionTexto(panel: Panel) {
 // vistas, personas y consultas, nunca seguidores ni likes
 export default function MetricasScreen() {
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { bottom } = useSafeAreaInsets();
   const handle = useProfileStore((state) => state.profile.handle);
   const [dias, setDias] = useState<(typeof PERIODOS)[number]>(7);
@@ -252,7 +252,7 @@ export default function MetricasScreen() {
         {contenido}
       </Animated.ScrollView>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -264,7 +264,7 @@ export default function MetricasScreen() {
             <View style={{ width: 24 }} />
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }

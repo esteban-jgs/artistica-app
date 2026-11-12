@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GlassSurface } from '@/components/glass-surface';
+import { Surface } from '@/components/surface';
 import { haptics } from '@/lib/haptics';
 import { navBarVisibility } from '@/lib/nav-visibility';
 import { colors, PILL_SHADOW } from '@/theme';
@@ -299,9 +299,9 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           </View>
         </Animated.View>
 
-        <GlassSurface radius={32} style={pillStyle}>
+        <Surface radius={32} style={pillStyle}>
           {pillContent}
-        </GlassSurface>
+        </Surface>
       </View>
     </Animated.View>
   );

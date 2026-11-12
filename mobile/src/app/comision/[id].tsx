@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Image } from '@/components/image';
 import { ErrorState } from '@/components/empty-state';
 import { ResenaPedido } from '@/components/resena-pedido';
@@ -176,7 +176,7 @@ function Stars({ value, onChange }: { value: number; onChange?: (stars: number) 
 // La version con los datos de prueba de la demo
 function ComisionDemo() {
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { id } = useLocalSearchParams<{ id: string }>();
   const commission = useCommissionsStore((state) => state.commissions.find((item) => item.id === id));
   const rejectQuote = useCommissionsStore((state) => state.rejectQuote);
@@ -390,7 +390,7 @@ function ComisionDemo() {
         {action && <View className="border-t border-sand-300 bg-sand-100 px-5 pb-2 pt-3">{action}</View>}
       </SafeAreaView>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -404,7 +404,7 @@ function ComisionDemo() {
             </Pressable>
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }
@@ -504,7 +504,7 @@ function Boton({
 // Un pedido con los datos de la API. Cada parte ve solo sus acciones
 function ComisionApi({ id }: { id: string }) {
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const pedido = usePedido(id);
   const acciones = useAccionesPedido(id);
   const [motivo, setMotivo] = useState('');
@@ -550,7 +550,7 @@ function ComisionApi({ id }: { id: string }) {
     ]);
 
   const header = (
-    <GlassHeader scrollY={scrollY}>
+    <FloatingHeader scrollY={scrollY}>
       {(color) => (
         <>
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -562,7 +562,7 @@ function ComisionApi({ id }: { id: string }) {
           <View style={{ width: 24 }} />
         </>
       )}
-    </GlassHeader>
+    </FloatingHeader>
   );
 
   if (!datos) {

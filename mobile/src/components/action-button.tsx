@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { GlassSurface } from '@/components/glass-surface';
+import { Surface } from '@/components/surface';
 import { colors } from '@/theme';
 
-type GlassButtonVariant = 'primary' | 'glass' | 'ghost';
+type ActionButtonVariant = 'primary' | 'surface' | 'ghost';
 
-export function GlassButton({
+export function ActionButton({
   variant,
   icon,
   label,
   onPress,
   style,
 }: {
-  variant: GlassButtonVariant;
+  variant: ActionButtonVariant;
   icon: ReactNode;
   label: string;
   onPress: () => void;
@@ -32,16 +32,16 @@ export function GlassButton({
     );
   }
 
-  if (variant === 'glass') {
+  if (variant === 'surface') {
     return (
-      <Pressable accessibilityRole="button" onPress={onPress} style={[styles.glassWrap, style]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={[styles.surfaceWrap, style]}>
         {({ pressed }) => (
-          <GlassSurface tone="light" radius={17} style={pressed && styles.glassPressed}>
-            <View style={styles.glassContent}>
+          <Surface tone="light" radius={17} style={pressed && styles.surfacePressed}>
+            <View style={styles.surfaceContent}>
               {icon}
-              <Text className="text-cuerpo" style={styles.glassLabel}>{label}</Text>
+              <Text className="text-cuerpo" style={styles.surfaceLabel}>{label}</Text>
             </View>
-          </GlassSurface>
+          </Surface>
         )}
       </Pressable>
     );
@@ -84,13 +84,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#ffffff',
   },
-  glassWrap: {
+  surfaceWrap: {
     flex: 1,
   },
-  glassPressed: {
+  surfacePressed: {
     opacity: 0.85,
   },
-  glassContent: {
+  surfaceContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
   },
-  glassLabel: {
+  surfaceLabel: {
     fontWeight: '600',
     color: '#ffffff',
   },

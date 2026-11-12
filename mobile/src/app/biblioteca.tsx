@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { EmptyState } from '@/components/empty-state';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
-import { GlassSurface } from '@/components/glass-surface';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
+import { Surface } from '@/components/surface';
 import { Image } from '@/components/image';
 import { haptics } from '@/lib/haptics';
 import { useLibraryStore } from '@/stores/library-store';
@@ -53,7 +53,7 @@ export default function BibliotecaScreen() {
   const params = useLocalSearchParams<{ lista?: List }>();
   const [list, setList] = useState<List>(params.lista === 'me-gusta' ? 'me-gusta' : 'guardados');
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { bottom } = useSafeAreaInsets();
   const saved = useLibraryStore((state) => state.saved);
   const liked = useLibraryStore((state) => state.liked);
@@ -103,7 +103,7 @@ export default function BibliotecaScreen() {
         pointerEvents="box-none"
         className="absolute inset-x-0 px-5"
         style={{ top: headerOffset + 8, ...FLOAT_SHADOW }}>
-        <GlassSurface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
+        <Surface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
           {(Object.keys(LISTS) as List[]).map((item) => (
             <Pressable
               key={item}
@@ -121,10 +121,10 @@ export default function BibliotecaScreen() {
               </Text>
             </Pressable>
           ))}
-        </GlassSurface>
+        </Surface>
       </View>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -136,7 +136,7 @@ export default function BibliotecaScreen() {
             <View style={{ width: 24 }} />
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }

@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { ErrorInline } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
@@ -223,7 +223,7 @@ export default function PerfilScreen() {
   };
   const allPosts = usePostsStore((state) => state.posts);
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const ownColor = roleColors[profile.color];
 
   // Solo la cuenta con historial rellena la galeria con obras anteriores
@@ -458,7 +458,7 @@ export default function PerfilScreen() {
         )}
       </Animated.ScrollView>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Text className="text-destacado font-semibold" style={{ color }}>
@@ -482,7 +482,7 @@ export default function PerfilScreen() {
             </View>
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }

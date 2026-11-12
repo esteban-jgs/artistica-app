@@ -7,7 +7,7 @@ import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reani
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { EmptyState as EstadoVacio, ErrorState } from '@/components/empty-state';
-import { GlassBackdrop } from '@/components/glass-header';
+import { HeaderBackdrop } from '@/components/floating-header';
 import { Avatar } from '@/components/avatar';
 import { StatusBadge } from '@/components/status-badge';
 import {
@@ -244,7 +244,7 @@ export default function MensajesScreen() {
   const { scrollY, onScroll } = useCorkScroll();
   // Alto real del encabezado flotante: cambia al abrir la busqueda.
   const [headerHeight, setHeaderHeight] = useState(0);
-  // El titulo pasa a crema cuando aparece el vidrio oscuro.
+  // El titulo pasa a crema cuando aparece el fondo oscuro.
   const titleStyle = useAnimatedStyle(() => ({
     color: interpolateColor(
       Math.min(Math.max(scrollY.value / 24, 0), 1),
@@ -477,7 +477,7 @@ export default function MensajesScreen() {
         pointerEvents="box-none"
         style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
         onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
-        <GlassBackdrop scrollY={scrollY} />
+        <HeaderBackdrop scrollY={scrollY} />
         <View className="flex-row items-center justify-between px-5 pb-3 pt-14">
           <Animated.Text className="font-serif text-encabezado italic" style={titleStyle}>
             Mensajes

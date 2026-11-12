@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { cerrarSesion } from '@/lib/sesion';
 import { useLibraryStore } from '@/stores/library-store';
 import { usePreferenciasStore } from '@/stores/preferencias-store';
@@ -117,7 +117,7 @@ function TamanoLetra() {
 
 export default function AjustesScreen() {
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { bottom } = useSafeAreaInsets();
   const profile = useProfileStore((state) => state.profile);
   const savedCount = useLibraryStore((state) => state.saved.length);
@@ -189,7 +189,7 @@ export default function AjustesScreen() {
         </Text>
       </Animated.ScrollView>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -201,7 +201,7 @@ export default function AjustesScreen() {
             <View style={{ width: 24 }} />
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }

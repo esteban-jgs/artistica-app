@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInp
 import Animated from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
-import { GlassBackdrop } from '@/components/glass-header';
+import { HeaderBackdrop } from '@/components/floating-header';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Image } from '@/components/image';
 import { Skeleton } from '@/components/skeleton';
@@ -193,7 +193,7 @@ export default function ExplorarScreen() {
         className="gap-3 px-5 pb-3 pt-14"
         style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
         onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
-        <GlassBackdrop scrollY={scrollY} />
+        <HeaderBackdrop scrollY={scrollY} />
         <View className="flex-row items-center gap-2 rounded-full bg-sand-50 px-4 py-3">
           <Ionicons name="search" size={18} color={colors.stone[700]} />
           <TextInput

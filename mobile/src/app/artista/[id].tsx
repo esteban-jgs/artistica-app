@@ -8,7 +8,7 @@ import Animated from 'react-native-reanimated';
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { EmptyState, ErrorInline, ErrorState } from '@/components/empty-state';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Image } from '@/components/image';
 import { PolaroidGrid } from '@/components/polaroid-grid';
 import { Skeleton } from '@/components/skeleton';
@@ -109,7 +109,7 @@ function ArtistaDemo() {
   const [tab, setTab] = useState<'portafolio' | 'sobre-mi'>('portafolio');
   const allPosts = usePostsStore((state) => state.posts);
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
 
   const roleColor = color && color in roleColors ? roleColors[color as keyof typeof roleColors] : roleColors.terracota;
   const displayName = name ?? id;
@@ -285,7 +285,7 @@ function ArtistaDemo() {
         )}
       </Animated.ScrollView>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -297,7 +297,7 @@ function ArtistaDemo() {
             <View style={{ width: 24 }} />
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }
@@ -323,7 +323,7 @@ function Pestana({ label, active, onPress }: { label: string; active: boolean; o
 function ArtistaApi({ handle }: { handle: string }) {
   const [tab, setTab] = useState<'portafolio' | 'obras' | 'resenas' | 'sobre-mi'>('portafolio');
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const ownHandle = useProfileStore((state) => state.profile.handle);
   const { perfil, social, publicaciones, obras, servicios } = useArtista(handle, true);
   const seguir = useSeguir(handle);
@@ -383,7 +383,7 @@ function ArtistaApi({ handle }: { handle: string }) {
     });
 
   const header = (
-    <GlassHeader scrollY={scrollY}>
+    <FloatingHeader scrollY={scrollY}>
       {(headerColor) => (
         <>
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
@@ -405,7 +405,7 @@ function ArtistaApi({ handle }: { handle: string }) {
           )}
         </>
       )}
-    </GlassHeader>
+    </FloatingHeader>
   );
 
   if (perfil.isPending || perfil.isError) {

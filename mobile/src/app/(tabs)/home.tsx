@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-
 import { AppBackground } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { GlassSurface } from '@/components/glass-surface';
+import { Surface } from '@/components/surface';
 import { Image } from '@/components/image';
 import { PostCardSkeleton } from '@/components/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
@@ -521,7 +521,7 @@ export default function InicioScreen() {
       <View pointerEvents="box-none" className="absolute inset-x-0 top-0 pt-14">
         <View className="flex-row items-center justify-between px-5 pb-3">
           <View style={FLOAT_SHADOW}>
-            <GlassSurface radius={16} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+            <Surface radius={16} style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
               <View className="flex-row items-center gap-2">
                 <Image
                   source={require('@/assets/images/logo-mark.png')}
@@ -568,7 +568,7 @@ export default function InicioScreen() {
                   />
                 </Pressable>
               </Animated.View>
-            </GlassSurface>
+            </Surface>
           </View>
 
           <View style={FLOAT_SHADOW}>
@@ -576,11 +576,11 @@ export default function InicioScreen() {
               onPress={() => router.push({ pathname: '/messages', params: { tab: 'notificaciones' } })}
               accessibilityRole="button"
               accessibilityLabel="Notificaciones">
-              <GlassSurface
+              <Surface
                 radius={22}
                 style={{ height: 44, width: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="notifications-outline" size={20} color={colors.sand[50]} />
-              </GlassSurface>
+              </Surface>
               {hasUnread && (
                 <View
                   pointerEvents="none"
@@ -593,7 +593,7 @@ export default function InicioScreen() {
         </View>
 
         <Animated.View pointerEvents={isCollapsed ? 'none' : 'auto'} className="mx-5" style={[FLOAT_SHADOW, pillStyle]}>
-          <GlassSurface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
+          <Surface radius={999} style={{ flexDirection: 'row', padding: 4 }}>
             {(['seguidos', 'para-ti'] as const).map((item) => (
               <Pressable
                 key={item}
@@ -611,7 +611,7 @@ export default function InicioScreen() {
                 </Text>
               </Pressable>
             ))}
-          </GlassSurface>
+          </Surface>
         </Animated.View>
       </View>
     </View>
