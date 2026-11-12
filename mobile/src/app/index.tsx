@@ -7,7 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { GlassButton } from '@/components/glass-button';
 import { LoginGallery } from '@/components/login-gallery';
-import { cargarMiPerfil } from '@/lib/sesion';
+import { cargarMiPerfil, DESTINO } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -38,12 +38,14 @@ export default function AuthScreen() {
     if (!useAuthStore.getState().session) return;
     // Sin servidor se queda en la bienvenida y se puede ingresar de nuevo
     cargarMiPerfil()
-      .then((result) => router.replace(result === 'listo' ? '/home' : '/registro'))
+      .then((result) => router.replace(DESTINO[result]))
       .catch(() => {});
   }, [authLoading]);
 
-  // Google y Apple todavia no estan conectados: entran con la cuenta de la demo
-  const enterWithProvider = () => {
+  // Entra a la cuenta de demostración, con datos de ejemplo y sin red. Antes
+  // colgaba de botones de Google y Apple que nunca se conectaron, y quien los
+  // tocaba terminaba en la demo sin saberlo
+  const entrarALaDemo = () => {
     useProfileStore.getState().signIn();
     useCommissionsStore.getState().loadDemo();
     router.replace('/home');
@@ -109,20 +111,12 @@ export default function AuthScreen() {
             label="Crear mi cuenta"
             onPress={() => router.push('/registro')}
           />
-          <View style={{ flexDirection: 'row', gap: 9 }}>
-            <GlassButton
-              variant="glass"
-              icon={<Ionicons name="logo-google" size={17} color="#ffffff" />}
-              label="Google"
-              onPress={enterWithProvider}
-            />
-            <GlassButton
-              variant="glass"
-              icon={<Ionicons name="logo-apple" size={17} color="#ffffff" />}
-              label="Apple"
-              onPress={enterWithProvider}
-            />
-          </View>
+          <GlassButton
+            variant="glass"
+            icon={<Ionicons name="eye-outline" size={17} color="#ffffff" />}
+            label="Probar la demo sin cuenta"
+            onPress={entrarALaDemo}
+          />
           <GlassButton
             variant="ghost"
             icon={<Ionicons name="arrow-forward-outline" size={14} color="rgba(255,255,255,0.82)" />}
