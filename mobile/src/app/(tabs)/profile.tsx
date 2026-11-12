@@ -9,9 +9,8 @@ import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { ErrorInline } from '@/components/empty-state';
-import { Image } from '@/components/image';
+import { FEATURED_COUNT, FotoConAro, NotaPerfil, PastillaEstado, PastillaRol, Pestanas, TiraDestacada } from '@/components/perfil';
 import { PolaroidGrid } from '@/components/polaroid-grid';
-import { Pin } from '@/components/pin';
 import { colones } from '@/lib/artistas';
 import { useIniciarOnboarding, useMisServicios, useOnboarding } from '@/lib/catalogo';
 import { haptics } from '@/lib/haptics';
@@ -21,7 +20,6 @@ import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW, roleColors } from '@/theme';
 
-const FEATURED_COUNT = 3;
 const PORTFOLIO_COUNT = 12;
 
 const ESTADO_COBROS = {
@@ -51,92 +49,78 @@ function CobrosYServicios({ pinColor }: { pinColor: string }) {
 
   return (
     <>
-      <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
-        <Pin color={pinColor} />
-        <View className="gap-3 rounded-xl bg-sand-50 p-4">
-          {onboarding.isError ? (
-            <ErrorInline texto="No pudimos consultar el estado de tus cobros." onRetry={() => onboarding.refetch()} />
-          ) : onboarding.isPending || !estado ? (
-            <ActivityIndicator color={colors.accent.DEFAULT} />
-          ) : (
-            <>
-              <View className="flex-row items-center gap-2">
-                <Ionicons
-                  name={onboarding.data?.puede_cobrar ? 'shield-checkmark' : 'shield-outline'}
-                  size={18}
-                  color={onboarding.data?.puede_cobrar ? colors.sage : colors.accent.DEFAULT}
-                />
-                <Text className="text-cuerpo font-semibold text-ink">{estado.titulo}</Text>
-              </View>
-              <Text className="text-cuerpo text-stone-800">{estado.texto}</Text>
-              {!onboarding.data?.puede_cobrar && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    iniciar.mutate(undefined, {
-                      onSuccess: (r) => (r.puede_cobrar ? haptics.success() : undefined),
-                      onError: (cause) => Alert.alert('No se pudo abrir la verificación', cause.message),
-                    })
-                  }
-                  disabled={iniciar.isPending}
-                  className="items-center rounded-full bg-accent py-3">
-                  {iniciar.isPending ? (
-                    <ActivityIndicator color={colors.sand[50]} />
-                  ) : (
-                    <Text className="text-cuerpo font-semibold text-sand-50">
-                      {onboarding.data?.estado === 'no_iniciado' ? 'Habilitar cobros' : 'Seguir la verificación'}
-                    </Text>
-                  )}
-                </Pressable>
-              )}
-            </>
-          )}
-        </View>
-      </View>
-
-      <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
-        <Pin color={pinColor} />
-        <View className="gap-3 rounded-xl bg-sand-50 p-4">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-cuerpo font-semibold text-ink">Tus servicios</Text>
-            <View
-              className="rounded-full px-2.5 py-1"
-              style={{ backgroundColor: activos.length > 0 ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)' }}>
-              <Text
-                className="text-meta font-semibold uppercase"
-                style={{ color: activos.length > 0 ? colors.sage : colors.stone[900] }}>
-                {activos.length > 0 ? 'Abierto' : 'Sin servicios'}
-              </Text>
+      <NotaPerfil pinColor={pinColor}>
+        {onboarding.isError ? (
+          <ErrorInline texto="No pudimos consultar el estado de tus cobros." onRetry={() => onboarding.refetch()} />
+        ) : onboarding.isPending || !estado ? (
+          <ActivityIndicator color={colors.accent.DEFAULT} />
+        ) : (
+          <>
+            <View className="flex-row items-center gap-2">
+              <Ionicons
+                name={onboarding.data?.puede_cobrar ? 'shield-checkmark' : 'shield-outline'}
+                size={18}
+                color={onboarding.data?.puede_cobrar ? colors.sage : colors.accent.DEFAULT}
+              />
+              <Text className="text-cuerpo font-semibold text-ink">{estado.titulo}</Text>
             </View>
-          </View>
-          {activos.slice(0, 3).map((s) => (
-            <Text key={s.id} className="text-cuerpo text-stone-800">
-              {s.titulo} · desde {colones(s.precio_base)}
-            </Text>
-          ))}
-          {servicios.isError && (
-            <ErrorInline texto="No pudimos cargar tus servicios." onRetry={() => servicios.refetch()} />
-          )}
-          {activos.length === 0 && !servicios.isPending && !servicios.isError && (
-            <Text className="text-cuerpo text-stone-800">Publicá un servicio para que te puedan solicitar encargos.</Text>
-          )}
-          <View className="flex-row gap-2">
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/mis-servicios')}
-              className="flex-1 items-center rounded-full bg-sand-200 py-3">
-              <Text className="text-cuerpo font-semibold text-ink">Servicios</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/mis-obras')}
-              className="flex-1 items-center rounded-full bg-sand-200 py-3">
-              <Text className="text-cuerpo font-semibold text-ink">Obras a la venta</Text>
-            </Pressable>
-          </View>
-          <Text className="text-meta italic text-stone-600">Así te ven los clientes en tu perfil.</Text>
+            <Text className="text-cuerpo text-stone-800">{estado.texto}</Text>
+            {!onboarding.data?.puede_cobrar && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  iniciar.mutate(undefined, {
+                    onSuccess: (r) => (r.puede_cobrar ? haptics.success() : undefined),
+                    onError: (cause) => Alert.alert('No se pudo abrir la verificación', cause.message),
+                  })
+                }
+                disabled={iniciar.isPending}
+                className="items-center rounded-full bg-accent py-3">
+                {iniciar.isPending ? (
+                  <ActivityIndicator color={colors.sand[50]} />
+                ) : (
+                  <Text className="text-cuerpo font-semibold text-sand-50">
+                    {onboarding.data?.estado === 'no_iniciado' ? 'Habilitar cobros' : 'Seguir la verificación'}
+                  </Text>
+                )}
+              </Pressable>
+            )}
+          </>
+        )}
+      </NotaPerfil>
+
+      <NotaPerfil pinColor={pinColor}>
+        <View className="flex-row items-center justify-between">
+          <Text className="text-cuerpo font-semibold text-ink">Tus servicios</Text>
+          <PastillaEstado abierto={activos.length > 0} texto={activos.length > 0 ? 'Abierto' : 'Sin servicios'} />
         </View>
-      </View>
+        {activos.slice(0, 3).map((s) => (
+          <Text key={s.id} className="text-cuerpo text-stone-800">
+            {s.titulo} · desde {colones(s.precio_base)}
+          </Text>
+        ))}
+        {servicios.isError && (
+          <ErrorInline texto="No pudimos cargar tus servicios." onRetry={() => servicios.refetch()} />
+        )}
+        {activos.length === 0 && !servicios.isPending && !servicios.isError && (
+          <Text className="text-cuerpo text-stone-800">Publicá un servicio para que te puedan solicitar encargos.</Text>
+        )}
+        <View className="flex-row gap-2">
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/mis-servicios')}
+            className="flex-1 items-center rounded-full bg-sand-200 py-3">
+            <Text className="text-cuerpo font-semibold text-ink">Servicios</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/mis-obras')}
+            className="flex-1 items-center rounded-full bg-sand-200 py-3">
+            <Text className="text-cuerpo font-semibold text-ink">Obras a la venta</Text>
+          </Pressable>
+        </View>
+        <Text className="text-meta italic text-stone-600">Así te ven los clientes en tu perfil.</Text>
+      </NotaPerfil>
 
       <Pressable
         accessibilityRole="button"
@@ -250,61 +234,25 @@ export default function PerfilScreen() {
             />
           )
         }>
-        {/* Foto de perfil pineada a la par de tus propias obras, no sola
-            arriba de una caja de stats. */}
-        <View className="flex-row justify-center pt-4" style={{ paddingLeft: featured.length > 0 ? 36 : 0 }}>
-          <View style={[NOTE_SHADOW, { width: 104 }]} className="rounded-xl">
-            <Pin color={ownColor.fg} />
-            <View
-              className="items-center justify-center overflow-hidden rounded-xl bg-sand-50"
-              style={{ width: 104, height: 120 }}>
-              {profile.photo ? (
-                <View
-                  className="h-16 w-16 items-center justify-center overflow-hidden rounded-full"
-                  style={{ borderWidth: 2, borderColor: ownColor.base }}>
-                  <Image source={{ uri: profile.photo }} className="h-full w-full" />
-                </View>
-              ) : (
-                <Avatar initial={profile.initial} color={profile.color} size={64} />
-              )}
-            </View>
-          </View>
-
-          {featured.map((item, index) => (
-            <Pressable
-              key={item.id}
-              onPress={() => openObra(item)}
-              accessibilityRole="imagebutton"
-              accessibilityLabel={item.caption ? `Obra: ${item.caption}` : 'Ver obra'}
-              style={[
-                NOTE_SHADOW,
-                {
-                  width: 92,
-                  height: 92,
-                  marginLeft: -22,
-                  marginTop: index % 2 === 0 ? 16 : 26,
-                  transform: [{ rotate: `${index % 2 === 0 ? -6 : 5}deg` }],
-                  zIndex: FEATURED_COUNT - index,
-                },
-              ]}
-              className="overflow-hidden rounded-xl bg-sand-50">
-              <Image source={{ uri: item.image }} className="h-full w-full" />
-            </Pressable>
-          ))}
-        </View>
+        <TiraDestacada
+          pinColor={ownColor.fg}
+          foto={
+            profile.photo ? (
+              <FotoConAro uri={profile.photo} color={ownColor.base} />
+            ) : (
+              <Avatar initial={profile.initial} color={profile.color} size={64} />
+            )
+          }
+          obras={featured}
+          onOpen={openObra}
+        />
 
         <View className="mt-6 items-center gap-1.5 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
           <View className="flex-row items-center gap-1.5">
             <Text className="font-serif text-encabezado italic text-ink">{profile.name}</Text>
             {profile.verified && <Ionicons name="checkmark-circle" size={16} color={colors.accent.DEFAULT} />}
           </View>
-          {profile.isArtist && profile.role !== '' && (
-            <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: ownColor.bg }}>
-              <Text className="text-meta font-medium" style={{ color: ownColor.fg }}>
-                {profile.role}
-              </Text>
-            </View>
-          )}
+          {profile.isArtist && profile.role !== '' && <PastillaRol texto={profile.role} color={profile.color} />}
           {profile.bio !== '' && <Text className="mt-1 text-center text-cuerpo text-stone-800">{profile.bio}</Text>}
           <Text className="mt-1 text-center text-meta text-stone-700">{meta}</Text>
           <View className="mt-2 flex-row gap-2">
@@ -323,76 +271,46 @@ export default function PerfilScreen() {
         {profile.isArtist && !isDemo ? (
           <CobrosYServicios pinColor={ownColor.fg} />
         ) : profile.isArtist ? (
-          <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
-            <Pin color={ownColor.fg} />
-            <View className="gap-3 rounded-xl bg-sand-50 p-4">
-              <View className="flex-row items-center justify-between">
-                <Text className="text-cuerpo font-semibold text-ink">Ficha de comisión</Text>
-                <View
-                  className="rounded-full px-2.5 py-1"
-                  style={{
-                    backgroundColor: profile.commissionsOpen ? 'rgba(63,107,99,0.16)' : 'rgba(139,130,121,0.16)',
-                  }}>
-                  <Text
-                    className="text-meta font-semibold uppercase"
-                    style={{ color: profile.commissionsOpen ? colors.sage : colors.stone[900] }}>
-                    {profile.commissionsOpen ? 'Abierto' : 'Cerrado'}
-                  </Text>
-                </View>
-              </View>
-              <Text className="text-cuerpo text-stone-800">
-                Desde ₡{profile.priceLow}k hasta ₡{profile.priceHigh}k, según la pieza.
-              </Text>
-              <Text className="text-meta text-stone-700">
-                {profile.commissionsOpen
-                  ? `Tomando pedidos hasta ${profile.openUntil}.`
-                  : 'Por ahora no estás tomando pedidos nuevos. Abrí tu ficha desde Editar perfil.'}
-              </Text>
-              <Text className="text-meta italic text-stone-600">Así la ven los clientes en tu perfil.</Text>
+          <NotaPerfil pinColor={ownColor.fg}>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-cuerpo font-semibold text-ink">Ficha de comisión</Text>
+              <PastillaEstado abierto={profile.commissionsOpen} texto={profile.commissionsOpen ? 'Abierto' : 'Cerrado'} />
             </View>
-          </View>
+            <Text className="text-cuerpo text-stone-800">
+              Desde ₡{profile.priceLow}k hasta ₡{profile.priceHigh}k, según la pieza.
+            </Text>
+            <Text className="text-meta text-stone-700">
+              {profile.commissionsOpen
+                ? `Tomando pedidos hasta ${profile.openUntil}.`
+                : 'Por ahora no estás tomando pedidos nuevos. Abrí tu ficha desde Editar perfil.'}
+            </Text>
+            <Text className="text-meta italic text-stone-600">Así la ven los clientes en tu perfil.</Text>
+          </NotaPerfil>
         ) : (
-          <View className="mt-6" style={[NOTE_SHADOW, { alignSelf: 'stretch' }]}>
-            <Pin color={ownColor.fg} />
-            <View className="gap-3 rounded-xl bg-sand-50 p-4">
-              <Text className="text-cuerpo font-semibold text-ink">¿Hacés arte?</Text>
-              <Text className="text-cuerpo text-stone-800">
-                Activá tu perfil de artista para publicar tus obras y recibir encargos con el pago protegido. No tiene
-                costo.
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={activateArtist}
-                className="items-center rounded-full bg-accent py-3">
-                <Text className="text-cuerpo font-semibold text-sand-50">Activar perfil de artista</Text>
-              </Pressable>
-            </View>
-          </View>
+          <NotaPerfil pinColor={ownColor.fg}>
+            <Text className="text-cuerpo font-semibold text-ink">¿Hacés arte?</Text>
+            <Text className="text-cuerpo text-stone-800">
+              Activá tu perfil de artista para publicar tus obras y recibir encargos con el pago protegido. No tiene
+              costo.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={activateArtist}
+              className="items-center rounded-full bg-accent py-3">
+              <Text className="text-cuerpo font-semibold text-sand-50">Activar perfil de artista</Text>
+            </Pressable>
+          </NotaPerfil>
         )}
 
         {profile.isArtist && (
-          <View className="mt-6 flex-row gap-6 rounded-xl bg-sand-50 px-4 pt-3" style={NOTE_SHADOW}>
-            <Pressable accessibilityRole="button" onPress={() => setTab('portafolio')} className="pb-3">
-              <Text
-                className={
-                  tab === 'portafolio'
-                    ? 'border-b-2 border-ink pb-3 text-cuerpo font-semibold text-ink'
-                    : 'text-cuerpo text-stone-700'
-                }>
-                Portafolio
-              </Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setTab('sobre-mi')} className="pb-3">
-              <Text
-                className={
-                  tab === 'sobre-mi'
-                    ? 'border-b-2 border-ink pb-3 text-cuerpo font-semibold text-ink'
-                    : 'text-cuerpo text-stone-700'
-                }>
-                Sobre mí
-              </Text>
-            </Pressable>
-          </View>
+          <Pestanas
+            opciones={[
+              { id: 'portafolio', label: 'Portafolio' },
+              { id: 'sobre-mi', label: 'Sobre mí' },
+            ]}
+            activa={tab}
+            onCambiar={setTab}
+          />
         )}
 
         {profile.isArtist && tab === 'portafolio' ? (
