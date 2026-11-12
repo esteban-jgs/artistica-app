@@ -1,0 +1,42 @@
+# Capturas del manual, segunda parte de la clienta (Andrea): el encargo, la
+# pantalla de pago y editar perfil. Solo mira: no paga ni guarda nada
+appId: com.artistica.mobile
+name: M1b Capturas de la clienta, encargo y pago
+---
+- runFlow: ../subflujos/abrir-app.yaml
+- runFlow: ../subflujos/datos-ingreso.yaml
+
+# 3.5 Detalle del encargo con la vista previa y el saldo
+- tapOn: Mensajes
+- tapOn: Comisiones
+- tapOn:
+    text: ".*Wuthering Waves.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "VISTA PREVIA"
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/3-5-encargo
+
+# 3.4 Pago con las tarjetas de prueba (se cancela sin pagar)
+- scrollUntilVisible:
+    element: "Aprobar y pagar el saldo|Autorizar.*saldo.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Aprobar y pagar el saldo|Autorizar.*saldo.*"
+- extendedWaitUntil:
+    visible: "Tarjeta de la demo"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/3-4-pago
+- tapOn: Cancelar
+- back
+
+# 2.4 Editar perfil y la foto
+- tapOn: Perfil
+- tapOn: Editar perfil
+- extendedWaitUntil:
+    visible: "Elegir foto|Cambiar foto"
+    timeout: 15000
+- takeScreenshot: capturas/manual/2-4-editar-perfil
+- tapOn: Cancelar
