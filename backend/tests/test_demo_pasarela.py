@@ -79,6 +79,15 @@ async def test_02_onboarding_de_cuenta_desconocida_da_404(cliente):
     assert r.status_code == 404
 
 
+async def test_02b_id_sin_perfil_da_404_y_no_toca_la_pasarela(cliente, pasarela_demo):
+    # Con recuperar_cuentas la falsa recrearia cualquier id: la pagina no debe llegar
+    pasarela_demo._recuperar_cuentas = True
+    antes = pasarela_demo.total_cuentas
+    r = await cliente.get(f"{API}/demo/pasarela/onboarding/cuenta_al_azar")
+    assert r.status_code == 404
+    assert pasarela_demo.total_cuentas == antes
+
+
 # 3DS
 
 
