@@ -1,6 +1,4 @@
 import { api } from '@/lib/api';
-import type { PerfilResumido } from '@/lib/artistas';
-import type { Pagina } from '@/lib/publicaciones';
 
 // POST /reportes (lote 11). Moderacion lo revisa en la misma cola que las
 // marcas de la IA; nada se oculta solo por un reporte (principio 1)
@@ -27,9 +25,6 @@ export const reportar = (datos: {
 // Plagio: a quien le copiaron. La API todavia no tiene un campo para el
 // original (E15 en docs/pendientes.md), asi que va al principio del detalle
 // con un formato fijo que moderacion puede leer: "Original: @handle"
-export const buscarArtistas = (termino: string, signal?: AbortSignal) =>
-  api<Pagina<PerfilResumido>>(`/buscar/artistas?q=${encodeURIComponent(termino)}`, { signal });
-
 export const DETALLE_MAXIMO = 500;
 // "Original: @" mas un handle de hasta 30 y el salto de linea
 export const LUGAR_DEL_ORIGINAL = 45;

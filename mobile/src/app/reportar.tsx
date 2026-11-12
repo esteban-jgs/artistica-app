@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -17,11 +16,10 @@ import { ApiError } from '@/lib/api';
 import { useConfirmarSalida } from '@/lib/confirmar-salida';
 import { haptics } from '@/lib/haptics';
 import { Avatar } from '@/components/avatar';
-import type { PerfilResumido } from '@/lib/artistas';
+import { type PerfilResumido, useArtistasBuscados } from '@/lib/artistas';
 import { intentar, mensajeDeError } from '@/lib/intentar';
-import { colorDe, TERMINO_MINIMO } from '@/lib/publicaciones';
+import { colorDe } from '@/lib/publicaciones';
 import {
-  buscarArtistas,
   DETALLE_MAXIMO,
   detalleConOriginal,
   LUGAR_DEL_ORIGINAL,
@@ -49,6 +47,7 @@ export default function ReportarScreen() {
   const params = useLocalSearchParams<{ tipo: ObjetivoReporte; id: string }>();
   const isDemo = useProfileStore((state) => state.isDemo);
   const [motivo, setMotivo] = useState<MotivoReporte | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
   const [detalle, setDetalle] = useState('');
   // Plagio: el artista al que le copiaron, si es de ArtísTica
   const [original, setOriginal] = useState<PerfilResumido | null>(null);
@@ -133,7 +132,7 @@ export default function ReportarScreen() {
         </View>
 
         <KeyboardAvoidingView className="flex-1" behavior="padding">
-          <ScrollView contentContainerClassName="gap-3 p-5" keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scrollRef} contentContainerClassName="gap-3 p-5" keyboardShouldPersistTaps="handled">
             <Text className="text-cuerpo text-stone-800">¿Qué pasa con {que}?</Text>
             {MOTIVOS.map((item) => (
               <Pressable
@@ -162,7 +161,13 @@ export default function ReportarScreen() {
             ))}
 
             {motivo === 'plagio' && (
-              <ElegirOriginal original={original} onElegir={setOriginal} isDemo={isDemo} />
+              <ElegirOriginal
+                original={original}
+                onElegir={setOriginal}
+                isDemo={isDemo}
+                // Los resultados salen debajo del campo: se baja para que no queden tras el teclado
+                onResultados={() => scrollRef.current?.scrollToEnd({ animated: true })}
+              />
             )}
 
             {motivo && (
@@ -201,20 +206,20 @@ function ElegirOriginal({
   original,
   onElegir,
   isDemo,
+  onResultados,
 }: {
   original: PerfilResumido | null;
   onElegir: (perfil: PerfilResumido | null) => void;
   isDemo: boolean;
+  onResultados: () => void;
 }) {
   const [termino, setTermino] = useState('');
   const busqueda = useDebounced(termino.trim());
-  const activa = !isDemo && busqueda.length >= TERMINO_MINIMO;
-  const { data, isFetching, isError } = useQuery({
-    queryKey: ['reportar', 'artistas', busqueda],
-    queryFn: ({ signal }) => buscarArtistas(busqueda, signal),
-    enabled: activa,
-  });
-  const artistas = (data?.items ?? []).filter((p) => p.es_artista).slice(0, 5);
+  const { activa, artistas, cargando: isFetching, error: isError } = useArtistasBuscados(busqueda, !isDemo);
+  const cuantos = artistas.length;
+  useEffect(() => {
+    if (cuantos > 0) onResultados();
+  }, [cuantos, onResultados]);
 
   if (original) {
     return (
