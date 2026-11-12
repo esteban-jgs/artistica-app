@@ -49,7 +49,7 @@ La bienvenida ofrece "Probar la demo sin cuenta", que entra a una cuenta de demo
 2. Escribir el nombre, el nombre de usuario, el correo y una contraseña. El nombre de usuario es único y lleva solo letras minúsculas, números y guion bajo.
 3. Confirmar. La cuenta queda lista y se entra directo al inicio.
 
-**[Captura 2.1: pantalla de bienvenida con "Crear mi cuenta" y "Ya tengo cuenta"]**
+![Figura 2.1: Pantalla de bienvenida con "Crear mi cuenta" y "Ya tengo cuenta"](capturas/manual/2-1-bienvenida.jpg)
 
 ### 2.2 Ingresar
 
@@ -69,7 +69,7 @@ La barra de abajo tiene cuatro secciones:
 | Mensajes | Las conversaciones (Chats), los pedidos en curso (Comisiones) y los avisos (Notis) |
 | Perfil | El perfil propio, sus publicaciones y las opciones de la cuenta |
 
-**[Captura 2.3: inicio con la barra de navegación]**
+![Figura 2.3: Inicio con la barra de navegación](capturas/manual/2-3-inicio.jpg)
 
 ### 2.4 Editar el perfil y la foto
 
@@ -79,7 +79,7 @@ La barra de abajo tiene cuatro secciones:
 
 La bio no admite números de teléfono ni enlaces de WhatsApp: el contacto con los clientes se hace dentro de la aplicación.
 
-**[Captura 2.4: editar perfil con la foto]**
+![Figura 2.4: Editar perfil, con la foto](capturas/manual/2-4-editar-perfil.jpg)
 
 ---
 
@@ -94,7 +94,7 @@ La bio no admite números de teléfono ni enlaces de WhatsApp: el contacto con l
 
 La insignia "Nuevo talento" marca a artistas que recién empiezan en la plataforma.
 
-**[Captura 3.1: perfil de un artista con servicios y reseñas]**
+![Figura 3.1: Perfil de una artista, con sus servicios](capturas/manual/3-1-perfil-artista.jpg)
 
 ### 3.2 Me gusta, comentarios y guardados
 
@@ -104,7 +104,7 @@ La insignia "Nuevo talento" marca a artistas que recién empiezan en la platafor
 
 Los comentarios tampoco admiten teléfonos. Cada persona puede borrar sus comentarios, y el artista puede borrar cualquier comentario de sus publicaciones.
 
-**[Captura 3.2: comentarios con una respuesta]**
+![Figura 3.2: Comentarios de una publicación, con una respuesta](capturas/manual/3-2-comentarios.jpg)
 
 ### 3.3 Consultar a un artista
 
@@ -112,7 +112,7 @@ Los comentarios tampoco admiten teléfonos. Cada persona puede borrar sus coment
 2. En "Contame tu idea", describir lo que se quiere y tocar "Enviar consulta".
 3. La conversación queda en Mensajes, sección Chats. Ahí se acuerdan los detalles.
 
-**[Captura 3.3: chat de una consulta]**
+![Figura 3.3: Chat de una consulta](capturas/manual/3-3-chat.jpg)
 
 ### 3.4 Aceptar una cotización y pagar el anticipo
 
@@ -123,7 +123,7 @@ Los comentarios tampoco admiten teléfonos. Cada persona puede borrar sus coment
 
 En la demostración se paga con tarjetas de prueba: "Tarjeta de prueba aprobada", "Tarjeta con verificación del banco" (abre la página de verificación) y "Tarjeta sin fondos" (la rechaza).
 
-**[Captura 3.4: pago del anticipo con las tarjetas de prueba]**
+![Figura 3.4: Pago con las tarjetas de prueba de la pasarela simulada](capturas/manual/3-4-pago.jpg)
 
 ### 3.5 Revisar la vista previa y aprobar
 
@@ -132,7 +132,7 @@ En la demostración se paga con tarjetas de prueba: "Tarjeta de prueba aprobada"
 3. Tocar "Aprobar y pagar el saldo" cuando el trabajo está listo. Recién ahí se cobra el saldo.
 4. Cuando el artista sube el archivo final, tocar "Descargar archivo final". El enlace de descarga dura unos minutos y solo lo tienen las dos partes.
 
-**[Captura 3.5: detalle del encargo con la vista previa y el saldo]**
+![Figura 3.5: Detalle del encargo, con lo que toca hacer y la vista previa](capturas/manual/3-5-encargo.jpg)
 
 ### 3.6 Reservar un evento
 
@@ -159,7 +159,7 @@ En la demostración se paga con tarjetas de prueba: "Tarjeta de prueba aprobada"
 
 La reseña es pública y no se puede editar. Cada parte deja una sola por pedido, y solo se puede reseñar un trabajo contratado dentro de la aplicación.
 
-**[Captura 3.9: reseña en el detalle del pedido]**
+![Figura 3.9: Reseñas en el perfil del artista](capturas/manual/3-1b-resenas.jpg)
 
 ### 3.10 Reportar contenido
 
@@ -169,7 +169,7 @@ La reseña es pública y no se puede editar. Cada parte deja una sola por pedido
 
 Una persona del equipo de moderación revisa cada reporte. Nada se oculta solo por un reporte.
 
-**[Captura 3.10: reporte de una copia con el artista original]**
+![Figura 3.10: Reporte de una copia, eligiendo al artista original](capturas/manual/3-10-reporte-copia.jpg)
 
 ---
 
@@ -201,7 +201,7 @@ Un servicio es lo que el artista ofrece por encargo o en un evento, con un preci
 
 El plan Taller permite dos servicios activos; el plan Estudio, sin límite.
 
-**[Captura 4.3: lista de servicios]**
+![Figura 4.3: Lista de servicios del artista](capturas/manual/4-3-servicios.jpg)
 
 ### 4.4 Obras en exhibición o a la venta
 
@@ -219,7 +219,11 @@ El plan Taller permite cinco obras a la venta a la vez; el plan Estudio, sin lí
 
 Las imágenes se revisan de forma automática. Si una parece generada por IA o sensible, queda marcada para que la revise una persona, pero no se oculta.
 
-**[Captura 4.5: nueva publicación]**
+![Figura 4.5a: Nueva publicación](capturas/manual/4-5-nueva-publicacion.jpg)
+
+Atajo: mantener presionado "Inicio" en la barra de abajo y deslizar hacia arriba. Al soltar se abre la nueva publicación. La primera vez que un artista entra al inicio, la aplicación muestra el atajo con una guía.
+
+![Figura 4.5b: Guía del atajo para publicar desde Inicio](capturas/manual/4-4-atajo-publicar.jpg)
 
 ### 4.6 Responder una consulta y cotizar
 
@@ -228,7 +232,7 @@ Las imágenes se revisan de forma automática. Si una parece generada por IA o s
 3. Completar el precio total, el porcentaje de anticipo, lo que incluye y la entrega estimada; en un evento, la fecha y el lugar. La pantalla muestra cuánto recibe el artista después de la tarifa de servicio.
 4. Tocar "Enviar". Si el cliente pide otro precio, se puede "Corregir cotización".
 
-**[Captura 4.6: cotización desde el chat]**
+![Figura 4.6: Cotización desde el chat](capturas/manual/4-6-cotizar.jpg)
 
 ### 4.7 Entregar el trabajo
 
@@ -243,7 +247,7 @@ En Perfil, tocar "Tus métricas". El panel muestra vistas, personas alcanzadas, 
 
 Con el plan Estudio se ve todo el historial, las publicaciones más vistas, qué obras traen consultas y qué días, a qué hora y desde qué provincias llegan las consultas.
 
-**[Captura 4.8: panel de métricas]**
+![Figura 4.8: Panel de métricas](capturas/manual/4-8-metricas.jpg)
 
 ### 4.9 El plan: Taller o Estudio
 
@@ -261,7 +265,7 @@ Con el plan Estudio se ve todo el historial, las publicaciones más vistas, qué
 
 En la demostración el cambio de plan es inmediato y no se cobra.
 
-**[Captura 4.9: pantalla de plan con el ahorro]**
+![Figura 4.9: Pantalla del plan](capturas/manual/4-9-plan.jpg)
 
 ---
 
@@ -276,7 +280,7 @@ La moderación se hace desde un panel web, en la computadora. Solo entran las cu
 
 El inicio muestra cuántos reportes, disputas y pagos con error esperan una decisión.
 
-**[Captura 5.1: inicio del panel de moderación]**
+![Figura 5.1: Inicio del panel de moderación](capturas/manual/5-1-inicio.jpg)
 
 ### 5.2 Resolver reportes
 
@@ -287,7 +291,7 @@ El inicio muestra cuántos reportes, disputas y pagos con error esperan una deci
 
 La IA solo marca para revisión: nunca retira contenido sola. En un plagio reportado por una persona aparece el artista que indicó como original, si lo indicó; hay que revisar su perfil antes de decidir. Un perfil no se retira desde acá: se suspende la cuenta (ver 5.4).
 
-**[Captura 5.2: copia detectada con el original al lado]**
+![Figura 5.2: Copia detectada, con el original al lado](capturas/manual/5-2-copia-detectada.jpg)
 
 ### 5.3 Resolver disputas
 
@@ -297,7 +301,7 @@ La IA solo marca para revisión: nunca retira contenido sola. En un plagio repor
 4. Si el artista ya subió el archivo final, tocar "Pedir enlace de descarga" para revisarlo; el enlace dura unos minutos.
 5. Escribir la resolución, que ven las dos partes, y tocar "Revisar y resolver". La decisión se ejecuta en la pasarela y no se puede deshacer.
 
-**[Captura 5.3: formulario para resolver una disputa con el resumen de la plata]**
+![Figura 5.3: Disputa con el formulario para resolverla](capturas/manual/5-3-disputa.jpg)
 
 ### 5.4 Cuentas
 
@@ -308,7 +312,7 @@ La IA solo marca para revisión: nunca retira contenido sola. En un plagio repor
 
 Una cuenta de moderación no se puede suspender desde el panel.
 
-**[Captura 5.4: detalle de una cuenta con su historial]**
+![Figura 5.4: Detalle de una cuenta con su historial](capturas/manual/5-4-cuenta.jpg)
 
 ### 5.5 Pagos con error y analítica
 
@@ -316,7 +320,7 @@ Una cuenta de moderación no se puede suspender desde el panel.
 2. En Analítica se elige el período (7, 30 o 90 días, un año o un rango a medida) y se ven las consultas, la conversión, el dinero cobrado, la tarifa de servicio, la evolución por día, los pedidos por estado y por tipo, de qué provincias y a qué horas llegan las consultas, y las categorías y artistas con más respuesta.
 3. "Descargar pedidos (CSV)" baja un reporte de los pedidos del período, que se abre en una hoja de cálculo.
 
-**[Captura 5.5: analítica del panel]**
+![Figura 5.5: Analítica del panel](capturas/manual/5-5-analitica.jpg)
 
 ---
 
