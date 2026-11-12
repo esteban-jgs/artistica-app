@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Pressable,
@@ -15,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { AccionesFormulario } from '@/components/formulario';
 import { Skeleton } from '@/components/skeleton';
 import { colones, type Servicio } from '@/lib/artistas';
 import { useLimites, useMisServicios, useServicios } from '@/lib/catalogo';
@@ -122,29 +122,13 @@ function Formulario({ onListo }: { onListo: () => void }) {
       {(error ?? (titulo || precio ? problema : null)) && (
         <Text className="text-meta text-accent-dark">{error ?? problema}</Text>
       )}
-      <View className="flex-row gap-2">
-        <Pressable
-          accessibilityRole="button"
-          onPress={onListo}
-          className="flex-1 items-center rounded-full bg-sand-200 py-3">
-          <Text className="text-cuerpo font-semibold text-ink">Cancelar</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={guardar}
-          disabled={problema !== null || crear.isPending}
-          className={
-            problema === null
-              ? 'flex-1 items-center rounded-full bg-accent py-3'
-              : 'flex-1 items-center rounded-full bg-accent/40 py-3'
-          }>
-          {crear.isPending ? (
-            <ActivityIndicator color={colors.sand[50]} />
-          ) : (
-            <Text className="text-cuerpo font-semibold text-sand-50">Publicar servicio</Text>
-          )}
-        </Pressable>
-      </View>
+      <AccionesFormulario
+        etiqueta="Publicar servicio"
+        onCancelar={onListo}
+        onGuardar={guardar}
+        listo={problema === null}
+        ocupado={crear.isPending}
+      />
     </View>
   );
 }

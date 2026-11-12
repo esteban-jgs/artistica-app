@@ -37,6 +37,27 @@ import { colors } from '@/theme';
 
 const MAX_REVISIONS = 5;
 
+// El porcentaje del total que se cobra al aceptar
+function SelectorAnticipo({ valor, onCambiar }: { valor: number; onCambiar: (porcentaje: number) => void }) {
+  return (
+    <View className="flex-row gap-2" accessibilityRole="radiogroup">
+      {DEPOSIT_OPTIONS.map((option) => (
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: option === valor }}
+          accessibilityLabel={`Anticipo del ${option}%`}
+          key={option}
+          onPress={() => onCambiar(option)}
+          className={
+            option === valor ? 'flex-1 items-center rounded-full bg-accent py-2' : 'flex-1 items-center rounded-full bg-sand-50 py-2'
+          }>
+          <Text className={option === valor ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>{option}%</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="gap-2">
@@ -179,24 +200,7 @@ function CotizarDemo() {
             </View>
 
             <Field label="Anticipo">
-              <View className="flex-row gap-2">
-                {DEPOSIT_OPTIONS.map((option) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={option}
-                    onPress={() => setDepositPercent(option)}
-                    className={
-                      option === depositPercent
-                        ? 'flex-1 items-center rounded-full bg-accent py-2'
-                        : 'flex-1 items-center rounded-full bg-sand-50 py-2'
-                    }>
-                    <Text
-                      className={option === depositPercent ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
-                      {option}%
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+              <SelectorAnticipo valor={depositPercent} onCambiar={setDepositPercent} />
             </Field>
 
             {amount >= MIN_PRICE && (
@@ -423,24 +427,7 @@ function CotizarApi({ consultaId, pedidoId }: { consultaId?: string; pedidoId?: 
             </Field>
 
             <Field label="Anticipo">
-              <View className="flex-row gap-2">
-                {DEPOSIT_OPTIONS.map((option) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={option}
-                    onPress={() => setDepositPercent(option)}
-                    className={
-                      option === depositPercent
-                        ? 'flex-1 items-center rounded-full bg-accent py-2'
-                        : 'flex-1 items-center rounded-full bg-sand-50 py-2'
-                    }>
-                    <Text
-                      className={option === depositPercent ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
-                      {option}%
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+              <SelectorAnticipo valor={depositPercent} onCambiar={setDepositPercent} />
               {amount > 0 && (
                 <Text className="text-meta text-stone-700">
                   {tipo === 'evento'

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CampoClave } from '@/components/formulario';
 import { ApiError, isBackendConfigured } from '@/lib/api';
 import { intentar, mensajeDeError } from '@/lib/intentar';
 import { cerrarSesion, completarPerfil, crearCuenta, datosPendientes } from '@/lib/sesion';
@@ -75,7 +76,6 @@ export default function RegistroScreen() {
   const [handleEdited, setHandleEdited] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [isArtist, setIsArtist] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
@@ -267,27 +267,7 @@ export default function RegistroScreen() {
                 </Field>
 
                 <Field label="Contraseña" error={show(passwordError, password)}>
-                  <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
-                    <TextInput
-                      accessibilityLabel="Contraseña"
-                      value={password}
-                      onChangeText={setPassword}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                      className="flex-1 px-4 py-3 text-destacado text-ink"
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setShowPassword((value) => !value)}
-                      hitSlop={8}
-                      accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
-                      <Ionicons
-                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                        size={20}
-                        color={colors.stone[700]}
-                      />
-                    </Pressable>
-                  </View>
+                  <CampoClave value={password} onChangeText={setPassword} />
                 </Field>
               </>
             )}

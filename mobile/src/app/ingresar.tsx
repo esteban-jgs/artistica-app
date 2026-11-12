@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CampoClave } from '@/components/formulario';
 import { isBackendConfigured } from '@/lib/api';
 import { intentar, mensajeDeError } from '@/lib/intentar';
 import { ingresar } from '@/lib/sesion';
@@ -18,7 +19,6 @@ export default function IngresarScreen() {
   // Viene con la cuenta de la demo cargada para no tipearla en la presentacion
   const [email, setEmail] = useState(DEMO_ACCOUNT.email);
   const [password, setPassword] = useState(DEMO_ACCOUNT.password);
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -91,30 +91,13 @@ export default function IngresarScreen() {
 
             <View className="gap-2">
               <Text className="text-meta font-semibold uppercase text-stone-700">Contraseña</Text>
-              <View className="flex-row items-center rounded-xl bg-sand-50 pr-3">
-                <TextInput
-                  accessibilityLabel="Contraseña"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    setError(null);
-                  }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  className="flex-1 px-4 py-3 text-destacado text-ink"
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setShowPassword((value) => !value)}
-                  hitSlop={8}
-                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
-                  <Ionicons
-                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                    size={20}
-                    color={colors.stone[700]}
-                  />
-                </Pressable>
-              </View>
+              <CampoClave
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setError(null);
+                }}
+              />
               <Pressable accessibilityRole="button" onPress={forgotPassword} className="self-end py-1">
                 <Text className="text-meta font-semibold text-stone-800">¿Olvidaste tu contraseña?</Text>
               </Pressable>
