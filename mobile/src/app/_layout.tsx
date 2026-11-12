@@ -13,7 +13,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AvisoServidor } from '@/components/aviso-servidor';
-import { cuandoVenzaLaSesion } from '@/lib/api';
+import { cuandoSeSuspenda, cuandoVenzaLaSesion } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
 import { cerrarSesion } from '@/lib/sesion';
 import { listenToAuth } from '@/stores/auth-store';
@@ -59,6 +59,9 @@ export default function RootLayout() {
       }),
     [],
   );
+
+  // Una cuenta suspendida recibe 403 en todo: se muestra el aviso una vez
+  useEffect(() => cuandoSeSuspenda(() => router.replace('/suspendida')), []);
 
   if (!fontsLoaded) {
     return <View className="flex-1 bg-sand-100" />;

@@ -5,7 +5,7 @@ import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isBackendConfigured } from '@/lib/api';
-import { ingresar } from '@/lib/sesion';
+import { DESTINO, ingresar } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { DEMO_ACCOUNT, useProfileStore } from '@/stores/profile-store';
@@ -38,7 +38,7 @@ export default function IngresarScreen() {
     setSending(true);
     try {
       const result = await ingresar(email, password);
-      router.replace(result === 'listo' ? '/home' : '/registro');
+      router.replace(DESTINO[result]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No pudimos ingresar. Intentá de nuevo.');
     } finally {

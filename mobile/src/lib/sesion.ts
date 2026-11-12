@@ -11,7 +11,14 @@ import { useProfileStore } from '@/stores/profile-store';
 // perfil despues si Supabase pide confirmar el correo antes de dar sesion
 export type DatosPendientes = { nombre?: string; handle?: string; es_artista?: boolean };
 
-export type ResultadoPerfil = 'listo' | 'sin_perfil';
+export type ResultadoPerfil = 'listo' | 'sin_perfil' | 'suspendida';
+
+/** A dónde va cada resultado al entrar. */
+export const DESTINO: Record<ResultadoPerfil, '/home' | '/registro' | '/suspendida'> = {
+  listo: '/home',
+  sin_perfil: '/registro',
+  suspendida: '/suspendida',
+};
 
 function traducirErrorAuth(message: string) {
   if (/invalid login credentials/i.test(message)) return 'El correo o la contraseña no coinciden.';
@@ -34,7 +41,7 @@ export async function cargarMiPerfil(): Promise<ResultadoPerfil> {
     const perfil = await obtenerMiPerfil();
     const store = useProfileStore.getState();
     store.setProfile(aPerfilDeLaApp(perfil, store.isDemo ? undefined : store.profile));
-    return 'listo';
+    return perfil.suspendida ? 'suspendida' : 'listo';
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return 'sin_perfil';
     throw error;
