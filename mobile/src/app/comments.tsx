@@ -1,22 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  FadeOutLeft,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HojaInferior, ManijaHoja, TituloHoja } from '@/components/bottom-sheet';
 import { Avatar } from '@/components/avatar';
+import { alerta } from '@/components/dialogo';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@/components/skeleton';
@@ -31,6 +32,42 @@ import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
 type CommentColor = 'terracota' | 'verde' | 'mostaza' | 'taupe';
+
+// La estrella del me gusta de un comentario: salta un poco al marcarla
+function EstrellaComentario({ liked }: { liked: boolean }) {
+  const escala = useSharedValue(1);
+  const primera = useRef(true);
+  useEffect(() => {
+    if (primera.current) {
+      primera.current = false;
+      return;
+    }
+    if (liked) {
+      escala.value = withSequence(
+        withTiming(1.45, { duration: 110, easing: Easing.out(Easing.quad) }),
+        withSpring(1, { damping: 8, stiffness: 260 }),
+      );
+    } else {
+      escala.value = withSequence(withTiming(0.8, { duration: 90 }), withSpring(1, { damping: 12 }));
+    }
+  }, [escala, liked]);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }));
+  return (
+    <Animated.View style={estilo}>
+      <Ionicons name={liked ? 'star' : 'star-outline'} size={16} color={liked ? colors.gold : colors.stone[700]} />
+    </Animated.View>
+  );
+}
+
+// Al abrir la hoja los comentarios entran de a uno, de arriba hacia abajo.
+// Despues, uno nuevo sube solo, sin esperar a nadie
+const entradaComentario = (index: number, escalonar: boolean) =>
+  FadeInDown.delay(escalonar ? Math.min(index, 8) * 55 : 0)
+    .springify()
+    .damping(15)
+    .stiffness(170);
+const salidaComentario = FadeOutLeft.duration(200);
+const reacomodo = LinearTransition.springify().damping(18);
 
 type Reply = {
   id: string;
@@ -385,7 +422,7 @@ export default function ComentariosScreen() {
   const remove = (item: Item) => {
     const cuantos = 1 + (item.parentId ? 0 : item.repliesTotal);
     const extraReplies = cuantos > 1 ? ` También se borran sus ${cuantos - 1} respuestas.` : '';
-    Alert.alert('Borrar comentario', `No se puede deshacer.${extraReplies}`, [
+    alerta('Borrar comentario', `No se puede deshacer.${extraReplies}`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Borrar',
@@ -396,7 +433,7 @@ export default function ComentariosScreen() {
               { id: item.id, cuantos, padre: item.parentId },
               {
                 onSuccess: () => setDelta((value) => value - cuantos),
-                onError: (cause) => Alert.alert('No se pudo borrar', cause.message),
+                onError: (cause) => alerta('No se pudo borrar', cause.message),
               },
             );
             return;
@@ -412,7 +449,7 @@ export default function ComentariosScreen() {
           );
         },
       },
-    ]);
+    ], { icono: 'trash-outline' });
   };
 
   const toggleLike = (item: Item) => {
@@ -433,9 +470,18 @@ export default function ComentariosScreen() {
     const resultado = await intentar(() => api.cargarRespuestas(item.id));
     setLoadingReplies(null);
     if (!resultado.ok) {
-      Alert.alert('No pudimos cargar las respuestas', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
+      alerta('No pudimos cargar las respuestas', mensajeDeError(resultado.error, 'Intentá de nuevo.'));
     }
   };
+
+  // El escalonado es solo para la primera tanda: lo que llega despues entra al toque
+  const [escalonar, setEscalonar] = useState(true);
+  const hayItems = items.length > 0;
+  useEffect(() => {
+    if (!hayItems || !escalonar) return undefined;
+    const timer = setTimeout(() => setEscalonar(false), 700);
+    return () => clearTimeout(timer);
+  }, [escalonar, hayItems]);
 
   const renderItem = (item: Item, size: number) => (
     <View className="flex-row gap-3">
@@ -476,11 +522,7 @@ export default function ComentariosScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Me gusta, ${item.likes}`}
         className="items-center gap-0.5 pt-1">
-        <Ionicons
-          name={item.liked ? 'star' : 'star-outline'}
-          size={16}
-          color={item.liked ? colors.gold : colors.stone[700]}
-        />
+        <EstrellaComentario liked={item.liked} />
         <Text className="text-meta text-stone-600">{item.likes}</Text>
       </Pressable>
     </View>
@@ -507,13 +549,24 @@ export default function ComentariosScreen() {
         </View>
       );
     }
-    return items.map((item) => (
-      <View key={item.id} className="gap-3">
+    return items.map((item, index) => (
+      <Animated.View
+        key={item.id}
+        entering={entradaComentario(index, escalonar)}
+        exiting={salidaComentario}
+        layout={reacomodo}
+        className="gap-3">
         {renderItem(item, 36)}
         {(item.replies.length > 0 || item.repliesTotal > item.replies.length) && (
-          <View className="ml-11 gap-3 border-l border-sand-300 pl-3">
-            {item.replies.map((reply) => (
-              <View key={reply.id}>{renderItem(reply, 28)}</View>
+          <Animated.View layout={reacomodo} className="ml-11 gap-3 border-l border-sand-300 pl-3">
+            {item.replies.map((reply, replyIndex) => (
+              <Animated.View
+                key={reply.id}
+                entering={entradaComentario(index + replyIndex + 1, escalonar)}
+                exiting={salidaComentario}
+                layout={reacomodo}>
+                {renderItem(reply, 28)}
+              </Animated.View>
             ))}
             {remote && item.repliesTotal > item.replies.length && (
               <Pressable
@@ -528,9 +581,9 @@ export default function ComentariosScreen() {
                 </Text>
               </Pressable>
             )}
-          </View>
+          </Animated.View>
         )}
-      </View>
+      </Animated.View>
     ));
   })();
 

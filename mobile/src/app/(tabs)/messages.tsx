@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeInDown, interpolateColor, LinearTransition, useAnimatedStyle } from 'react-native-reanimated';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { EmptyState as EstadoVacio, ErrorState } from '@/components/empty-state';
@@ -23,10 +23,79 @@ import { type Avisos, useAvisos } from '@/lib/avisos';
 import { proximoPaso, usePedidos } from '@/lib/pedidos';
 import { colorDe } from '@/lib/publicaciones';
 import { haceCuanto } from '@/lib/tiempo';
+import { haptics } from '@/lib/haptics';
+import { useIndicador } from '@/lib/use-indicador';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors, NOTE_SHADOW } from '@/theme';
 
 type Tab = 'chats' | 'comisiones' | 'notificaciones';
+// De que lado del encargo esta quien mira
+type Rol = 'me-piden' | 'pedi';
+
+// Las filas entran de a una, apenas escalonadas, en vez de aparecer todas de golpe
+const entrada = (index: number) =>
+  FadeInDown.delay(Math.min(index, 8) * 45)
+    .springify()
+    .damping(18)
+    .stiffness(190);
+
+const ROLES: Record<Rol, { label: string; icono: keyof typeof Ionicons.glyphMap; vacio: string }> = {
+  'me-piden': {
+    label: 'Me encargaron',
+    icono: 'color-palette-outline',
+    vacio: 'Cuando alguien te encargue una obra, la seguís desde acá.',
+  },
+  pedi: {
+    label: 'Mis pedidos',
+    icono: 'bag-handle-outline',
+    vacio: 'Lo que le pidas a un artista aparece acá cuando te cotice.',
+  },
+};
+
+// Separa lo que me encargan como artista de lo que yo pido. Cada lado
+// muestra cuantos esperan algo de quien mira
+function SelectorRol({
+  rol,
+  onChange,
+  pendientes,
+}: {
+  rol: Rol;
+  onChange: (rol: Rol) => void;
+  pendientes: Record<Rol, number>;
+}) {
+  const opciones: Rol[] = ['me-piden', 'pedi'];
+  const indicador = useIndicador(2, opciones.indexOf(rol));
+  return (
+    <View className="mb-4 flex-row rounded-2xl bg-sand-50 p-1" style={NOTE_SHADOW}>
+      <View onLayout={indicador.onLayout} pointerEvents="none" style={StyleSheet.absoluteFill} />
+      <Animated.View pointerEvents="none" className="rounded-xl bg-ink" style={indicador.estilo} />
+      {opciones.map((opcion) => {
+        const activo = opcion === rol;
+        return (
+          <Pressable
+            key={opcion}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activo }}
+            onPress={() => {
+              if (!activo) haptics.select();
+              onChange(opcion);
+            }}
+            className="flex-1 flex-row items-center justify-center gap-2 py-2.5">
+            <Ionicons name={ROLES[opcion].icono} size={16} color={activo ? colors.sand[50] : colors.stone[800]} />
+            <Text className={activo ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo font-medium text-stone-800'}>
+              {ROLES[opcion].label}
+            </Text>
+            {pendientes[opcion] > 0 && (
+              <View className="h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1">
+                <Text className="text-meta font-bold text-sand-50">{pendientes[opcion]}</Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 function openNotification(item: AppNotification) {
   useCommissionsStore.getState().markNotificationRead(item.id);
@@ -90,9 +159,9 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
         const last = consulta.ultimo_mensaje;
         const unread = consulta.no_leidos > 0;
         return (
+          <Animated.View key={consulta.id} entering={entrada(index)} layout={LinearTransition.springify().damping(18)}>
           <Pressable
             accessibilityRole="button"
-            key={consulta.id}
             onPress={() => router.push({ pathname: '/chat/[id]', params: { id: consulta.id } })}
             className={
               index < consultas.length - 1
@@ -120,6 +189,7 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
               )}
             </View>
           </Pressable>
+          </Animated.View>
         );
       })}
       {bandeja.hasNextPage && (
@@ -134,10 +204,12 @@ function ChatsApi({ matches }: { matches: (...texts: string[]) => boolean }) {
 }
 
 // Los pedidos de la API (GET /pedidos), del mas nuevo al mas viejo
-function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }) {
+function ComisionesApi({ matches, rol }: { matches: (...texts: string[]) => boolean; rol: Rol | null }) {
   const pedidos = usePedidos(true);
-  const lista = (pedidos.data?.pages.flatMap((page) => page.items) ?? []).filter((p) =>
-    matches(p.soy === 'cliente' ? p.artista.nombre : p.cliente.nombre, p.descripcion),
+  const lista = (pedidos.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    (p) =>
+      (rol === null || (rol === 'pedi' ? p.soy === 'cliente' : p.soy === 'artista')) &&
+      matches(p.soy === 'cliente' ? p.artista.nombre : p.cliente.nombre, p.descripcion),
   );
 
   if (pedidos.isPending) {
@@ -151,17 +223,22 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
     return <ErrorState onRetry={() => pedidos.refetch()} />;
   }
   if (lista.length === 0) {
-    return <EmptyState icon="document-text-outline" text="Tus encargos aparecen acá cuando un artista te cotiza." />;
+    return (
+      <EmptyState
+        icon={rol ? ROLES[rol].icono : 'document-text-outline'}
+        text={rol ? ROLES[rol].vacio : 'Tus encargos aparecen acá cuando un artista te cotiza.'}
+      />
+    );
   }
   return (
     <View className="gap-3">
-      {lista.map((pedido) => {
+      {lista.map((pedido, index) => {
         const otro = pedido.soy === 'cliente' ? pedido.artista : pedido.cliente;
         const paso = proximoPaso(pedido);
         return (
+          <Animated.View key={pedido.id} entering={entrada(index)} layout={LinearTransition.springify().damping(18)}>
           <Pressable
             accessibilityRole="button"
-            key={pedido.id}
             onPress={() => router.push({ pathname: '/comision/[id]', params: { id: pedido.id } })}
             className="gap-2 rounded-2xl bg-sand-50 p-4 active:bg-sand-200"
             style={NOTE_SHADOW}>
@@ -185,6 +262,7 @@ function ComisionesApi({ matches }: { matches: (...texts: string[]) => boolean }
               <Text className="text-meta font-semibold text-ink">{colones(pedido.monto_total)}</Text>
             </View>
           </Pressable>
+          </Animated.View>
         );
       })}
       {pedidos.hasNextPage && (
@@ -210,31 +288,37 @@ function NotisApi({ estado }: { estado: Avisos }) {
   }
   if (avisos.length === 0) {
     return (
-      <EmptyState icon="notifications-outline" text="Estás al día: no hay mensajes sin leer ni encargos esperándote." />
+      <EmptyState icon="notifications-outline" text="Todavía no hay avisos. Acá van a aparecer los mensajes y los encargos que te esperan." />
     );
   }
   return (
     <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
       {avisos.map((aviso, index) => (
-        <Pressable
-          accessibilityRole="button"
-          key={aviso.id}
-          onPress={aviso.ir}
-          className={
-            index < avisos.length - 1
-              ? 'flex-row items-center gap-3 border-b border-sand-300 py-3'
-              : 'flex-row items-center gap-3 py-3'
-          }>
-          <Avatar initial={aviso.quien.charAt(0).toUpperCase()} color={colorDe(aviso.handle)} />
-          <View className="flex-1">
-            <Text className="text-cuerpo text-ink">
-              <Text className="font-semibold">{aviso.quien}</Text>
-              {aviso.id.startsWith('chat-') ? ` ${aviso.texto}` : `: ${aviso.texto}`}
-            </Text>
-            <Text className="text-meta text-stone-600">{haceCuanto(aviso.cuando)}</Text>
-          </View>
-          <Ionicons name={aviso.icono} size={18} color={colors.accent.DEFAULT} />
-        </Pressable>
+        <Animated.View key={aviso.id} entering={entrada(index)} layout={LinearTransition.springify().damping(18)}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={aviso.ir}
+            className={
+              index < avisos.length - 1
+                ? 'flex-row items-center gap-3 border-b border-sand-300 py-3'
+                : 'flex-row items-center gap-3 py-3'
+            }>
+            <View style={{ opacity: aviso.nuevo ? 1 : 0.6 }}>
+              <Avatar initial={aviso.quien.charAt(0).toUpperCase()} color={colorDe(aviso.handle)} />
+            </View>
+            <View className="flex-1">
+              <Text className={aviso.nuevo ? 'text-cuerpo text-ink' : 'text-cuerpo text-stone-700'}>
+                <Text className="font-semibold">{aviso.quien}</Text>
+                {aviso.id.startsWith('chat-') ? ` ${aviso.texto}` : `: ${aviso.texto}`}
+              </Text>
+              <Text className="text-meta text-stone-600">{haceCuanto(aviso.cuando)}</Text>
+            </View>
+            <View className="items-center gap-1.5">
+              <Ionicons name={aviso.icono} size={18} color={aviso.nuevo ? colors.accent.DEFAULT : colors.stone[500]} />
+              {aviso.nuevo && <View className="h-2 w-2 rounded-full bg-accent" />}
+            </View>
+          </Pressable>
+        </Animated.View>
       ))}
     </View>
   );
@@ -293,7 +377,31 @@ export default function MensajesScreen() {
     ]);
     setRefrescando(false);
   };
-  const unreadNotifications = isDemo ? notifications.filter((item) => !item.read).length : avisos.lista.length;
+  const unreadNotifications = isDemo ? notifications.filter((item) => !item.read).length : avisos.pendientes;
+
+  // Cuantos encargos de cada lado esperan algo de quien mira. Quien no es
+  // artista y nunca recibio un encargo ve una sola lista, sin selector
+  const isArtist = useProfileStore((state) => state.profile.isArtist);
+  const roles = isDemo
+    ? commissions.map((item) => ({ rol: item.myRole === 'cliente' ? 'pedi' : 'me-piden', mio: nextStepOf(item).mine }) as const)
+    : (pedidosApi.data?.pages.flatMap((page) => page.items) ?? []).map(
+        (p) => ({ rol: p.soy === 'cliente' ? 'pedi' : 'me-piden', mio: proximoPaso(p).mio }) as const,
+      );
+  const pendientesPorRol: Record<Rol, number> = {
+    'me-piden': roles.filter((r) => r.rol === 'me-piden' && r.mio).length,
+    pedi: roles.filter((r) => r.rol === 'pedi' && r.mio).length,
+  };
+  const conSelector = isArtist || roles.some((r) => r.rol === 'me-piden');
+  const [rolElegido, setRolElegido] = useState<Rol | null>(null);
+  // Por defecto, el lado donde hay algo esperando; si no, el del artista
+  const rol: Rol | null = conSelector
+    ? (rolElegido ??
+      (pendientesPorRol['me-piden'] === 0 && pendientesPorRol.pedi > 0 ? 'pedi' : isArtist ? 'me-piden' : 'pedi'))
+    : null;
+  const commissionsDelRol = commissionList.filter(
+    (item) => rol === null || (rol === 'pedi' ? item.myRole === 'cliente' : item.myRole !== 'cliente'),
+  );
+  const indicadorTabs = useIndicador(3, ['chats', 'comisiones', 'notificaciones'].indexOf(tab));
 
   const toggleSearch = () => {
     setSearching((value) => !value);
@@ -345,9 +453,9 @@ export default function MensajesScreen() {
                 const commission = commissions.find((item) => item.id === chat.commissionId);
                 const last = chat.messages.at(-1);
                 return (
+                  <Animated.View key={chat.id} entering={entrada(index)}>
                   <Pressable
                     accessibilityRole="button"
-                    key={chat.id}
                     onPress={() => router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
                     className={
                       index < chatList.length - 1
@@ -375,31 +483,38 @@ export default function MensajesScreen() {
                       {chat.unread > 0 && <View className="h-2.5 w-2.5 rounded-full bg-accent" />}
                     </View>
                   </Pressable>
+                  </Animated.View>
                 );
               })}
             </View>
           ))}
 
-        {tab === 'comisiones' && !isDemo && <ComisionesApi matches={matches} />}
+        {tab === 'comisiones' && rol && (
+          <SelectorRol rol={rol} onChange={setRolElegido} pendientes={pendientesPorRol} />
+        )}
+
+        {tab === 'comisiones' && !isDemo && <ComisionesApi key={rol ?? 'todos'} matches={matches} rol={rol} />}
 
         {tab === 'comisiones' &&
           isDemo &&
-          (commissionList.length === 0 ? (
+          (commissionsDelRol.length === 0 ? (
             <EmptyState
-              icon="document-text-outline"
+              icon={rol ? ROLES[rol].icono : 'document-text-outline'}
               text={
                 normalizedQuery
                   ? 'No hay comisiones con esa búsqueda.'
-                  : 'Cuando pidas o recibas un encargo, lo seguís desde acá.'
+                  : rol
+                    ? ROLES[rol].vacio
+                    : 'Cuando pidas o recibas un encargo, lo seguís desde acá.'
               }
             />
           ) : (
-            commissionList.map((item) => {
+            commissionsDelRol.map((item, index) => {
               const step = nextStepOf(item);
               return (
+                <Animated.View key={`${rol}-${item.id}`} entering={entrada(index)}>
                 <Pressable
                   accessibilityRole="button"
-                  key={item.id}
                   onPress={() => router.push({ pathname: '/comision/[id]', params: { id: item.id } })}
                   className="mb-3 gap-2 rounded-2xl bg-sand-50 p-4"
                   style={NOTE_SHADOW}>
@@ -428,6 +543,7 @@ export default function MensajesScreen() {
                     )}
                   </View>
                 </Pressable>
+                </Animated.View>
               );
             })
           ))}
@@ -441,9 +557,9 @@ export default function MensajesScreen() {
           ) : (
             <View className="rounded-2xl bg-sand-50 px-4" style={NOTE_SHADOW}>
               {notificationList.map((item, index) => (
+                <Animated.View key={item.id} entering={entrada(index)}>
                 <Pressable
                   accessibilityRole="button"
-                  key={item.id}
                   onPress={() => openNotification(item)}
                   className={
                     index < notificationList.length - 1
@@ -468,6 +584,7 @@ export default function MensajesScreen() {
                     {!item.read && <View className="h-2.5 w-2.5 rounded-full bg-accent" />}
                   </View>
                 </Pressable>
+                </Animated.View>
               ))}
             </View>
           ))}
@@ -507,16 +624,17 @@ export default function MensajesScreen() {
         )}
 
         <View className="mx-5 mb-4 flex-row rounded-full bg-ink p-1">
+          <View onLayout={indicadorTabs.onLayout} pointerEvents="none" style={StyleSheet.absoluteFill} />
+          <Animated.View pointerEvents="none" className="rounded-full bg-sand-50" style={indicadorTabs.estilo} />
           {tabs.map((item) => (
             <Pressable
               accessibilityRole="button"
               key={item.id}
-              onPress={() => setTab(item.id)}
-              className={
-                tab === item.id
-                  ? 'flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-sand-50 py-2'
-                  : 'flex-1 flex-row items-center justify-center gap-1.5 py-2'
-              }>
+              onPress={() => {
+                if (item.id !== tab) haptics.select();
+                setTab(item.id);
+              }}
+              className="flex-1 flex-row items-center justify-center gap-1.5 py-2">
               <Text className={tab === item.id ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo text-sand-200'}>
                 {item.label}
               </Text>

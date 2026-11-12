@@ -65,8 +65,12 @@ function editarEnFeeds(data: FeedData | undefined, id: string, cambio: (p: Publi
 // Suma o resta al contador de comentarios de una publicacion en los feeds
 // cargados, para que la tarjeta quede al dia sin volver a pedir el feed
 export function ajustarComentarios(queryClient: QueryClient, id: string, delta: number) {
-  queryClient.setQueriesData<FeedData>({ queryKey: ['feed'] }, (data) =>
-    editarEnFeeds(data, id, (p) => ({ ...p, comentarios_total: Math.max(0, p.comentarios_total + delta) })),
+  const cambio = (p: Publicacion) => ({ ...p, comentarios_total: Math.max(0, p.comentarios_total + delta) });
+  queryClient.setQueriesData<FeedData>({ queryKey: ['feed'] }, (data) => editarEnFeeds(data, id, cambio));
+  // Y en las galerias de perfil cargadas (la propia incluida)
+  queryClient.setQueriesData<FeedData>(
+    { predicate: (query) => query.queryKey[0] === 'artista' && query.queryKey[2] === 'publicaciones' },
+    (data) => editarEnFeeds(data, id, cambio),
   );
 }
 

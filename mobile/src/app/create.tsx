@@ -84,6 +84,8 @@ export default function CrearScreen() {
       setPaso('publicando');
       await crearPublicacion({ texto: caption.trim(), medios: [id] });
       await queryClient.invalidateQueries({ queryKey: ['feed'] });
+      // La galeria del perfil propio tambien la muestra
+      queryClient.invalidateQueries({ queryKey: ['artista', profile.handle, 'publicaciones'] });
       haptics.success();
       permitirSalida();
       router.back();

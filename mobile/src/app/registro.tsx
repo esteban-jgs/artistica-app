@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { alerta } from '@/components/dialogo';
 import { CampoClave } from '@/components/formulario';
 import { ApiError, isBackendConfigured } from '@/lib/api';
 import { intentar, mensajeDeError } from '@/lib/intentar';
+import { irALaRaiz } from '@/lib/navegar';
 import { cerrarSesion, completarPerfil, crearCuenta, datosPendientes } from '@/lib/sesion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
@@ -120,7 +122,7 @@ export default function RegistroScreen() {
   const submitLocal = () => {
     register({ name: name.trim(), handle, isArtist });
     clearAccount();
-    router.replace('/home');
+    irALaRaiz('/home');
   };
 
   const submitRemote = async () => {
@@ -132,7 +134,7 @@ export default function RegistroScreen() {
         es_artista: isArtist,
       });
       if (!hasSession) {
-        Alert.alert(
+        alerta(
           'Confirmá tu correo',
           `Te mandamos un enlace a ${email.trim()}. Cuando lo abras, ingresá con tu correo y contraseña.`,
         );
@@ -149,7 +151,7 @@ export default function RegistroScreen() {
       }
       throw cause;
     }
-    router.replace('/home');
+    irALaRaiz('/home');
   };
 
   const submit = async () => {

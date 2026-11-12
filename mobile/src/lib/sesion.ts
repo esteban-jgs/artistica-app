@@ -3,6 +3,7 @@ import { aPerfilDeLaApp, hacerseArtista, obtenerMiPerfil, registrarPerfil } from
 import { reiniciarVistas } from '@/lib/metricas';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
+import { useAvisosStore } from '@/stores/avisos-store';
 import { useCommissionsStore } from '@/stores/commissions-store';
 import { useLibraryStore } from '@/stores/library-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -86,5 +87,6 @@ export async function cerrarSesion() {
   reiniciarVistas();
   // Guardados y me gusta llevan nombres de artistas: no quedan en el telefono de la cuenta anterior
   useLibraryStore.getState().clear();
+  useAvisosStore.getState().clear();
   useProfileStore.getState().signIn();
 }

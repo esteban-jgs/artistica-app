@@ -2,12 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
-import { Alert, Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
+import { alerta } from '@/components/dialogo';
 import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
+import { irALaRaiz } from '@/lib/navegar';
 import { cerrarSesion } from '@/lib/sesion';
 import { useLibraryStore } from '@/stores/library-store';
 import { usePreferenciasStore } from '@/stores/preferencias-store';
@@ -125,16 +127,16 @@ export default function AjustesScreen() {
   const isDemo = useProfileStore((state) => state.isDemo);
 
   const signOut = () =>
-    Alert.alert('Cerrar sesión', `¿Salir de @${profile.handle}?`, [
+    alerta('Cerrar sesión', `¿Salir de @${profile.handle}?`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: () => {
-          cerrarSesion().finally(() => router.replace('/'));
+          cerrarSesion().finally(() => irALaRaiz('/'));
         },
       },
-    ]);
+    ], { icono: 'log-out-outline' });
 
   return (
     <View className="flex-1 bg-sand-100">

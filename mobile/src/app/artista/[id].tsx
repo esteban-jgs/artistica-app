@@ -232,13 +232,16 @@ function ArtistaApi({ handle }: { handle: string }) {
     image: post.image,
     caption: post.caption,
     obraId: post.remote?.obraId ?? undefined,
+    comentarios: post.comments,
   }));
   const featured = portfolio.slice(0, FEATURED_COUNT);
   const listaObras = obras.data?.pages.flatMap((page) => page.items) ?? [];
   const activos = (servicios.data?.pages.flatMap((page) => page.items) ?? []).filter((s) => s.activo);
   const loSigo = social.data?.lo_sigo ?? false;
 
-  const openObra = (item: { image: string; caption?: string; obraId?: string }) =>
+  // Las publicaciones abren con sus comentarios; las obras del catalogo no tienen
+  const openObra = (item: { id?: string; image: string; caption?: string; obraId?: string }) => {
+    const publicacion = item.id ? portfolio.find((p) => p.id === item.id) : undefined;
     router.push({
       pathname: '/ver-obra',
       params: {
@@ -247,8 +250,10 @@ function ArtistaApi({ handle }: { handle: string }) {
         authorName: datos?.nombre,
         authorHandle: handle,
         ...(item.obraId ? { obraId: item.obraId } : {}),
+        ...(publicacion ? { postId: publicacion.id, comentarios: String(publicacion.comentarios), remote: '1' } : {}),
       },
     });
+  };
 
   // Abre la consulta (F11): sobre un servicio, o en general si no se elige ninguno
   const solicitar = (servicio?: Servicio) =>

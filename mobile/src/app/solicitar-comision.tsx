@@ -101,6 +101,11 @@ export default function SolicitarComisionScreen() {
       sendRemote();
       return;
     }
+    // Con cuenta real y sin artista no se arma una consulta de mentira en el telefono
+    if (!isDemo) {
+      setError('No pudimos identificar al artista. Abrí su perfil y consultale desde ahí.');
+      return;
+    }
     // Crea el pedido en estado "consulta" con la idea y el post de
     // referencia, si quedo adjunto. El presupuesto lo propone el artista
     // en la cotizacion, no el cliente aca: evita anclar el precio a la baja.

@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HojaInferior, ManijaHoja } from '@/components/bottom-sheet';
+import { alerta } from '@/components/dialogo';
 import { useBottomSheet } from '@/lib/use-bottom-sheet';
+import { useLibraryStore } from '@/stores/library-store';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -19,7 +21,10 @@ export default function OpcionesPublicacionScreen() {
   const dragGesture = sheet.drag(handleClose);
 
   const handleHide = () => {
-    hidePost(postId);
+    // En la demo se saca de la lista de ejemplo; con cuenta real se recuerda
+    // en el telefono y los feeds dejan de mostrarla
+    if (isDemo) hidePost(postId);
+    else useLibraryStore.getState().hide(postId);
     handleClose();
   };
 
@@ -32,7 +37,7 @@ export default function OpcionesPublicacionScreen() {
     const message = authorName
       ? `Vamos a revisar la publicación de ${authorName}.`
       : 'Vamos a revisar esta publicación.';
-    Alert.alert('Gracias', message, [{ text: 'Listo', onPress: handleClose }]);
+    alerta('Gracias', message, [{ text: 'Listo', onPress: handleClose }]);
   };
 
   return (

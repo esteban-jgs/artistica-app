@@ -2,17 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { alerta } from '@/components/dialogo';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { AccionesFormulario } from '@/components/formulario';
 import { Image } from '@/components/image';
@@ -199,14 +192,14 @@ export default function MisObrasScreen() {
 
   const fallo = (cause: Error) => {
     haptics.error();
-    Alert.alert('No se pudo guardar', cause.message);
+    alerta('No se pudo guardar', cause.message);
   };
 
   const cambiarEstado = (obra: Obra) => {
     if (obra.estado === 'vendida') return;
     // Pasar a la venta exige precio: si no tiene, se queda en exhibicion
     if (obra.estado === 'exhibicion' && !obra.precio) {
-      Alert.alert('Falta el precio', 'Para ponerla a la venta, creala de nuevo con su precio.');
+      alerta('Falta el precio', 'Para ponerla a la venta, creala de nuevo con su precio.');
       return;
     }
     const estado = obra.estado === 'disponible' ? 'exhibicion' : 'disponible';
@@ -291,7 +284,7 @@ export default function MisObrasScreen() {
                     <Pressable
                       accessibilityRole="button"
                       onPress={() =>
-                        Alert.alert('Borrar obra', `"${obra.titulo}" deja de aparecer en tu galería.`, [
+                        alerta('Borrar obra', `"${obra.titulo}" deja de aparecer en tu galería.`, [
                           { text: 'Cancelar', style: 'cancel' },
                           {
                             text: 'Borrar',
