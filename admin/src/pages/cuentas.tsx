@@ -111,11 +111,14 @@ export function Cuentas() {
                   {ordenados.map((c) => (
                     <tr key={c.id} aria-selected={c.id === elegidaId} className={c.id === elegidaId ? 'elegida' : ''}>
                       <td>
-                        <button type="button" className="fila-boton" onClick={() => elegir(c.id)}>
-                          {c.nombre}
-                          <span className="solo-lector">: ver la cuenta</span>
-                        </button>
-                        <span className="persona-handle">@{c.handle}</span>
+                        {/* Nombre y usuario en dos lineas, como en el resto del panel */}
+                        <div className="persona">
+                          <button type="button" className="fila-boton" onClick={() => elegir(c.id)}>
+                            {c.nombre}
+                            <span className="solo-lector">: ver la cuenta</span>
+                          </button>
+                          <span className="persona-handle">@{c.handle}</span>
+                        </div>
                       </td>
                       <td>{rol(c)}</td>
                       <td>{fecha(c.created_at)}</td>
