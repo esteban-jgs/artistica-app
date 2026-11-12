@@ -1,32 +1,24 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values (.value) are mutable refs by design, not React-compiler-managed state; this screen mutates several of them from gesture/timing callbacks. */
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Pressable,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Image } from '@/components/image';
 import { confirmarDescarte, useConfirmarSalida } from '@/lib/confirmar-salida';
 import { abrirConsulta } from '@/lib/consultas';
 import { haptics } from '@/lib/haptics';
+import { useBottomSheet } from '@/lib/use-bottom-sheet';
 import { type Party, useCommissionsStore } from '@/stores/commissions-store';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
@@ -46,27 +38,11 @@ export default function SolicitarComisionScreen() {
   const isDemo = useProfileStore((state) => state.isDemo);
   const remote = !isDemo && Boolean(artistId);
   const queryClient = useQueryClient();
-  const { height: windowHeight } = useWindowDimensions();
-  const sheetHeight = Math.round(windowHeight * 0.65);
-
-  const backdropOpacity = useSharedValue(0);
-  const sheetTranslateY = useSharedValue(sheetHeight);
-
-  useEffect(() => {
-    backdropOpacity.value = withTiming(1, { duration: 220 });
-    sheetTranslateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable refs, not reactive deps
-  }, []);
+  const sheet = useBottomSheet(0.65);
+  const { sheetHeight, backdropStyle, sheetStyle, close: handleClose } = sheet;
 
   const [idea, setIdea] = useState('');
   const [consultaId, setConsultaId] = useState<string | null>(null);
-
-  const handleClose = () => {
-    backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
-      if (finished) runOnJS(router.back)();
-    });
-  };
 
   // Lo escrito no se pierde sin preguntar: ni con la X, ni tocando afuera, ni
   // arrastrando la hoja, ni con el atras del sistema
@@ -75,8 +51,7 @@ export default function SolicitarComisionScreen() {
   const intentarCerrar = () => {
     if (sucio) {
       // Si la arrastraron para cerrarla, vuelve a su lugar mientras se pregunta
-      sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-      backdropOpacity.value = withTiming(1, { duration: 200 });
+      sheet.restore();
     }
     confirmarDescarte(
       sucio,
@@ -88,26 +63,7 @@ export default function SolicitarComisionScreen() {
     );
   };
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sheetTranslateY.value }],
-  }));
-
-  const dragGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      const nextY = Math.max(0, event.translationY);
-      sheetTranslateY.value = nextY;
-      backdropOpacity.value = interpolate(nextY, [0, sheetHeight], [1, 0], 'clamp');
-    })
-    .onEnd((event) => {
-      const shouldDismiss = event.translationY > 36 || event.velocityY > 700;
-      if (shouldDismiss) {
-        runOnJS(intentarCerrar)();
-      } else {
-        sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-        backdropOpacity.value = withTiming(1, { duration: 200 });
-      }
-    });
+  const dragGesture = sheet.drag(intentarCerrar);
 
   const [referenceAttached, setReferenceAttached] = useState(Boolean(postImage));
   const createConsulta = useCommissionsStore((state) => state.createConsulta);

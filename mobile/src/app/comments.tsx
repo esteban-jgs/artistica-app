@@ -1,7 +1,6 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values (.value) are mutable refs by design, not React-compiler-managed state; this screen mutates several of them from gesture/timing callbacks. */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,15 +13,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -34,6 +26,7 @@ import { type Comentario, type Respuesta, useComentarios } from '@/lib/comentari
 import { haptics } from '@/lib/haptics';
 import { aHandle, colorDe } from '@/lib/publicaciones';
 import { haceCuanto } from '@/lib/tiempo';
+import { useBottomSheet } from '@/lib/use-bottom-sheet';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
 
@@ -258,28 +251,13 @@ const INITIAL_COMMENTS: Comment[] = [
 
 export default function ComentariosScreen() {
   const { height: windowHeight } = useWindowDimensions();
-  const sheetHeight = Math.round(windowHeight * 0.75);
+  const sheet = useBottomSheet(0.75);
+  const { sheetHeight, backdropStyle, sheetStyle, close: handleClose } = sheet;
   // En Android la hoja sube sobre el teclado y se achica para seguir entrando
   const altoTeclado = useAltoTeclado();
   const altoVisible = altoTeclado ? Math.min(sheetHeight, windowHeight - altoTeclado - 48) : sheetHeight;
 
-  const backdropOpacity = useSharedValue(0);
-  const sheetTranslateY = useSharedValue(sheetHeight);
-
-  useEffect(() => {
-    backdropOpacity.value = withTiming(1, { duration: 220 });
-    sheetTranslateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable refs, not reactive deps
-  }, []);
-
   const [draft, setDraft] = useState('');
-
-  const handleClose = () => {
-    backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
-      if (finished) runOnJS(router.back)();
-    });
-  };
 
   // Lo escrito no se pierde sin preguntar: ni con la X, ni tocando afuera, ni
   // arrastrando la hoja, ni con el atras del sistema
@@ -288,8 +266,7 @@ export default function ComentariosScreen() {
   const intentarCerrar = () => {
     if (sucio) {
       // Si la arrastraron para cerrarla, vuelve a su lugar mientras se pregunta
-      sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-      backdropOpacity.value = withTiming(1, { duration: 200 });
+      sheet.restore();
     }
     confirmarDescarte(
       sucio,
@@ -301,29 +278,7 @@ export default function ComentariosScreen() {
     );
   };
 
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sheetTranslateY.value }],
-  }));
-
-  // Dragging the handle down even a little (small distance or a quick
-  // flick) dismisses the sheet entirely instead of requiring a full
-  // drag to the bottom of the screen.
-  const dragGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      const nextY = Math.max(0, event.translationY);
-      sheetTranslateY.value = nextY;
-      backdropOpacity.value = interpolate(nextY, [0, sheetHeight], [1, 0], 'clamp');
-    })
-    .onEnd((event) => {
-      const shouldDismiss = event.translationY > 36 || event.velocityY > 700;
-      if (shouldDismiss) {
-        runOnJS(intentarCerrar)();
-      } else {
-        sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-        backdropOpacity.value = withTiming(1, { duration: 200 });
-      }
-    });
+  const dragGesture = sheet.drag(intentarCerrar);
 
   const params = useLocalSearchParams<{ postId?: string; authorHandle?: string; total?: string; remote?: string }>();
   const postId = params.postId ?? '';

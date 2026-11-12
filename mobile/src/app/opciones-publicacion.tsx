@@ -1,19 +1,11 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values (.value) are mutable refs by design, not React-compiler-managed state; this screen mutates several of them from gesture/timing callbacks. */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
-import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useBottomSheet } from '@/lib/use-bottom-sheet';
 import { usePostsStore } from '@/stores/posts-store';
 import { useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -22,45 +14,10 @@ export default function OpcionesPublicacionScreen() {
   const { postId, authorName } = useLocalSearchParams<{ postId: string; authorName?: string }>();
   const hidePost = usePostsStore((state) => state.hidePost);
   const isDemo = useProfileStore((state) => state.isDemo);
-  const { height: windowHeight } = useWindowDimensions();
-  const sheetHeight = Math.round(windowHeight * 0.35);
+  const sheet = useBottomSheet(0.35);
+  const { sheetHeight, backdropStyle, sheetStyle, close: handleClose } = sheet;
 
-  const backdropOpacity = useSharedValue(0);
-  const sheetTranslateY = useSharedValue(sheetHeight);
-
-  useEffect(() => {
-    backdropOpacity.value = withTiming(1, { duration: 220 });
-    sheetTranslateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- shared values are stable refs, not reactive deps
-  }, []);
-
-  const handleClose = () => {
-    backdropOpacity.value = withTiming(0, { duration: 160 });
-    sheetTranslateY.value = withTiming(sheetHeight, { duration: 220, easing: Easing.in(Easing.cubic) }, (finished) => {
-      if (finished) runOnJS(router.back)();
-    });
-  };
-
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sheetTranslateY.value }],
-  }));
-
-  const dragGesture = Gesture.Pan()
-    .onUpdate((event) => {
-      const nextY = Math.max(0, event.translationY);
-      sheetTranslateY.value = nextY;
-      backdropOpacity.value = interpolate(nextY, [0, sheetHeight], [1, 0], 'clamp');
-    })
-    .onEnd((event) => {
-      const shouldDismiss = event.translationY > 36 || event.velocityY > 700;
-      if (shouldDismiss) {
-        runOnJS(handleClose)();
-      } else {
-        sheetTranslateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
-        backdropOpacity.value = withTiming(1, { duration: 200 });
-      }
-    });
+  const dragGesture = sheet.drag(handleClose);
 
   const handleHide = () => {
     hidePost(postId);
