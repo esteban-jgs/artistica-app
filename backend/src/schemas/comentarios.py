@@ -61,6 +61,7 @@ def _campos(detalle: RespuestaDetalle) -> dict:
         "created_at": comentario.created_at,
         "me_gusta_total": detalle.me_gusta_total,
         "mi_me_gusta": detalle.mi_me_gusta,
+        "puedo_borrar": detalle.puedo_borrar,
         "respondiendo_a": (
             None
             if detalle.respondiendo_a is None
@@ -81,6 +82,8 @@ class RespuestaComentario(BaseModel):
     me_gusta_total: int
     # Nulo sin token
     mi_me_gusta: bool | None
+    # Falso sin token. Es la regla del dominio: el autor o el artista de la publicacion
+    puedo_borrar: bool
     # Nulo en un comentario de primer nivel
     respondiendo_a: PerfilEtiquetado | None
 
