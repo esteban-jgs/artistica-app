@@ -1,0 +1,88 @@
+# Capturas del manual de usuario: bienvenida y recorrido de la clienta (Andrea).
+# Usa los datos de la semilla; no cambia nada: no envía, no paga ni reporta
+appId: com.artistica.mobile
+name: M1 Capturas de la clienta
+---
+- runFlow: ../subflujos/abrir-app.yaml
+- takeScreenshot: capturas/manual/2-1-bienvenida
+# Sin volver a abrir la app: cada arranque en desarrollo puede fallar
+- runFlow: ../subflujos/datos-ingreso.yaml
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/2-3-inicio
+
+# 3.2 Comentarios con una respuesta: la Miku de otoño de Valeria
+- scrollUntilVisible:
+    element: ".*Terminé la Miku de otoño.*"
+    direction: DOWN
+    timeout: 40000
+# Con al menos un comentario: "arriba" tambien alcanza a la publicacion anterior
+- tapOn:
+    text: "Comentarios, [1-9].*"
+    above: ".*Terminé la Miku de otoño.*"
+- extendedWaitUntil:
+    visible: "Agregá un comentario…"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/3-2-comentarios
+- tapOn: Cerrar comentarios
+
+# 3.10 Reportar una copia, eligiendo al artista original (sin enviar)
+- scrollUntilVisible:
+    element: "Opciones de la publicación"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Opciones de la publicación"
+    index: 0
+- tapOn: Reportar publicación
+- tapOn: "Copia la obra de otra persona"
+- tapOn: Buscar al artista original
+- inputText: vale
+# La API en Render puede estar despertando
+- extendedWaitUntil:
+    visible: "Elegir a Valeria.*"
+    timeout: 90000
+- tapOn: "Elegir a Valeria.*"
+- hideKeyboard
+- takeScreenshot: capturas/manual/3-10-reporte-copia
+- tapOn: Cancelar
+- tapOn:
+    text: "Descartar.*"
+    optional: true
+
+# 3.1 Perfil de una artista con servicios y reseñas
+# La barra se esconde al bajar por el feed: un gesto corto hacia arriba la trae
+- swipe:
+    start: 50%, 40%
+    end: 50%, 55%
+- waitForAnimationToEnd
+- tapOn: Explorar
+- tapOn: Buscar artistas u obras
+- inputText: Valeria
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Valeria Mora"
+    timeout: 30000
+- tapOn:
+    text: "Valeria Mora"
+    index: 0
+- extendedWaitUntil:
+    visible: "Solicitar"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/3-1-perfil-artista
+- tapOn: Reseñas
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/3-1b-resenas
+- back
+
+# 3.3 Chat de una consulta
+- tapOn: Mensajes
+- tapOn: Chats
+# Andrea tiene dos chats con Diego: el de Yuumi es la consulta sin cotizar
+- tapOn: ".*Diego Solano, CONSULTA.*"
+- extendedWaitUntil:
+    visible: ".*Yuumi.*"
+    timeout: 30000
+- takeScreenshot: capturas/manual/3-3-chat
+# El encargo, el pago y editar perfil siguen en M1b-cliente-encargo.yaml

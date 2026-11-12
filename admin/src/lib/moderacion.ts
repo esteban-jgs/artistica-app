@@ -2,13 +2,13 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api, esUuid, idSeguro } from './api';
 import type {
   Analitica,
+  CuentaDetalle,
   EstadoReporte,
   EventoPasarela,
   MensajeModeracion,
-  ObraPublica,
   Pagina,
   Pedido,
-  PublicacionPublica,
+  PerfilCuenta,
   Reporte,
   ResolucionDisputa,
   ResolucionReporte,
@@ -69,21 +69,6 @@ export const useMensajes = (id: string | undefined) =>
     enabled: esUuid(id),
   });
 
-/** Contenido publico para ver lo reportado. Un 404 es que ya se retiro o no existe. */
-export const useObra = (id: string | null | undefined) =>
-  useQuery({
-    queryKey: ['contenido', 'obra', id],
-    queryFn: ({ signal }) => api<ObraPublica>(`/obras/${idSeguro(id ?? undefined)}`, { signal }),
-    enabled: esUuid(id),
-  });
-
-export const usePublicacion = (id: string | null | undefined) =>
-  useQuery({
-    queryKey: ['contenido', 'publicacion', id],
-    queryFn: ({ signal }) => api<PublicacionPublica>(`/publicaciones/${idSeguro(id ?? undefined)}`, { signal }),
-    enabled: esUuid(id),
-  });
-
 /** Para el inicio: solo importa si hay pendientes y cuantos, hasta un tope. */
 export const useConteo = (ruta: string, extra: Record<string, string> = {}) =>
   useQuery({
@@ -121,3 +106,37 @@ export const useAnalitica = (desde: string, hasta: string) =>
   });
 
 export const rutaCsvPedidos = (desde: string, hasta: string) => `/admin/analitica/pedidos.csv${consulta({ desde, hasta })}`;
+
+/** Cuentas por handle o nombre, de la más nueva a la más vieja. Por correo no: vive en Supabase Auth. */
+export const useCuentas = (termino: string) =>
+  useInfiniteQuery({
+    queryKey: ['moderacion', 'cuentas', termino],
+    queryFn: ({ pageParam, signal }) =>
+      api<Pagina<PerfilCuenta>>(`/moderacion/cuentas${consulta({ q: termino, tamano: String(TAMANO), cursor: pageParam })}`, { signal }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima) => ultima.siguiente_cursor,
+    enabled: termino.length >= 2,
+  });
+
+export const useCuenta = (id: string | null) =>
+  useQuery({
+    queryKey: ['moderacion', 'cuenta', id],
+    queryFn: ({ signal }) => api<CuentaDetalle>(`/moderacion/cuentas/${idSeguro(id ?? undefined)}`, { signal }),
+    enabled: esUuid(id),
+  });
+
+export function useSuspension(id: string) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: ({ suspender, motivo }: { suspender: boolean; motivo?: string }) =>
+      api<PerfilCuenta>(`/moderacion/cuentas/${idSeguro(id)}/suspension`, {
+        method: suspender ? 'POST' : 'DELETE',
+        body: suspender ? { motivo } : motivo ? { motivo } : undefined,
+      }),
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['moderacion'] }),
+  });
+}
+
+/** URL firmada y corta del archivo final de un pedido en disputa (E14). */
+export const descargaFinal = (pedidoId: string, entregableId: string) =>
+  api<{ url: string; expira_en: string }>(`/moderacion/pedidos/${idSeguro(pedidoId)}/entregables/${idSeguro(entregableId)}/descarga`);

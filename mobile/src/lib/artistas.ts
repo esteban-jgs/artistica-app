@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { api } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
-import type { ImagenPublica, Pagina, Publicacion } from '@/lib/publicaciones';
+import { type ImagenPublica, type Pagina, type Publicacion, TERMINO_MINIMO } from '@/lib/publicaciones';
 
 // Respuestas de la API (schemas/perfiles.py, social.py y catalogo.py)
 export type PerfilPublico = {
@@ -19,6 +19,23 @@ export type PerfilPublico = {
 
 // foto_url: lote 14b. Opcional para los datos de la demo, que no la traen
 export type PerfilResumido = { handle: string; nombre: string; verificado: boolean; es_artista: boolean; foto_url?: string | null };
+
+// GET /buscar/artistas: por nombre o @usuario. La usan Explorar y reportar
+export const buscarArtistas = (termino: string, signal?: AbortSignal) =>
+  api<Pagina<PerfilResumido>>(`/buscar/artistas?q=${encodeURIComponent(termino)}`, { signal });
+
+// Solo artistas, y solo desde la cantidad minima de letras de cualquier busqueda
+export function useArtistasBuscados(termino: string, enabled: boolean, cuantos = 5) {
+  const busqueda = termino.trim();
+  const activa = enabled && busqueda.length >= TERMINO_MINIMO;
+  const consulta = useQuery({
+    queryKey: ['buscar', 'artistas', busqueda],
+    queryFn: ({ signal }) => buscarArtistas(busqueda, signal),
+    enabled: activa,
+  });
+  const artistas = activa ? (consulta.data?.items ?? []).filter((p) => p.es_artista).slice(0, cuantos) : [];
+  return { activa, artistas, cargando: activa && consulta.isFetching, error: activa && consulta.isError };
+}
 
 export type ResumenSocial = { seguidores: number; siguiendo: number; lo_sigo: boolean | null };
 

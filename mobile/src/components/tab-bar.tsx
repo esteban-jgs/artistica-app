@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/immutability -- this React-Compiler-oriented rule doesn't understand Reanimated's mutable shared values, which are intentionally mutated from gesture worklets below (and passed as props to share them between components). This project doesn't run the React Compiler, so the rule's assumption doesn't apply. */
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -7,9 +6,12 @@ import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GlassSurface } from '@/components/glass-surface';
+import { BurbujaAtajo, FantasmaAtajo, SUBIDA_FANTASMA } from '@/components/guia-atajo-publicar';
+import { Surface } from '@/components/surface';
 import { haptics } from '@/lib/haptics';
 import { navBarVisibility } from '@/lib/nav-visibility';
+import { usePreferenciasCargadas, usePreferenciasStore } from '@/stores/preferencias-store';
+import { useProfileStore } from '@/stores/profile-store';
 import { colors, PILL_SHADOW } from '@/theme';
 import Animated, {
   Easing,
@@ -75,13 +77,15 @@ function HomeTabButton({
 }) {
   const resetPlus = () => {
     'worklet';
-    armed.value = false;
-    holding.value = withTiming(0, { duration: 150 });
-    dragY.value = withTiming(0, { duration: 150 });
+    armed.set(false);
+    holding.set(withTiming(0, { duration: 150 }));
+    dragY.set(withTiming(0, { duration: 150 }));
   };
 
   const openCreate = () => {
     resetPlus();
+    // Quien ya uso el atajo no necesita la guia
+    usePreferenciasStore.getState().marcarAtajoVisto();
     haptics.tap();
     router.push('/create');
   };
@@ -100,12 +104,12 @@ function HomeTabButton({
   const holdAndDrag = Gesture.Pan()
     .activateAfterLongPress(HOLD_DELAY)
     .onStart(() => {
-      holding.value = withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) });
+      holding.set(withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) }));
     })
     .onUpdate((event) => {
       const next = Math.min(0, event.translationY);
-      dragY.value = next;
-      armed.value = next < -DRAG_TRIGGER;
+      dragY.set(next);
+      armed.set(next < -DRAG_TRIGGER);
     })
     .onEnd(() => {
       if (armed.value) {
@@ -164,6 +168,13 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   };
 
   const activeRoute = state.routes[state.index];
+  // La guia del atajo: una vez, a artistas, en el inicio, y solo despues de
+  // leer del telefono si ya la vieron
+  const isArtist = useProfileStore((s) => s.profile.isArtist);
+  const preferenciasCargadas = usePreferenciasCargadas();
+  const vioAtajo = usePreferenciasStore((s) => s.vioAtajoPublicar);
+  const marcarAtajoVisto = usePreferenciasStore((s) => s.marcarAtajoVisto);
+  const mostrarGuia = preferenciasCargadas && !vioAtajo && isArtist && activeRoute.name === 'home';
   const bottomOffset = BOTTOM_MARGIN + insets.bottom;
   const homeIndex = state.routes.findIndex((route) => route.name === 'home');
   const plusLeft = PILL_PADDING + homeIndex * (ITEM_SIZE + ITEM_GAP) + ITEM_SIZE / 2 - PLUS_SIZE / 2;
@@ -173,16 +184,16 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const indicatorX = useSharedValue(state.index * (ITEM_SIZE + ITEM_GAP));
 
   useEffect(() => {
-    indicatorX.value = withSpring(state.index * (ITEM_SIZE + ITEM_GAP), {
+    indicatorX.set(withSpring(state.index * (ITEM_SIZE + ITEM_GAP), {
       damping: 28,
       stiffness: 220,
-    });
+    }));
 
     // Only the Home feed drives navBarVisibility (it's a module-level
     // value shared across screens). Force it back on when leaving Home
     // so it can't get stuck hidden on a tab with no scroll handler for it.
     if (activeRoute.name !== 'home') {
-      navBarVisibility.value = withTiming(1, { duration: 200 });
+      navBarVisibility.set(withTiming(1, { duration: 200 }));
     }
   }, [state.index, indicatorX, activeRoute.name]);
 
@@ -277,6 +288,15 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         },
         visibilityStyle,
       ]}>
+      {mostrarGuia && (
+        <BurbujaAtajo
+          ancho={state.routes.length * ITEM_SIZE + (state.routes.length - 1) * ITEM_GAP + PILL_PADDING * 2}
+          punta={plusLeft + PLUS_SIZE / 2}
+          // Deja libre el lugar por donde sube el "+" fantasma
+          separacion={-PLUS_REST_TOP + SUBIDA_FANTASMA + 14}
+          onEntendido={marcarAtajoVisto}
+        />
+      )}
       <View style={PILL_SHADOW}>
         <Animated.View
           pointerEvents="none"
@@ -299,9 +319,11 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           </View>
         </Animated.View>
 
-        <GlassSurface radius={32} style={pillStyle}>
+        <Surface radius={32} style={pillStyle}>
           {pillContent}
-        </GlassSurface>
+        </Surface>
+
+        {mostrarGuia && <FantasmaAtajo left={plusLeft} top={PLUS_REST_TOP} size={PLUS_SIZE} />}
       </View>
     </Animated.View>
   );

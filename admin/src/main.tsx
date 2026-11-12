@@ -15,7 +15,8 @@ import { Disputas } from './pages/disputas';
 import { Ingresar } from './pages/ingresar';
 import { Inicio } from './pages/inicio';
 import { Reportes } from './pages/reportes';
-import { Cuentas, ErrorDeRuta, NoEncontrada, Pagos } from './pages/simples';
+import { Cuentas } from './pages/cuentas';
+import { ErrorDeRuta, NoEncontrada, Pagos } from './pages/simples';
 
 const cliente = new QueryClient({
   defaultOptions: {

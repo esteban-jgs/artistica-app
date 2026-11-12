@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { haptics } from '@/lib/haptics';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { prepararImagen, subirImagen } from '@/lib/medios';
 import { aPerfilDeLaApp, ponerFoto, quitarFoto } from '@/lib/perfiles';
 import { useProfileStore } from '@/stores/profile-store';
@@ -44,17 +45,17 @@ export function FotoPerfil() {
       return;
     }
     setOcupado('subiendo');
-    try {
+    const resultado = await intentar(async () => {
       const uri = await prepararImagen({ uri: foto.uri, width: foto.width, height: foto.height });
-      const medioId = await subirImagen(uri);
-      const perfil = await ponerFoto(medioId);
-      setProfile(aPerfilDeLaApp(perfil, profile));
+      return ponerFoto(await subirImagen(uri));
+    });
+    setOcupado(null);
+    if (resultado.ok) {
+      setProfile(aPerfilDeLaApp(resultado.valor, profile));
       haptics.success();
-    } catch (causa) {
+    } else {
       haptics.error();
-      setError(causa instanceof Error ? causa.message : 'No pudimos cambiar la foto. Intentá de nuevo.');
-    } finally {
-      setOcupado(null);
+      setError(mensajeDeError(resultado.error, 'No pudimos cambiar la foto. Intentá de nuevo.'));
     }
   };
 
@@ -72,13 +73,10 @@ export function FotoPerfil() {
             return;
           }
           setOcupado('quitando');
-          try {
-            setProfile(aPerfilDeLaApp(await quitarFoto(), profile));
-          } catch (causa) {
-            setError(causa instanceof Error ? causa.message : 'No pudimos quitar la foto. Intentá de nuevo.');
-          } finally {
-            setOcupado(null);
-          }
+          const resultado = await intentar(quitarFoto);
+          setOcupado(null);
+          if (resultado.ok) setProfile(aPerfilDeLaApp(resultado.valor, profile));
+          else setError(mensajeDeError(resultado.error, 'No pudimos quitar la foto. Intentá de nuevo.'));
         },
       },
     ]);
@@ -96,20 +94,20 @@ export function FotoPerfil() {
       </View>
       <View className="flex-row gap-4">
         <Pressable accessibilityRole="button" onPress={elegir} disabled={ocupado !== null} hitSlop={6}>
-          <Text className="text-sm font-semibold text-accent-dark">
+          <Text className="text-cuerpo font-semibold text-accent-dark">
             {ocupado === 'subiendo' ? 'Subiendo…' : profile.photo ? 'Cambiar foto' : 'Elegir foto'}
           </Text>
         </Pressable>
         {profile.photo && (
           <Pressable accessibilityRole="button" onPress={quitar} disabled={ocupado !== null} hitSlop={6}>
-            <Text className="text-sm font-semibold text-stone-800">{ocupado === 'quitando' ? 'Quitando…' : 'Quitar'}</Text>
+            <Text className="text-cuerpo font-semibold text-stone-800">{ocupado === 'quitando' ? 'Quitando…' : 'Quitar'}</Text>
           </Pressable>
         )}
       </View>
       {error ? (
-        <Text className="text-center text-sm text-accent-dark">{error}</Text>
+        <Text className="text-center text-cuerpo text-accent-dark">{error}</Text>
       ) : (
-        <Text className="text-center text-xs text-stone-700">La foto se guarda apenas la elegís.</Text>
+        <Text className="text-center text-meta text-stone-700">La foto se guarda apenas la elegís.</Text>
       )}
     </View>
   );

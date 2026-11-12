@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Skeleton } from '@/components/skeleton';
 import { type ListaSocial, type PerfilResumido, useListaSocial } from '@/lib/artistas';
 import { colorDe } from '@/lib/publicaciones';
@@ -23,7 +23,7 @@ export default function SeguidoresScreen() {
   const params = useLocalSearchParams<{ handle: string; lista?: ListaSocial }>();
   const lista: ListaSocial = params.lista === 'siguiendo' ? 'siguiendo' : 'seguidores';
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { bottom } = useSafeAreaInsets();
   const query = useListaSocial(params.handle, lista);
   const perfiles = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -83,10 +83,10 @@ export default function SeguidoresScreen() {
             <Avatar initial={item.nombre.charAt(0).toUpperCase()} color={colorDe(item.handle)} size={40} uri={item.foto_url} />
             <View className="flex-1">
               <View className="flex-row items-center gap-1">
-                <Text className="text-sm font-semibold text-ink">{item.nombre}</Text>
+                <Text className="text-cuerpo font-semibold text-ink">{item.nombre}</Text>
                 {item.verificado && <Ionicons name="checkmark-circle" size={14} color={colors.accent.DEFAULT} />}
               </View>
-              <Text className="text-xs text-stone-700">
+              <Text className="text-meta text-stone-700">
                 @{item.handle}
                 {item.es_artista ? ' · Artista' : ''}
               </Text>
@@ -96,19 +96,19 @@ export default function SeguidoresScreen() {
         )}
       />
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>
+            <Text className="text-destacado font-semibold" style={{ color }}>
               {TITULOS[lista]}
             </Text>
             <View style={{ width: 24 }} />
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }

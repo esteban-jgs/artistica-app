@@ -118,16 +118,16 @@ export default function CrearScreen() {
   const header = (
     <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
       <Pressable accessibilityRole="button" onPress={() => router.back()} disabled={paso !== null}>
-        <Text className="text-base text-stone-800">Cancelar</Text>
+        <Text className="text-destacado text-stone-800">Cancelar</Text>
       </Pressable>
-      <Text className="text-base font-semibold text-ink">Nueva obra</Text>
+      <Text className="text-destacado font-semibold text-ink">Nueva obra</Text>
       {profile.isArtist ? (
         <Pressable
           accessibilityRole="button"
           onPress={publish}
           disabled={!canPublish}
           className={canPublish ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'}>
-          <Text className="text-sm font-semibold text-sand-50">Publicar</Text>
+          <Text className="text-cuerpo font-semibold text-sand-50">Publicar</Text>
         </Pressable>
       ) : (
         <View style={{ width: 70 }} />
@@ -175,27 +175,27 @@ export default function CrearScreen() {
               {paso !== null && (
                 <View className="absolute inset-0 items-center justify-center gap-3 bg-ink/55">
                   <ActivityIndicator color={colors.sand[50]} />
-                  <Text className="text-sm font-semibold text-sand-50">{PASOS[paso]}</Text>
+                  <Text className="text-cuerpo font-semibold text-sand-50">{PASOS[paso]}</Text>
                 </View>
               )}
             </Pressable>
           ) : (
             <View className="items-center gap-3 rounded-2xl border border-dashed border-stone-500 bg-sand-50 px-6 py-10">
               <Ionicons name="image-outline" size={28} color={colors.stone[700]} />
-              <Text className="text-base font-semibold text-ink">Muestra tu creatividad</Text>
-              <Text className="text-sm text-stone-700">Subí una foto de tu obra</Text>
+              <Text className="text-destacado font-semibold text-ink">Muestra tu creatividad</Text>
+              <Text className="text-cuerpo text-stone-700">Subí una foto de tu obra</Text>
               <View className="flex-row gap-2">
                 <Pressable
                   accessibilityRole="button"
                   onPress={pickFromLibrary}
                   className="rounded-full bg-sand-200 px-4 py-2">
-                  <Text className="text-sm font-medium text-ink">Galería</Text>
+                  <Text className="text-cuerpo font-medium text-ink">Galería</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   onPress={pickFromCamera}
                   className="rounded-full bg-sand-200 px-4 py-2">
-                  <Text className="text-sm font-medium text-ink">Cámara</Text>
+                  <Text className="text-cuerpo font-medium text-ink">Cámara</Text>
                 </Pressable>
               </View>
             </View>
@@ -211,17 +211,17 @@ export default function CrearScreen() {
               maxLength={CAPTION_MAX}
               editable={paso === null}
               multiline
-              className="border-b border-sand-300 pb-3 text-base text-ink"
+              className="border-b border-sand-300 pb-3 text-destacado text-ink"
             />
             {foto && caption.trim() === '' && (
-              <Text className="text-xs text-stone-700">Escribí una línea para poder publicar.</Text>
+              <Text className="text-meta text-stone-700">Escribí una línea para poder publicar.</Text>
             )}
           </View>
 
           {error && (
             <View className="flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3">
               <Ionicons name="alert-circle-outline" size={18} color={colors.accent.DEFAULT} />
-              <Text className="flex-1 text-sm text-accent-dark">{error}</Text>
+              <Text className="flex-1 text-cuerpo text-accent-dark">{error}</Text>
             </View>
           )}
 
@@ -230,7 +230,7 @@ export default function CrearScreen() {
           {isDemo && (
             <>
               <View className="gap-2">
-                <Text className="text-xs font-semibold uppercase text-stone-700">Categoría</Text>
+                <Text className="text-meta font-semibold uppercase text-stone-700">Categoría</Text>
                 <View className="flex-row flex-wrap gap-2">
                   {CATEGORIES.map((item) => (
                     <Pressable
@@ -240,7 +240,7 @@ export default function CrearScreen() {
                       className={
                         item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'
                       }>
-                      <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                      <Text className={item === category ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                         {item}
                       </Text>
                     </Pressable>
@@ -251,8 +251,8 @@ export default function CrearScreen() {
               <View className="flex-row items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3">
                 <Ionicons name="lock-closed-outline" size={18} color={colors.accent.DEFAULT} />
                 <View className="flex-1">
-                  <Text className="text-sm font-semibold text-ink">Abierto a comisiones</Text>
-                  <Text className="text-xs text-stone-700">Muestra el badge en esta obra</Text>
+                  <Text className="text-cuerpo font-semibold text-ink">Abierto a comisiones</Text>
+                  <Text className="text-meta text-stone-700">Muestra el badge en esta obra</Text>
                 </View>
                 <Switch
                   value={openToCommissions}

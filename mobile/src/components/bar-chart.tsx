@@ -31,13 +31,13 @@ export function BarChart({
   return (
     <View className="gap-2">
       <View className="h-5 flex-row items-center justify-between">
-        <Text className="text-xs text-stone-700">
+        <Text className="text-meta text-stone-700">
           {shown ? `${shown.detail ?? shown.label}: ` : 'Máximo: '}
           <Text className="font-semibold text-ink">
             {shown ? shown.value : max} {unit}
           </Text>
         </Text>
-        <Text className="text-xs text-stone-700">Total {total}</Text>
+        <Text className="text-meta text-stone-700">Total {total}</Text>
       </View>
 
       <View
@@ -73,7 +73,7 @@ export function BarChart({
 
       <View className="flex-row">
         {data.map((d, index) => (
-          <Text key={`${d.label}-${index}-eje`} className="flex-1 text-center text-[10px] text-stone-700" numberOfLines={1}>
+          <Text key={`${d.label}-${index}-eje`} className="flex-1 text-center text-meta text-stone-700" numberOfLines={1}>
             {index % labelEvery === 0 ? d.label : ''}
           </Text>
         ))}

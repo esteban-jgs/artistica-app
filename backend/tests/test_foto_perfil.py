@@ -13,6 +13,7 @@ from src.models import (
     Comentario,
     EstadoMedia,
     EstadoObra,
+    Job,
     MediaAsset,
     Obra,
     Profile,
@@ -307,3 +308,32 @@ async def test_10_moderacion_retira_la_foto(
     r = await cliente.delete(f"{API}/perfiles/yo/foto")
     assert r.status_code == 200
     assert r.json()["foto_url"] is None
+
+
+async def test_11_borrar_por_medios_la_foto_de_perfil_deja_el_avatar_nulo(
+    cliente, sesion_api, autenticar_como, almacenamiento_falso
+):
+    perfil = await _publico(sesion_api, autenticar_como)
+    medio_id = await _subir(cliente, almacenamiento_falso)
+    assert (await _poner(cliente, medio_id)).json()["foto_url"] is not None
+
+    r = await cliente.delete(f"{API}/medios/{medio_id}")
+    assert r.status_code == 204, r.text
+
+    assert (await _medio(sesion_api, medio_id)).deleted_at is not None
+    perfil = await sesion_api.get(Profile, perfil.id, populate_existing=True)
+    assert perfil.avatar_medio_id is None
+    assert (await cliente.get(f"{API}/perfiles/yo")).json()["foto_url"] is None
+
+
+async def test_12_los_trabajos_de_ia_de_un_medio_usan_los_intentos_de_ia(
+    cliente, sesion_api, autenticar_como, almacenamiento_falso
+):
+    await _publico(sesion_api, autenticar_como)
+    medio_id = await _subir(cliente, almacenamiento_falso)
+
+    stmt = select(Job).where(Job.payload["medio_id"].as_string() == str(medio_id))
+    trabajos = {t.type: t for t in (await sesion_api.execute(stmt)).scalars()}
+    assert trabajos["moderar_medio"].max_attempts == 8
+    # La miniatura sigue con el valor por defecto
+    assert trabajos["generate_thumbnail"].max_attempts == 3

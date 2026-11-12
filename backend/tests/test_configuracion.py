@@ -4,8 +4,10 @@ import pytest
 import sentry_sdk
 from pydantic import ValidationError
 
-from src.core.config import Settings
+from src.core.config import Settings, settings
 from src.core.sentry import configurar_sentry
+from src.ia.fabrica import construir_proveedor_ia
+from src.ia.falsa import ProveedorIAFalso
 
 OBLIGATORIAS = {
     "DATABASE_URL": "postgresql+psycopg://u:p@localhost:5432/artistica",
@@ -155,3 +157,24 @@ def test_10_url_publica_de_la_api_es_opcional_y_valida():
     s = _settings(URL_PUBLICA_API="https://artistica-api.onrender.com")
     assert s.URL_PUBLICA_API is not None
     assert "URL_PUBLICA_API" in _falla(URL_PUBLICA_API="no es una url")
+
+
+def test_11_intentos_de_ia_y_umbral_de_duplicado_tienen_defecto_y_limites():
+    s = _settings()
+    assert s.IA_INTENTOS_MAXIMOS == 8
+    assert s.UMBRAL_HASH_DUPLICADO == 8
+    assert "IA_INTENTOS_MAXIMOS" in _falla(IA_INTENTOS_MAXIMOS=0)
+    assert "UMBRAL_HASH_DUPLICADO" in _falla(UMBRAL_HASH_DUPLICADO=33)
+    assert "UMBRAL_HASH_DUPLICADO" in _falla(UMBRAL_HASH_DUPLICADO=-1)
+    assert _settings(UMBRAL_HASH_DUPLICADO=0).UMBRAL_HASH_DUPLICADO == 0
+
+
+def test_12_la_fabrica_de_ia_rechaza_la_falsa_en_produccion(monkeypatch):
+    for entorno in ("production", "prod"):
+        monkeypatch.setattr(settings, "ENVIRONMENT", entorno)
+        with pytest.raises(ValueError, match="produccion"):
+            construir_proveedor_ia("falsa")
+
+    for entorno in ("dev", "demo"):
+        monkeypatch.setattr(settings, "ENVIRONMENT", entorno)
+        assert isinstance(construir_proveedor_ia("falsa"), ProveedorIAFalso)

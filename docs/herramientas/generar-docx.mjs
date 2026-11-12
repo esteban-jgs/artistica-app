@@ -1,7 +1,8 @@
 // Genera la documentacion oficial en Word a partir del Markdown de docs/.
 // Uso: npm run generar -- [entrada.md] [salida.docx]
 // Cubre el subconjunto de Markdown que usa la documentacion: portada, titulos
-// de nivel 2 a 4, parrafos con negrita y codigo, listas, tablas y separadores.
+// de nivel 2 a 4, parrafos con negrita y codigo, listas, tablas, separadores e
+// imagenes en linea propia: ![Figura 1: pie](ruta relativa al Markdown).
 // "## Índice" se reemplaza por una tabla de contenido de Word; para llenarla
 // con los numeros de pagina hay que correr despues actualizar-indice.ps1.
 
@@ -14,6 +15,7 @@ import {
   Document,
   Footer,
   HeadingLevel,
+  ImageRun,
   LevelFormat,
   LineRuleType,
   Packer,
@@ -52,6 +54,10 @@ const INTERLINEADO = 276; // 1.15 lineas
 
 // Carta con margenes de una pulgada: 12240 menos 2 por 1440
 const ANCHO_UTIL = 9360;
+// Tope de una imagen, en pixeles a 96 ppp: el ancho util (6,5") y 5,4" de
+// alto, para que una captura del telefono deje lugar al pie y al texto
+const IMAGEN_ANCHO = 624;
+const IMAGEN_ALTO = 520;
 
 // Texto en linea: **negrita** y `codigo`
 function tramos(texto, base = {}) {
@@ -65,6 +71,51 @@ function tramos(texto, base = {}) {
     }
     return new TextRun({ ...base, text: parte });
   });
+}
+
+// Ancho y alto de un PNG o un JPG leyendo su cabecera, sin dependencias
+function medidas(buffer) {
+  if (buffer.readUInt32BE(0) === 0x89504e47) return { tipo: "png", ancho: buffer.readUInt32BE(16), alto: buffer.readUInt32BE(20) };
+  if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let i = 2;
+    while (i < buffer.length) {
+      const marca = buffer[i + 1];
+      const largo = buffer.readUInt16BE(i + 2);
+      // SOF0 a SOF15, salvo DHT (C4), JPG (C8) y DAC (CC)
+      if (marca >= 0xc0 && marca <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marca)) {
+        return { tipo: "jpg", alto: buffer.readUInt16BE(i + 5), ancho: buffer.readUInt16BE(i + 7) };
+      }
+      i += 2 + largo;
+    }
+  }
+  throw new Error("Formato de imagen no soportado");
+}
+
+// Imagen centrada y su pie de figura debajo, siempre en la misma pagina
+function figura(pie, ruta) {
+  const datos = readFileSync(resolve(dirname(entrada), ruta));
+  const { tipo, ancho, alto } = medidas(datos);
+  const escala = Math.min(1, IMAGEN_ANCHO / ancho, IMAGEN_ALTO / alto);
+  return [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      keepNext: true,
+      spacing: { before: 120, after: 60 },
+      children: [
+        new ImageRun({
+          type: tipo,
+          data: datos,
+          transformation: { width: Math.round(ancho * escala), height: Math.round(alto * escala) },
+          altText: { title: pie, description: pie, name: pie },
+        }),
+      ],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 240 },
+      children: [new TextRun({ text: pie, italics: true, size: TAM_TABLA, color: TINTA_SUAVE })],
+    }),
+  ];
 }
 
 function celdas(linea) {
@@ -226,6 +277,9 @@ function cuerpo(lineas) {
           children: tramos(t.replace(/^\d+\.\s/, "")),
         }),
       );
+    } else if (/^!\[[^\]]*\]\([^)]+\)$/.test(t)) {
+      const [, pie, ruta] = t.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      bloque.push(...figura(pie, ruta));
     } else if (t.startsWith("```")) {
       i++;
       while (i < lineas.length && !lineas[i].trim().startsWith("```")) {
@@ -270,7 +324,7 @@ const estiloIndice = (id, sangria, negrita) => ({
 
 const documento = new Document({
   creator: "Brian José Zeledón Esquivel y Esteban Granados Sibaja",
-  title: `${titulo}, documentación del proyecto`,
+  title: titulo,
   features: { updateFields: true },
   styles: {
     default: {
@@ -330,7 +384,7 @@ const documento = new Document({
             new Paragraph({
               alignment: AlignmentType.RIGHT,
               children: [
-                new TextRun({ text: `${titulo}, ${entrega}    `, size: TAM_PIE, color: TINTA_SUAVE }),
+                new TextRun({ text: `${entrega ? `${titulo}, ${entrega}` : titulo}    `, size: TAM_PIE, color: TINTA_SUAVE }),
                 new TextRun({ children: [PageNumber.CURRENT], size: TAM_PIE, color: TINTA_SUAVE }),
               ],
             }),

@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBackground, useCorkScroll } from '@/components/app-background';
 import { Avatar } from '@/components/avatar';
-import { GlassHeader, useGlassHeaderOffset } from '@/components/glass-header';
+import { FloatingHeader, useFloatingHeaderOffset } from '@/components/floating-header';
 import { Image } from '@/components/image';
 import { ErrorState } from '@/components/empty-state';
 import { ResenaPedido } from '@/components/resena-pedido';
@@ -67,7 +67,7 @@ const STEP_ORDER: CommissionStatus[] = STEPS.map((step) => step.status);
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-3 rounded-2xl bg-sand-50 p-4">
-      <Text className="text-xs font-semibold uppercase text-stone-700">{title}</Text>
+      <Text className="text-meta font-semibold uppercase text-stone-700">{title}</Text>
       {children}
     </View>
   );
@@ -76,8 +76,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <View className="flex-row items-center justify-between">
-      <Text className="text-sm text-stone-800">{label}</Text>
-      <Text className={strong ? 'text-sm font-bold text-ink' : 'text-sm text-ink'}>{value}</Text>
+      <Text className="text-cuerpo text-stone-800">{label}</Text>
+      <Text className={strong ? 'text-cuerpo font-bold text-ink' : 'text-cuerpo text-ink'}>{value}</Text>
     </View>
   );
 }
@@ -106,7 +106,7 @@ function Timeline({ commission }: { commission: Commission }) {
                   <Ionicons name={done ? 'checkmark' : 'close'} size={14} color={colors.sand[50]} />
                 ) : (
                   <Text
-                    className={current ? 'text-[11px] font-bold text-sand-50' : 'text-[11px] font-bold text-stone-700'}>
+                    className={current ? 'text-meta font-bold text-sand-50' : 'text-meta font-bold text-stone-700'}>
                     {index + 1}
                   </Text>
                 )}
@@ -119,13 +119,13 @@ function Timeline({ commission }: { commission: Commission }) {
               <View className="flex-row items-center justify-between">
                 <Text
                   className={
-                    done || current || rejectedStep ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'
+                    done || current || rejectedStep ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo text-stone-700'
                   }>
                   {rejectedStep ? 'Cotización rechazada' : step.label}
                 </Text>
-                {reached && <Text className="text-[11px] text-stone-600">{relativeTime(reached.at)}</Text>}
+                {reached && <Text className="text-meta text-stone-600">{relativeTime(reached.at)}</Text>}
               </View>
-              <Text className="text-xs text-stone-700">{step.detail(commission)}</Text>
+              <Text className="text-meta text-stone-700">{step.detail(commission)}</Text>
             </View>
           </View>
         );
@@ -144,7 +144,7 @@ function Watermarked({ uri, watermark }: { uri: string; watermark: boolean }) {
       {watermark && (
         <View pointerEvents="none" className="absolute inset-0 items-center justify-center bg-ink/10">
           <Text
-            className="font-serif text-2xl italic text-sand-50"
+            className="font-serif text-encabezado italic text-sand-50"
             style={{ opacity: 0.75, transform: [{ rotate: '-24deg' }] }}>
             Artística · vista previa
           </Text>
@@ -176,7 +176,7 @@ function Stars({ value, onChange }: { value: number; onChange?: (stars: number) 
 // La version con los datos de prueba de la demo
 function ComisionDemo() {
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const { id } = useLocalSearchParams<{ id: string }>();
   const commission = useCommissionsStore((state) => state.commissions.find((item) => item.id === id));
   const rejectQuote = useCommissionsStore((state) => state.rejectQuote);
@@ -187,7 +187,7 @@ function ComisionDemo() {
   if (!commission) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-sand-100">
-        <Text className="text-sm text-stone-700">Este encargo ya no existe.</Text>
+        <Text className="text-cuerpo text-stone-700">Este encargo ya no existe.</Text>
       </SafeAreaView>
     );
   }
@@ -229,7 +229,7 @@ function ComisionDemo() {
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/pagar', params: { id: commission.id } })}
           className="items-center rounded-full bg-accent py-3.5">
-          <Text className="text-base font-semibold text-sand-50">
+          <Text className="text-destacado font-semibold text-sand-50">
             Aceptar y pagar anticipo · {formatColones(depositOf(quote))}
           </Text>
         </Pressable>
@@ -238,13 +238,13 @@ function ComisionDemo() {
             accessibilityRole="button"
             onPress={openChat}
             className="flex-1 items-center rounded-full bg-sand-50 py-3">
-            <Text className="text-sm font-semibold text-ink">Contraofertar</Text>
+            <Text className="text-cuerpo font-semibold text-ink">Contraofertar</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={confirmReject}
             className="flex-1 items-center rounded-full bg-sand-50 py-3">
-            <Text className="text-sm font-semibold text-stone-800">Rechazar</Text>
+            <Text className="text-cuerpo font-semibold text-stone-800">Rechazar</Text>
           </Pressable>
         </View>
       </View>
@@ -256,12 +256,12 @@ function ComisionDemo() {
           accessibilityRole="button"
           onPress={confirmApprove}
           className="items-center rounded-full bg-accent py-3.5">
-          <Text className="text-base font-semibold text-sand-50">
+          <Text className="text-destacado font-semibold text-sand-50">
             Aprobar y pagar saldo · {formatColones(balanceOf(quote))}
           </Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={openChat} className="items-center rounded-full bg-sand-50 py-3">
-          <Text className="text-sm font-semibold text-ink">
+          <Text className="text-cuerpo font-semibold text-ink">
             Pedir cambios
           </Text>
         </Pressable>
@@ -273,7 +273,7 @@ function ComisionDemo() {
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/cotizar', params: { id: commission.id } })}
         className="items-center rounded-full bg-accent py-3.5">
-        <Text className="text-base font-semibold text-sand-50">Enviar cotización</Text>
+        <Text className="text-destacado font-semibold text-sand-50">Enviar cotización</Text>
       </Pressable>
     );
   } else if (!isClient && commission.status === 'en_proceso') {
@@ -282,7 +282,7 @@ function ComisionDemo() {
         accessibilityRole="button"
         onPress={pickPreview}
         className="items-center rounded-full bg-accent py-3.5">
-        <Text className="text-base font-semibold text-sand-50">Entregar vista previa</Text>
+        <Text className="text-destacado font-semibold text-sand-50">Entregar vista previa</Text>
       </Pressable>
     );
   }
@@ -301,15 +301,15 @@ function ComisionDemo() {
             <View className="flex-row items-center gap-3">
               <Avatar initial={counterpart.initial} color={counterpart.color} />
               <View className="flex-1">
-                <Text className="text-xs text-stone-700">
+                <Text className="text-meta text-stone-700">
                   {isClient ? `Pedido a ${counterpart.name}` : `Encargo de ${counterpart.name}`}
                 </Text>
-                <Text className="text-base font-semibold text-ink">{commission.title}</Text>
+                <Text className="text-destacado font-semibold text-ink">{commission.title}</Text>
               </View>
               <StatusBadge status={commission.status} />
             </View>
             <View className={step.mine ? 'rounded-xl bg-accent/10 px-3 py-2' : 'rounded-xl bg-sand-100 px-3 py-2'}>
-              <Text className={step.mine ? 'text-sm font-semibold text-accent-dark' : 'text-sm text-stone-800'}>
+              <Text className={step.mine ? 'text-cuerpo font-semibold text-accent-dark' : 'text-cuerpo text-stone-800'}>
                 {step.text}
               </Text>
             </View>
@@ -322,7 +322,7 @@ function ComisionDemo() {
           {commission.previewImage && (
             <Section title={commission.status === 'completado' ? 'Entrega final' : 'Vista previa'}>
               <Watermarked uri={commission.previewImage} watermark={commission.status !== 'completado'} />
-              <Text className="text-xs text-stone-700">
+              <Text className="text-meta text-stone-700">
                 {commission.status === 'completado'
                   ? 'Archivo final liberado, sin marca de agua.'
                   : 'La marca de agua se quita cuando se aprueba y se cobra el saldo.'}
@@ -332,7 +332,7 @@ function ComisionDemo() {
 
           {quote && (
             <Section title="Cotización">
-              <Text className="text-sm text-ink">{quote.description}</Text>
+              <Text className="text-cuerpo text-ink">{quote.description}</Text>
               <View className="gap-2 border-t border-sand-300 pt-3">
                 <Row label="Entrega" value={quote.deliveryDate} />
                 <Row label="Precio total" value={formatColones(quote.price)} strong />
@@ -350,14 +350,14 @@ function ComisionDemo() {
           )}
 
           <Section title="La idea">
-            <Text className="text-sm text-ink">{commission.idea}</Text>
+            <Text className="text-cuerpo text-ink">{commission.idea}</Text>
             {commission.referenceImage && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/ver-obra', params: { image: commission.referenceImage } })}
                 className="flex-row items-center gap-3 rounded-xl bg-sand-100 p-2">
                 <Image source={{ uri: commission.referenceImage }} className="h-12 w-12 rounded-lg" />
-                <Text className="text-xs font-medium text-stone-800">Referencia adjunta</Text>
+                <Text className="text-meta font-medium text-stone-800">Referencia adjunta</Text>
               </Pressable>
             )}
           </Section>
@@ -369,16 +369,16 @@ function ComisionDemo() {
                 onChange={commission.rating ? undefined : (stars) => rate(commission.id, stars)}
               />
               {!commission.rating && (
-                <Text className="text-center text-xs text-stone-700">
+                <Text className="text-center text-meta text-stone-700">
                   Tu reseña ayuda a que otras personas confíen en {counterpart.name}.
                 </Text>
               )}
             </Section>
           )}
 
-          <View className="flex-row gap-3 rounded-2xl bg-sage/10 p-4">
+          <View className="flex-row gap-3 rounded-2xl border-l-4 border-sage bg-sand-50 p-4" style={NOTE_SHADOW}>
             <Ionicons name="shield-checkmark" size={20} color={colors.sage} />
-            <Text className="flex-1 text-xs text-ink">
+            <Text className="flex-1 text-meta text-ink">
               {isClient
                 ? 'Pago protegido: el anticipo arranca el trabajo y el saldo solo se cobra cuando aprobás la vista previa. Si algo sale mal, podés abrir una disputa.'
                 : 'Pago protegido: cobrás el anticipo al aceptar y el saldo queda autorizado desde la vista previa. Todo lo acordado en el chat sirve como evidencia.'}
@@ -389,13 +389,13 @@ function ComisionDemo() {
         {action && <View className="border-t border-sand-300 bg-sand-100 px-5 pb-2 pt-3">{action}</View>}
       </SafeAreaView>
 
-      <GlassHeader scrollY={scrollY}>
+      <FloatingHeader scrollY={scrollY}>
         {(color) => (
           <>
             <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
               <Ionicons name="chevron-back" size={24} color={color} />
             </Pressable>
-            <Text className="text-base font-semibold" style={{ color }}>
+            <Text className="text-destacado font-semibold" style={{ color }}>
               {isClient ? 'Tu pedido' : 'Encargo recibido'}
             </Text>
             <Pressable accessibilityRole="button" onPress={openChat} hitSlop={8} accessibilityLabel="Abrir chat">
@@ -403,7 +403,7 @@ function ComisionDemo() {
             </Pressable>
           </>
         )}
-      </GlassHeader>
+      </FloatingHeader>
     </View>
   );
 }
@@ -494,7 +494,7 @@ function Boton({
       {cargando ? (
         <ActivityIndicator color={tono === 'primario' ? colors.sand[50] : colors.accent.DEFAULT} />
       ) : (
-        <Text className={`text-sm font-semibold ${texto}`}>{label}</Text>
+        <Text className={`text-cuerpo font-semibold ${texto}`}>{label}</Text>
       )}
     </Pressable>
   );
@@ -503,7 +503,7 @@ function Boton({
 // Un pedido con los datos de la API. Cada parte ve solo sus acciones
 function ComisionApi({ id }: { id: string }) {
   const { scrollY, onScroll } = useCorkScroll();
-  const headerOffset = useGlassHeaderOffset();
+  const headerOffset = useFloatingHeaderOffset();
   const pedido = usePedido(id);
   const acciones = useAccionesPedido(id);
   const [motivo, setMotivo] = useState('');
@@ -549,19 +549,19 @@ function ComisionApi({ id }: { id: string }) {
     ]);
 
   const header = (
-    <GlassHeader scrollY={scrollY}>
+    <FloatingHeader scrollY={scrollY}>
       {(color) => (
         <>
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} accessibilityLabel="Volver">
             <Ionicons name="chevron-back" size={24} color={color} />
           </Pressable>
-          <Text className="text-base font-semibold" style={{ color }}>
+          <Text className="text-destacado font-semibold" style={{ color }}>
             Encargo
           </Text>
           <View style={{ width: 24 }} />
         </>
       )}
-    </GlassHeader>
+    </FloatingHeader>
   );
 
   if (!datos) {
@@ -634,78 +634,81 @@ function ComisionApi({ id }: { id: string }) {
               className="flex-1 flex-row items-center gap-3">
               <Avatar initial={otro.nombre.charAt(0).toUpperCase()} color={colorDe(otro.handle)} uri={otro.foto_url} />
               <View className="flex-1">
-                <Text className="text-xs text-stone-700">{cliente ? 'Encargo a' : 'Encargo de'}</Text>
+                <Text className="text-meta text-stone-700">{cliente ? 'Encargo a' : 'Encargo de'}</Text>
                 <Text className="font-semibold text-ink">{otro.nombre}</Text>
               </View>
             </Pressable>
             <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: estado.fondo }}>
-              <Text className="text-[11px] font-semibold uppercase" style={{ color: estado.texto }}>
+              <Text className="text-meta font-semibold uppercase" style={{ color: estado.texto }}>
                 {estado.label}
               </Text>
             </View>
           </View>
-          <Text className="text-sm text-stone-800">{datos.descripcion}</Text>
+          <Text className="text-cuerpo text-stone-800">{datos.descripcion}</Text>
           <View className="gap-1 border-t border-sand-200 pt-3">
             <View className="flex-row justify-between">
-              <Text className="text-sm text-stone-700">Total</Text>
-              <Text className="text-sm font-semibold text-ink">{colones(datos.monto_total)}</Text>
+              <Text className="text-cuerpo text-stone-700">Total</Text>
+              <Text className="text-cuerpo font-semibold text-ink">{colones(datos.monto_total)}</Text>
             </View>
             {esObra ? (
-              <Text className="text-xs text-stone-700">
+              <Text className="text-meta text-stone-700">
                 El total queda reservado y se cobra cuando el artista envía la obra.
               </Text>
             ) : (
               <>
                 <View className="flex-row justify-between">
-                  <Text className="text-sm text-stone-700">
+                  <Text className="text-cuerpo text-stone-700">
                     Anticipo ({Math.round(Number(datos.anticipo_porcentaje ?? 0))}%)
                   </Text>
-                  <Text className="text-sm text-ink">{colones(String(anticipo))}</Text>
+                  <Text className="text-cuerpo text-ink">{colones(String(anticipo))}</Text>
                 </View>
                 <View className="flex-row justify-between">
-                  <Text className="text-sm text-stone-700">
+                  <Text className="text-cuerpo text-stone-700">
                     {esEvento ? 'Saldo antes del evento' : 'Saldo al aprobar'}
                   </Text>
-                  <Text className="text-sm text-ink">{colones(String(total - anticipo))}</Text>
+                  <Text className="text-cuerpo text-ink">{colones(String(total - anticipo))}</Text>
                 </View>
               </>
             )}
             {datos.fecha_evento && (
               <View className="flex-row justify-between">
-                <Text className="text-sm text-stone-700">Fecha del evento</Text>
-                <Text className="text-sm text-ink">{fechaCorta(datos.fecha_evento)}</Text>
+                <Text className="text-cuerpo text-stone-700">Fecha del evento</Text>
+                <Text className="text-cuerpo text-ink">{fechaCorta(datos.fecha_evento)}</Text>
               </View>
             )}
             {datos.lugar_evento && (
               <View className="flex-row justify-between">
-                <Text className="text-sm text-stone-700">Lugar</Text>
-                <Text className="text-sm text-ink">{datos.lugar_evento}</Text>
+                <Text className="text-cuerpo text-stone-700">Lugar</Text>
+                <Text className="text-cuerpo text-ink">{datos.lugar_evento}</Text>
               </View>
             )}
             {datos.guia_envio && (
               <View className="flex-row justify-between">
-                <Text className="text-sm text-stone-700">Guía de envío</Text>
-                <Text className="text-sm font-semibold text-ink">{datos.guia_envio}</Text>
+                <Text className="text-cuerpo text-stone-700">Guía de envío</Text>
+                <Text className="text-cuerpo font-semibold text-ink">{datos.guia_envio}</Text>
               </View>
             )}
             {datos.fecha_entrega_estimada && (
               <View className="flex-row justify-between">
-                <Text className="text-sm text-stone-700">Entrega estimada</Text>
-                <Text className="text-sm text-ink">{fechaCorta(datos.fecha_entrega_estimada)}</Text>
+                <Text className="text-cuerpo text-stone-700">Entrega estimada</Text>
+                <Text className="text-cuerpo text-ink">{fechaCorta(datos.fecha_entrega_estimada)}</Text>
               </View>
             )}
             {!cliente && (
-              <Text className="mt-1 text-xs text-stone-700">
+              <Text className="mt-1 text-meta text-stone-700">
                 La tarifa de servicio ({Math.round(Number(datos.tarifa_porcentaje))}%) se descuenta de lo que recibís.
               </Text>
             )}
           </View>
         </View>
 
+        {/* Papel solido sobre el corcho: un tinte translucido ahi no se lee. Lo
+            que le toca a quien mira lleva el borde terracota */}
         <View
+          style={NOTE_SHADOW}
           className={
             paso.mio
-              ? 'flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3'
+              ? 'flex-row items-center gap-2 rounded-xl border-l-4 border-accent bg-sand-50 px-4 py-3'
               : 'flex-row items-center gap-2 rounded-xl bg-sand-50 px-4 py-3'
           }>
           <Ionicons
@@ -714,7 +717,7 @@ function ComisionApi({ id }: { id: string }) {
             color={paso.mio ? colors.accent.DEFAULT : colors.stone[700]}
           />
           <Text
-            className={paso.mio ? 'flex-1 text-sm font-semibold text-accent-dark' : 'flex-1 text-sm text-stone-800'}>
+            className={paso.mio ? 'flex-1 text-cuerpo font-semibold text-accent-dark' : 'flex-1 text-cuerpo text-stone-800'}>
             {paso.texto}
           </Text>
         </View>
@@ -734,7 +737,7 @@ function ComisionApi({ id }: { id: string }) {
                   size={18}
                   color={index <= indiceActual ? colors.sage : colors.stone[500]}
                 />
-                <Text className={index === indiceActual ? 'text-sm font-semibold text-ink' : 'text-sm text-stone-700'}>
+                <Text className={index === indiceActual ? 'text-cuerpo font-semibold text-ink' : 'text-cuerpo text-stone-700'}>
                   {hito.label}
                 </Text>
               </View>
@@ -744,7 +747,7 @@ function ComisionApi({ id }: { id: string }) {
 
         {hayVistaPrevia && (
           <View className="gap-2">
-            <Text className="px-1 text-xs font-semibold uppercase text-sand-50">Vista previa</Text>
+            <Text className="px-1 text-meta font-semibold uppercase text-sand-50">Vista previa</Text>
             {datos.vistas_previas.map((vista) => (
               <Pressable
                 accessibilityRole="button"
@@ -758,7 +761,7 @@ function ComisionApi({ id }: { id: string }) {
                 className="overflow-hidden rounded-xl"
                 style={NOTE_SHADOW}>
                 <Watermarked uri={vista.imagen.miniatura_url ?? vista.imagen.url} watermark />
-                {vista.nota && <Text className="bg-sand-50 p-3 text-sm text-stone-800">{vista.nota}</Text>}
+                {vista.nota && <Text className="bg-sand-50 p-3 text-cuerpo text-stone-800">{vista.nota}</Text>}
               </Pressable>
             ))}
           </View>
@@ -766,27 +769,27 @@ function ComisionApi({ id }: { id: string }) {
 
         {datos.cobros.length > 0 && (
           <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-            <Text className="text-sm font-semibold text-ink">Pagos</Text>
+            <Text className="text-cuerpo font-semibold text-ink">Pagos</Text>
             {datos.cobros.map((c) => (
               <View key={c.id} className="flex-row justify-between">
-                <Text className="text-sm capitalize text-stone-700">{c.tipo}</Text>
-                <Text className="text-sm text-ink">
+                <Text className="text-cuerpo capitalize text-stone-700">{c.tipo}</Text>
+                <Text className="text-cuerpo text-ink">
                   {colones(c.monto)} · {COBRO_ESTADO[c.estado] ?? c.estado}
                 </Text>
               </View>
             ))}
-            <Text className="text-xs text-stone-700">El dinero queda protegido hasta que el trabajo se aprueba.</Text>
+            <Text className="text-meta text-stone-700">El dinero queda protegido hasta que el trabajo se aprueba.</Text>
           </View>
         )}
 
         {datos.disputa && (
-          <View className="gap-1 rounded-xl bg-accent/10 p-4">
-            <Text className="text-sm font-semibold text-accent-dark">
+          <View className="gap-1 rounded-xl border-l-4 border-accent bg-sand-50 p-4" style={NOTE_SHADOW}>
+            <Text className="text-cuerpo font-semibold text-accent-dark">
               Disputa abierta por {datos.disputa.abierta_por.nombre}
             </Text>
-            <Text className="text-sm text-stone-800">{datos.disputa.motivo}</Text>
+            <Text className="text-cuerpo text-stone-800">{datos.disputa.motivo}</Text>
             {datos.disputa.resolucion && (
-              <Text className="text-sm text-stone-800">Resolución: {datos.disputa.resolucion}</Text>
+              <Text className="text-cuerpo text-stone-800">Resolución: {datos.disputa.resolucion}</Text>
             )}
           </View>
         )}
@@ -888,8 +891,8 @@ function ComisionApi({ id }: { id: string }) {
           )}
           {!cliente && esObra && datos.estado === 'en_proceso' && (
             <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-              <Text className="text-sm font-semibold text-ink">Enviar la obra</Text>
-              <Text className="text-xs text-stone-700">
+              <Text className="text-cuerpo font-semibold text-ink">Enviar la obra</Text>
+              <Text className="text-meta text-stone-700">
                 Cargá el número de guía del envío: al guardarlo se cobra lo reservado.
               </Text>
               <TextInput
@@ -900,7 +903,7 @@ function ComisionApi({ id }: { id: string }) {
                 placeholderTextColor={colors.stone[700]}
                 maxLength={100}
                 autoCapitalize="characters"
-                className="rounded-xl bg-sand-100 px-3 py-3 text-sm text-ink"
+                className="rounded-xl bg-sand-100 px-3 py-3 text-cuerpo text-ink"
               />
               <Boton
                 label="Marcar como enviada"
@@ -940,7 +943,7 @@ function ComisionApi({ id }: { id: string }) {
           )}
           {disputando && (
             <View className="gap-2 rounded-xl bg-sand-50 p-4" style={NOTE_SHADOW}>
-              <Text className="text-sm font-semibold text-ink">Contanos qué pasó</Text>
+              <Text className="text-cuerpo font-semibold text-ink">Contanos qué pasó</Text>
               <TextInput
                 accessibilityLabel="Qué pasó con el pedido"
                 value={motivo}
@@ -949,7 +952,7 @@ function ComisionApi({ id }: { id: string }) {
                 placeholderTextColor={colors.stone[700]}
                 multiline
                 maxLength={2000}
-                className="min-h-20 rounded-xl bg-sand-100 px-3 py-2 text-sm text-ink"
+                className="min-h-20 rounded-xl bg-sand-100 px-3 py-2 text-cuerpo text-ink"
                 textAlignVertical="top"
               />
               <Boton
@@ -979,7 +982,7 @@ function ComisionApi({ id }: { id: string }) {
                 )
               }
               className="items-center py-2">
-              <Text className="text-sm font-semibold text-stone-700">Cancelar pedido</Text>
+              <Text className="text-cuerpo font-semibold text-stone-700">Cancelar pedido</Text>
             </Pressable>
           )}
 
@@ -988,7 +991,7 @@ function ComisionApi({ id }: { id: string }) {
             onPress={() => router.push({ pathname: '/chat/[id]', params: { id: datos.consulta_id } })}
             className="flex-row items-center justify-center gap-2 py-2">
             <Ionicons name="chatbubbles-outline" size={16} color={colors.sand[50]} />
-            <Text className="text-sm font-semibold text-sand-50">Ir al chat</Text>
+            <Text className="text-cuerpo font-semibold text-sand-50">Ir al chat</Text>
           </Pressable>
         </View>
       </Animated.ScrollView>

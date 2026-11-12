@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FotoPerfil } from '@/components/foto-perfil';
 import { CATEGORIAS, unirCategorias } from '@/lib/categorias';
 import { useConfirmarSalida } from '@/lib/confirmar-salida';
+import { intentar, mensajeDeError } from '@/lib/intentar';
 import { actualizarMiPerfil, aPerfilDeLaApp } from '@/lib/perfiles';
 import { hasForbiddenContact, PROVINCES, useProfileStore } from '@/stores/profile-store';
 import { colors } from '@/theme';
@@ -16,7 +17,7 @@ const ABOUT_MAX = 500;
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="gap-2">
-      <Text className="text-xs font-semibold uppercase text-stone-700">{label}</Text>
+      <Text className="text-meta font-semibold uppercase text-stone-700">{label}</Text>
       {children}
     </View>
   );
@@ -80,20 +81,21 @@ export default function EditarPerfilScreen() {
     if (!isDemo) {
       setSaving(true);
       setServerError(null);
-      try {
-        // El backend guarda bio, provincia y categorias; el resto queda en la app por ahora
-        const saved = await actualizarMiPerfil({
-          bio: changes.bio,
-          provincia: PROVINCES.includes(place) ? place : null,
-          ...(profile.isArtist ? { categorias: unirCategorias(changes.category, changes.role) } : {}),
-        });
-        setProfile(aPerfilDeLaApp(saved, { ...profile, ...changes }));
-        permitirSalida();
-        router.back();
-      } catch (cause) {
-        setServerError(cause instanceof Error ? cause.message : 'No pudimos guardar. Intentá de nuevo.');
+      // El backend guarda bio, provincia y categorias; el resto queda en la app por ahora
+      const datos = {
+        bio: changes.bio,
+        provincia: PROVINCES.includes(place) ? place : null,
+        ...(profile.isArtist ? { categorias: unirCategorias(changes.category, changes.role) } : {}),
+      };
+      const resultado = await intentar(() => actualizarMiPerfil(datos));
+      if (!resultado.ok) {
+        setServerError(mensajeDeError(resultado.error, 'No pudimos guardar. Intentá de nuevo.'));
         setSaving(false);
+        return;
       }
+      setProfile(aPerfilDeLaApp(resultado.valor, { ...profile, ...changes }));
+      permitirSalida();
+      router.back();
       return;
     }
     updateProfile(changes);
@@ -101,16 +103,16 @@ export default function EditarPerfilScreen() {
     router.back();
   };
 
-  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-base text-ink';
+  const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-destacado text-ink';
 
   return (
     <View className="flex-1 bg-sand-100">
       <SafeAreaView className="flex-1">
         <View className="flex-row items-center justify-between border-b border-sand-300 px-5 py-3">
           <Pressable accessibilityRole="button" onPress={() => router.back()}>
-            <Text className="text-base text-stone-800">Cancelar</Text>
+            <Text className="text-destacado text-stone-800">Cancelar</Text>
           </Pressable>
-          <Text className="text-base font-semibold text-ink">Editar perfil</Text>
+          <Text className="text-destacado font-semibold text-ink">Editar perfil</Text>
           <Pressable
             accessibilityRole="button"
             onPress={save}
@@ -118,7 +120,7 @@ export default function EditarPerfilScreen() {
             className={
               error === null && !saving ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-accent/40 px-4 py-2'
             }>
-            <Text className="text-sm font-semibold text-sand-50">{saving ? 'Guardando…' : 'Guardar'}</Text>
+            <Text className="text-cuerpo font-semibold text-sand-50">{saving ? 'Guardando…' : 'Guardar'}</Text>
           </Pressable>
         </View>
 
@@ -141,7 +143,7 @@ export default function EditarPerfilScreen() {
                       className={
                         item === category ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'
                       }>
-                      <Text className={item === category ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                      <Text className={item === category ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                         {item}
                       </Text>
                     </Pressable>
@@ -201,7 +203,7 @@ export default function EditarPerfilScreen() {
                     className={
                       item === place ? 'rounded-full bg-accent px-4 py-2' : 'rounded-full bg-sand-50 px-4 py-2'
                     }>
-                    <Text className={item === place ? 'text-sm font-semibold text-sand-50' : 'text-sm text-ink'}>
+                    <Text className={item === place ? 'text-cuerpo font-semibold text-sand-50' : 'text-cuerpo text-ink'}>
                       {item}
                     </Text>
                   </Pressable>
@@ -214,8 +216,8 @@ export default function EditarPerfilScreen() {
                 <View className="gap-4 rounded-2xl bg-sand-50 p-4">
                   <View className="flex-row items-center gap-3">
                     <View className="flex-1">
-                      <Text className="text-sm font-semibold text-ink">Abierto a comisiones</Text>
-                      <Text className="text-xs text-stone-700">Los clientes pueden solicitarte un encargo</Text>
+                      <Text className="text-cuerpo font-semibold text-ink">Abierto a comisiones</Text>
+                      <Text className="text-meta text-stone-700">Los clientes pueden solicitarte un encargo</Text>
                     </View>
                     <Switch
                       value={commissionsOpen}
@@ -227,32 +229,32 @@ export default function EditarPerfilScreen() {
 
                   <View className="flex-row gap-3">
                     <View className="flex-1 gap-1">
-                      <Text className="text-xs text-stone-700">Desde (miles de ₡)</Text>
+                      <Text className="text-meta text-stone-700">Desde (miles de ₡)</Text>
                       <TextInput
                         accessibilityLabel="Precio desde, en miles de colones"
                         value={priceLow}
                         onChangeText={setPriceLow}
                         keyboardType="number-pad"
                         maxLength={4}
-                        className="rounded-xl bg-sand-100 px-4 py-3 text-base text-ink"
+                        className="rounded-xl bg-sand-100 px-4 py-3 text-destacado text-ink"
                       />
                     </View>
                     <View className="flex-1 gap-1">
-                      <Text className="text-xs text-stone-700">Hasta (miles de ₡)</Text>
+                      <Text className="text-meta text-stone-700">Hasta (miles de ₡)</Text>
                       <TextInput
                         accessibilityLabel="Precio hasta, en miles de colones"
                         value={priceHigh}
                         onChangeText={setPriceHigh}
                         keyboardType="number-pad"
                         maxLength={4}
-                        className="rounded-xl bg-sand-100 px-4 py-3 text-base text-ink"
+                        className="rounded-xl bg-sand-100 px-4 py-3 text-destacado text-ink"
                       />
                     </View>
                   </View>
 
                   {commissionsOpen && (
                     <View className="gap-1">
-                      <Text className="text-xs text-stone-700">Tomando pedidos hasta</Text>
+                      <Text className="text-meta text-stone-700">Tomando pedidos hasta</Text>
                       <TextInput
                         accessibilityLabel="Tomando pedidos hasta"
                         value={openUntil}
@@ -260,7 +262,7 @@ export default function EditarPerfilScreen() {
                         placeholder="noviembre"
                         placeholderTextColor={colors.stone[700]}
                         maxLength={20}
-                        className="rounded-xl bg-sand-100 px-4 py-3 text-base text-ink"
+                        className="rounded-xl bg-sand-100 px-4 py-3 text-destacado text-ink"
                       />
                     </View>
                   )}
@@ -268,7 +270,7 @@ export default function EditarPerfilScreen() {
               </Field>
             )}
 
-            {(error ?? serverError) && <Text className="text-sm text-accent-dark">{error ?? serverError}</Text>}
+            {(error ?? serverError) && <Text className="text-cuerpo text-accent-dark">{error ?? serverError}</Text>}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

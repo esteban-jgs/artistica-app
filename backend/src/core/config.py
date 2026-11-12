@@ -72,6 +72,12 @@ class Settings(BaseSettings):
     GEMINI_MODELO: str = "gemini-flash-lite-latest"
     GEMINI_MODELO_EMBEDDINGS: str = "gemini-embedding-001"
     IA_TIMEOUT_SEGUNDOS: int = 30
+    # Intentos de los trabajos que llaman a la IA. Con la espera de 2**n minutos
+    # entre intentos, 8 cubren unas cuatro horas de saturacion del proveedor
+    IA_INTENTOS_MAXIMOS: int = Field(default=8, ge=1)
+    # Cuantos bits de los 64 del hash perceptual pueden diferir para tratar dos
+    # imagenes como copia una de otra
+    UMBRAL_HASH_DUPLICADO: int = Field(default=8, ge=0, le=32)
     # Lado mayor de la imagen que se manda a analizar
     IMAGEN_ANALISIS_LADO_MAXIMO: int = 1024
 

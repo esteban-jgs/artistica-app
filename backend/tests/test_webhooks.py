@@ -745,12 +745,14 @@ async def test_9b_29_procesar_que_se_pasa_del_tiempo_queda_para_el_barrido(
     cuerpo, encabezados, evento_id = evento_falso(
         pasarela_falsa, "cobro_capturado", anticipo.referencia_pasarela
     )
-    monkeypatch.setattr(api_pagos, "TIEMPO_MAXIMO_PROCESO_SEGUNDOS", 0.05)
-    original = pasarela_falsa.consultar_cobro
+    # Margen holgado para que el corte caiga en la consulta lenta y no a mitad
+    # de una operacion de la base en una maquina cargada
+    monkeypatch.setattr(api_pagos, "TIEMPO_MAXIMO_PROCESO_SEGUNDOS", 0.5)
+    nunca = asyncio.Event()
 
-    async def lenta(referencia):
-        await asyncio.sleep(1)
-        return await original(referencia)
+    async def lenta(referencia):  # noqa: ARG001  firma de la pasarela
+        # Un proceso que no termina: solo el tiempo maximo lo corta
+        await nunca.wait()
 
     pasarela_falsa.consultar_cobro = lenta
 
