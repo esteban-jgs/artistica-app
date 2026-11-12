@@ -21,6 +21,12 @@ module.exports = defineConfig([
         { selector: `TemplateElement[value.raw=${TAMANO_SUELTO}]`, message: MENSAJE },
         { selector: "Property[key.name=/^(fontSize|lineHeight)$/][value.type='Literal']", message: MENSAJE },
       ],
+      // React Compiler se salta entero el componente que no sabe compilar
+      // (try/finally, condicionales dentro de un try...) y lo deja sin
+      // optimizar sin avisar. Aca se avisa: usar intentar() de lib/intentar
+      "react-hooks/todo": "error",
+      "react-hooks/unsupported-syntax": "error",
     },
+    linterOptions: { reportUnusedDisableDirectives: "error" },
   },
 ]);
