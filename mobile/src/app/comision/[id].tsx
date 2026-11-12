@@ -377,7 +377,7 @@ function ComisionDemo() {
             </Section>
           )}
 
-          <View className="flex-row gap-3 rounded-2xl bg-sage/10 p-4">
+          <View className="flex-row gap-3 rounded-2xl border-l-4 border-sage bg-sand-50 p-4" style={NOTE_SHADOW}>
             <Ionicons name="shield-checkmark" size={20} color={colors.sage} />
             <Text className="flex-1 text-meta text-ink">
               {isClient
@@ -703,10 +703,13 @@ function ComisionApi({ id }: { id: string }) {
           </View>
         </View>
 
+        {/* Papel solido sobre el corcho: un tinte translucido ahi no se lee. Lo
+            que le toca a quien mira lleva el borde terracota */}
         <View
+          style={NOTE_SHADOW}
           className={
             paso.mio
-              ? 'flex-row items-center gap-2 rounded-xl bg-accent/10 px-4 py-3'
+              ? 'flex-row items-center gap-2 rounded-xl border-l-4 border-accent bg-sand-50 px-4 py-3'
               : 'flex-row items-center gap-2 rounded-xl bg-sand-50 px-4 py-3'
           }>
           <Ionicons
@@ -781,7 +784,7 @@ function ComisionApi({ id }: { id: string }) {
         )}
 
         {datos.disputa && (
-          <View className="gap-1 rounded-xl bg-accent/10 p-4">
+          <View className="gap-1 rounded-xl border-l-4 border-accent bg-sand-50 p-4" style={NOTE_SHADOW}>
             <Text className="text-cuerpo font-semibold text-accent-dark">
               Disputa abierta por {datos.disputa.abierta_por.nombre}
             </Text>
