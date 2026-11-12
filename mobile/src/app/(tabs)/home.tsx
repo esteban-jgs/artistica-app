@@ -332,7 +332,7 @@ const PostCard = memo(function PostCard({ post }: { post: Post }) {
         </View>
 
         <Text
-          className="font-serif text-lg italic text-ink"
+          className="font-serif text-base italic leading-snug text-ink"
           numberOfLines={captionExpanded ? undefined : 2}
           ellipsizeMode="tail">
           <Text style={{ color: roleColors[post.color].fg }}>— </Text>

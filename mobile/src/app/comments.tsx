@@ -138,11 +138,11 @@ const ETIQUETA = /^@([a-z0-9_]{3,30})(\s|$)/;
 function TextoConEtiqueta({ text, respondiendoA }: { text: string; respondiendoA?: { handle: string } | null }) {
   const match = ETIQUETA.exec(text);
   const handle = respondiendoA?.handle ?? match?.[1];
-  if (!handle) return <Text className="text-xl leading-snug tracking-tight text-ink">{text}</Text>;
+  if (!handle) return <Text className="text-sm leading-5 text-ink">{text}</Text>;
   // Un comentario viejo puede traer la etiqueta en el texto y en respondiendo_a: se muestra una vez
   const cuerpo = match && match[1] === handle ? text.slice(handle.length + 1).trimStart() : text;
   return (
-    <Text className="text-xl leading-snug tracking-tight text-ink">
+    <Text className="text-sm leading-5 text-ink">
       <Text
         className="font-semibold text-accent-dark"
         accessibilityRole="link"

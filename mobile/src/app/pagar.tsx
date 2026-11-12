@@ -88,7 +88,7 @@ function PagarDemo() {
         <ScrollView contentContainerClassName="gap-4 p-5" showsVerticalScrollIndicator={false}>
           <View className="gap-1">
             <Text className="text-xs text-stone-700">Pedido a {commission.counterpart.name}</Text>
-            <Text className="text-lg font-semibold text-ink">{commission.title}</Text>
+            <Text className="text-base font-semibold text-ink">{commission.title}</Text>
           </View>
 
           <View className="gap-2 rounded-2xl bg-sand-50 p-4">
