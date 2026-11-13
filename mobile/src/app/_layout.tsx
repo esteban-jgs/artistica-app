@@ -57,7 +57,7 @@ export default function RootLayout() {
   useEffect(
     () =>
       cuandoVenzaLaSesion(() => {
-        cerrarSesion().finally(() => irALaRaiz('/'));
+        cerrarSesion().finally(() => irALaRaiz('/bienvenida'));
         alerta('Tu sesión venció', 'Ingresá de nuevo para seguir.');
       }),
     [],
@@ -76,6 +76,7 @@ export default function RootLayout() {
         <EscalaTexto>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
+            <Stack.Screen name="bienvenida" options={{ animation: 'fade' }} />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="create" options={{ presentation: 'modal' }} />
             <Stack.Screen name="editar-perfil" options={{ presentation: 'modal' }} />

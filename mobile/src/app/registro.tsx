@@ -174,7 +174,7 @@ export default function RegistroScreen() {
     // Quien abandona a medio completar no queda con una sesion sin perfil
     if (completing) await cerrarSesion();
     if (router.canGoBack()) router.back();
-    else router.replace('/');
+    else router.replace('/bienvenida');
   };
 
   const inputClass = 'rounded-xl bg-sand-50 px-4 py-3 text-destacado text-ink';
