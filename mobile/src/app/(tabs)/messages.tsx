@@ -30,7 +30,7 @@ import { colors, NOTE_SHADOW } from '@/theme';
 
 type Tab = 'chats' | 'comisiones' | 'notificaciones';
 // De que lado del encargo esta quien mira
-type Rol = 'me-piden' | 'pedi';
+type Rol = 'recibidos' | 'solicitados';
 
 // Las filas entran de a una, apenas escalonadas, en vez de aparecer todas de golpe
 const entrada = (index: number) =>
@@ -40,13 +40,13 @@ const entrada = (index: number) =>
     .stiffness(190);
 
 const ROLES: Record<Rol, { label: string; icono: keyof typeof Ionicons.glyphMap; vacio: string }> = {
-  'me-piden': {
-    label: 'Me encargaron',
+  recibidos: {
+    label: 'Recibidos',
     icono: 'color-palette-outline',
     vacio: 'Cuando alguien te encargue una obra, la seguís desde acá.',
   },
-  pedi: {
-    label: 'Mis pedidos',
+  solicitados: {
+    label: 'Solicitados',
     icono: 'bag-handle-outline',
     vacio: 'Lo que le pidas a un artista aparece acá cuando te cotice.',
   },
@@ -63,7 +63,7 @@ function SelectorRol({
   onChange: (rol: Rol) => void;
   pendientes: Record<Rol, number>;
 }) {
-  const opciones: Rol[] = ['me-piden', 'pedi'];
+  const opciones: Rol[] = ['recibidos', 'solicitados'];
   const indicador = useIndicador(2, opciones.indexOf(rol));
   return (
     <View className="mb-4 flex-row rounded-2xl bg-sand-50 p-1" style={NOTE_SHADOW}>
@@ -208,7 +208,7 @@ function ComisionesApi({ matches, rol }: { matches: (...texts: string[]) => bool
   const pedidos = usePedidos(true);
   const lista = (pedidos.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (p) =>
-      (rol === null || (rol === 'pedi' ? p.soy === 'cliente' : p.soy === 'artista')) &&
+      (rol === null || (rol === 'solicitados' ? p.soy === 'cliente' : p.soy === 'artista')) &&
       matches(p.soy === 'cliente' ? p.artista.nombre : p.cliente.nombre, p.descripcion),
   );
 
@@ -383,23 +383,23 @@ export default function MensajesScreen() {
   // artista y nunca recibio un encargo ve una sola lista, sin selector
   const isArtist = useProfileStore((state) => state.profile.isArtist);
   const roles = isDemo
-    ? commissions.map((item) => ({ rol: item.myRole === 'cliente' ? 'pedi' : 'me-piden', mio: nextStepOf(item).mine }) as const)
+    ? commissions.map((item) => ({ rol: item.myRole === 'cliente' ? 'solicitados' : 'recibidos', mio: nextStepOf(item).mine }) as const)
     : (pedidosApi.data?.pages.flatMap((page) => page.items) ?? []).map(
-        (p) => ({ rol: p.soy === 'cliente' ? 'pedi' : 'me-piden', mio: proximoPaso(p).mio }) as const,
+        (p) => ({ rol: p.soy === 'cliente' ? 'solicitados' : 'recibidos', mio: proximoPaso(p).mio }) as const,
       );
   const pendientesPorRol: Record<Rol, number> = {
-    'me-piden': roles.filter((r) => r.rol === 'me-piden' && r.mio).length,
-    pedi: roles.filter((r) => r.rol === 'pedi' && r.mio).length,
+    recibidos: roles.filter((r) => r.rol === 'recibidos' && r.mio).length,
+    solicitados: roles.filter((r) => r.rol === 'solicitados' && r.mio).length,
   };
-  const conSelector = isArtist || roles.some((r) => r.rol === 'me-piden');
+  const conSelector = isArtist || roles.some((r) => r.rol === 'recibidos');
   const [rolElegido, setRolElegido] = useState<Rol | null>(null);
   // Por defecto, el lado donde hay algo esperando; si no, el del artista
   const rol: Rol | null = conSelector
     ? (rolElegido ??
-      (pendientesPorRol['me-piden'] === 0 && pendientesPorRol.pedi > 0 ? 'pedi' : isArtist ? 'me-piden' : 'pedi'))
+      (pendientesPorRol.recibidos === 0 && pendientesPorRol.solicitados > 0 ? 'solicitados' : isArtist ? 'recibidos' : 'solicitados'))
     : null;
   const commissionsDelRol = commissionList.filter(
-    (item) => rol === null || (rol === 'pedi' ? item.myRole === 'cliente' : item.myRole !== 'cliente'),
+    (item) => rol === null || (rol === 'solicitados' ? item.myRole === 'cliente' : item.myRole !== 'cliente'),
   );
   const indicadorTabs = useIndicador(3, ['chats', 'comisiones', 'notificaciones'].indexOf(tab));
 
