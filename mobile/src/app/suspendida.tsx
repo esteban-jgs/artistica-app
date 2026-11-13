@@ -19,7 +19,7 @@ export default function CuentaSuspendidaScreen() {
     setSaliendo(true);
     // Aunque el cierre falle en el servidor, se vuelve a la bienvenida
     await intentar(cerrarSesion);
-    irALaRaiz('/');
+    irALaRaiz('/bienvenida');
   };
 
   return (

@@ -133,7 +133,7 @@ export default function AjustesScreen() {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: () => {
-          cerrarSesion().finally(() => irALaRaiz('/'));
+          cerrarSesion().finally(() => irALaRaiz('/bienvenida'));
         },
       },
     ], { icono: 'log-out-outline' });
