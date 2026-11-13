@@ -13,6 +13,21 @@ from .base import Base, IdMixin, TimestampMixin, pg_enum
 class Job(Base, IdMixin, TimestampMixin):
     # El worker depende de esta forma exacta
     __tablename__ = "jobs"
+    __table_args__ = (
+        # El worker toma el pendiente mas viejo con run_after vencido: el indice
+        # da el orden y corta en el primero, sin ordenar
+        Index(
+            "ix_jobs_created_at_pendiente",
+            "created_at",
+            postgresql_where=text("status = 'pending'"),
+        ),
+        # La recuperacion busca los que quedaron en processing demasiado tiempo
+        Index(
+            "ix_jobs_locked_at_procesando",
+            "locked_at",
+            postgresql_where=text("status = 'processing'"),
+        ),
+    )
 
     type: Mapped[str] = mapped_column(String, index=True)
     payload: Mapped[dict] = mapped_column(JSONB)

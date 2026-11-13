@@ -1,7 +1,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, SmallInteger, String
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.domain.enums import EstadoMedia
@@ -11,6 +19,14 @@ from .base import Base, IdMixin, SoftDeleteMixin, TimestampMixin, pg_enum
 
 class MediaAsset(Base, IdMixin, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "media_assets"
+    __table_args__ = (
+        # Subidas sin confirmar que retira el barrido, las mas viejas primero
+        Index(
+            "ix_media_assets_created_at_sin_subir",
+            "created_at",
+            postgresql_where=text("subido_en IS NULL AND deleted_at IS NULL"),
+        ),
+    )
 
     propietario_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("profiles.id", ondelete="CASCADE"), index=True
