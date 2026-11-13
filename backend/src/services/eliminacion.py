@@ -6,8 +6,8 @@ eso la fila de `profiles` queda, sin datos personales, como ancla de esos
 registros. Todo lo demas se retira o se borra.
 
 Dos fases. Primero una sola transaccion valida y anonimiza. Despues del commit,
-sin transaccion abierta, se borran los archivos publicos y el usuario de inicio
-de sesion: si eso falla, la cuenta ya quedo anonimizada y sin acceso.
+sin transaccion abierta, se borran los archivos que no son entregables y el
+usuario de inicio de sesion: si eso falla, la cuenta ya quedo anonimizada y sin acceso.
 """
 
 import logging
@@ -18,7 +18,6 @@ from typing import TypedDict
 from sqlalchemy import delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.core.config import settings
 from src.core.exceptions import ReglaDeNegocioViolada
 from src.domain.pedidos import ESTADOS_TERMINALES
 from src.identidad import ErrorIdentidad, Identidad
@@ -82,14 +81,14 @@ async def _exigir_sin_pedidos_activos(
         )
 
 
-async def _medios_publicos_a_retirar(
+async def _medios_a_retirar(
     session: AsyncSession, usuario_id: uuid.UUID
 ) -> list[MediaAsset]:
-    """Los archivos del bucket publico. Un entregable nunca se toca: es lo que el
-    cliente compro."""
+    """Los archivos de los dos buckets que no son entregables (DT41): tambien una
+    subida privada que nunca se entrego. Un entregable nunca se toca: es lo que
+    el cliente compro."""
     stmt = select(MediaAsset).where(
         MediaAsset.propietario_id == usuario_id,
-        MediaAsset.bucket == settings.BUCKET_MEDIOS,
         MediaAsset.deleted_at.is_(None),
         ~exists().where(Entregable.media_asset_id == MediaAsset.id),
     )
@@ -106,7 +105,7 @@ async def _anonimizar(
     """Todo lo que cambia en la base. Devuelve los medios cuyo archivo hay que
     borrar de Storage una vez cerrada la transaccion."""
     usuario_id = perfil.id
-    medios = await _medios_publicos_a_retirar(session, usuario_id)
+    medios = await _medios_a_retirar(session, usuario_id)
 
     perfil.handle = handle_de_eliminada(usuario_id)
     perfil.nombre = NOMBRE_ELIMINADA
