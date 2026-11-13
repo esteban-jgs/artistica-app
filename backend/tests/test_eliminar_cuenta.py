@@ -498,6 +498,40 @@ async def test_02_los_registros_de_dinero_quedan_intactos_y_el_entregable_tambie
     assert almacenamiento_falso.existe(raro.bucket, raro.storage_path)
 
 
+async def test_23_una_subida_privada_sin_entregar_se_retira_y_el_entregable_no(
+    cliente,
+    sesion_api,
+    autenticar_como,
+    almacenamiento_falso,
+):
+    """DT41: el bucket privado tambien se limpia, salvo lo que se entrego."""
+    artista = await _perfil(sesion_api, RolPerfil.ARTISTA)
+    comprador = await _perfil(sesion_api)
+    pedido = await _pedido(sesion_api, comprador, artista, EstadoPedido.COMPLETADO)
+    suelta = await _medio(
+        sesion_api, almacenamiento_falso, artista, bucket=settings.BUCKET_ENTREGABLES
+    )
+    final = await _medio(
+        sesion_api, almacenamiento_falso, artista, bucket=settings.BUCKET_ENTREGABLES
+    )
+    await _agregar(
+        sesion_api,
+        Entregable(
+            pedido_id=pedido.id, media_asset_id=final.id, tipo=TipoEntregable.FINAL
+        ),
+    )
+
+    autenticar_como(artista.id)
+    r = await _eliminar(cliente)
+
+    assert r.status_code == 200, r.text
+    assert (await _recargar(sesion_api, MediaAsset, suelta.id)).deleted_at is not None
+    assert not almacenamiento_falso.existe(suelta.bucket, suelta.storage_path)
+    assert not almacenamiento_falso.existe(suelta.bucket, suelta.thumbnail_path)
+    assert (await _recargar(sesion_api, MediaAsset, final.id)).deleted_at is None
+    assert almacenamiento_falso.existe(final.bucket, final.storage_path)
+
+
 # Validaciones
 
 

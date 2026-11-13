@@ -50,6 +50,18 @@ class Pedido(Base, IdMixin, TimestampMixin):
             unique=True,
             postgresql_where=text(OBRA_ACTIVA),
         ),
+        # Barrido: saldos pagados cuya ventana de disputa vencio
+        Index(
+            "ix_pedidos_disputable_hasta_saldo_pagado",
+            "disputable_hasta",
+            postgresql_where=text("estado = 'saldo_pagado'"),
+        ),
+        # Barrido: eventos con la fecha pasada y solo el anticipo pagado
+        Index(
+            "ix_pedidos_fecha_evento_anticipo_pagado",
+            "fecha_evento",
+            postgresql_where=text("tipo = 'evento' AND estado = 'anticipo_pagado'"),
+        ),
     )
 
     consulta_id: Mapped[uuid.UUID] = mapped_column(
@@ -100,6 +112,28 @@ class Cobro(Base, IdMixin, TimestampMixin):
             name="monto_reembolsado_en_rango",
         ),
         CheckConstraint("intentos >= 0", name="intentos_no_negativos"),
+        # Barrido: autorizaciones vencidas
+        Index(
+            "ix_cobros_autorizado_hasta_autorizado",
+            "autorizado_hasta",
+            postgresql_where=text("estado = 'autorizado'"),
+        ),
+        # Barrido: saldos sin reautorizar con el plazo pasado
+        Index(
+            "ix_cobros_autorizado_hasta_saldo_sin_autorizar",
+            "autorizado_hasta",
+            postgresql_where=text(
+                "tipo = 'saldo' AND estado IN ('vencido', 'pendiente')"
+            ),
+        ),
+        # Barrido: intentos que esperan el 3DS, y La quiero abandonados
+        Index(
+            "ix_cobros_updated_at_en_espera",
+            "updated_at",
+            postgresql_where=text(
+                "estado = 'pendiente' AND referencia_pasarela IS NOT NULL"
+            ),
+        ),
     )
 
     pedido_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pedidos.id"), index=True)
@@ -136,6 +170,8 @@ class Resena(Base, IdMixin, TimestampMixin, SoftDeleteMixin):
         CheckConstraint(
             "calificacion BETWEEN 1 AND 5", name="calificacion_entre_1_y_5"
         ),
+        # Los reportes recibidos por una cuenta incluyen las resenas que escribio
+        Index("ix_resenas_autor_id", "autor_id"),
         # Las resenas recibidas por un perfil, de la mas nueva a la mas vieja
         Index(
             "ix_resenas_destinatario_id_created_at",
@@ -156,6 +192,10 @@ class Entregable(Base, IdMixin, TimestampMixin):
     """Vista previa con marca de agua o archivo final de un pedido."""
 
     __tablename__ = "entregables"
+    __table_args__ = (
+        # Saber si un medio es un entregable, para no tocarlo nunca
+        Index("ix_entregables_media_asset_id", "media_asset_id"),
+    )
 
     pedido_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pedidos.id"), index=True)
     media_asset_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("media_assets.id"))

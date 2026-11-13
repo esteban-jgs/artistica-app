@@ -52,6 +52,8 @@ class Comentario(Base, IdMixin, TimestampMixin, SoftDeleteMixin):
         Index(
             "ix_comentarios_respuesta_a_id_created_at", "respuesta_a_id", "created_at"
         ),
+        # Eliminar o revisar una cuenta busca sus comentarios
+        Index("ix_comentarios_profile_id", "profile_id"),
     )
 
     # Sin indice propio: lo cubre ix_comentarios_publicacion_id_created_at
@@ -75,7 +77,11 @@ class Comentario(Base, IdMixin, TimestampMixin, SoftDeleteMixin):
 
 class MeGustaComentario(Base, IdMixin, TimestampMixin):
     __tablename__ = "me_gusta_comentarios"
-    __table_args__ = (UniqueConstraint("comentario_id", "profile_id"),)
+    __table_args__ = (
+        UniqueConstraint("comentario_id", "profile_id"),
+        # Eliminar la cuenta borra sus me gusta
+        Index("ix_me_gusta_comentarios_profile_id", "profile_id"),
+    )
 
     comentario_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("comentarios.id", ondelete="CASCADE")
@@ -87,7 +93,11 @@ class MeGustaComentario(Base, IdMixin, TimestampMixin):
 
 class Reaccion(Base, IdMixin, TimestampMixin):
     __tablename__ = "reacciones"
-    __table_args__ = (UniqueConstraint("publicacion_id", "profile_id", "tipo"),)
+    __table_args__ = (
+        UniqueConstraint("publicacion_id", "profile_id", "tipo"),
+        # Eliminar la cuenta borra sus reacciones
+        Index("ix_reacciones_profile_id", "profile_id"),
+    )
 
     publicacion_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("publicaciones.id", ondelete="CASCADE")

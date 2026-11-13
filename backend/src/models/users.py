@@ -30,6 +30,8 @@ class Profile(Base, TimestampMixin):
         Index("ix_profiles_categorias", "categorias", postgresql_using="gin"),
         # Busqueda de artistas: el orden de su paginacion
         Index("ix_profiles_created_at_id", text("created_at DESC"), text("id DESC")),
+        # Saber si un medio es la foto de alguien, al borrarlo o asignarlo
+        Index("ix_profiles_avatar_medio_id", "avatar_medio_id"),
     )
 
     # El id viene de auth.users de Supabase

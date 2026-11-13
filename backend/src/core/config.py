@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     DESCARGA_FIRMADA_SEGUNDOS: int = Field(default=600, ge=60, le=3600)
     MEDIO_TAMANO_MAXIMO_BYTES: int = 5 * 1024 * 1024
     MEDIOS_PENDIENTES_MAXIMOS: int = 20
+    # Horas tras las que el barrido retira una subida nunca confirmada. Nunca
+    # menos que las 2 horas que vale la firma de subida
+    MEDIOS_PENDIENTES_HORAS: int = Field(default=24, ge=3)
 
     # IA que marca contenido para revision humana (D37). Texto libre: lo valida
     # src.ia.fabrica. Los modelos gemini-2.5-* dan 404 a las cuentas nuevas.
