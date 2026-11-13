@@ -4,6 +4,8 @@ Corre dentro del proceso de la API porque usa la misma instancia de pasarela
 que ella: la falsa guarda su estado por proceso. Nunca llama a la pasarela
 directo, todo pasa por `src.services.contratacion` y `src.services.webhooks`.
 
+Tambien retira las subidas de medios que nunca se confirmaron (DT19).
+
 Ademas de vencer, reintenta los webhooks que fallaron y concilia los intentos
 que esperan el 3DS hace mas de `abandono_3ds`, llegue o no un webhook: ONVO no
 avisa cuando se aprueba una autorizacion.
@@ -24,10 +26,12 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.core.config import settings
 from src.domain.politicas import PoliticasPedido
 from src.payments.contrato import PasarelaDePagos
-from src.services import contratacion, pedidos, webhooks
+from src.services import contratacion, medios, pedidos, webhooks
 from src.services.contratacion import ResultadoConciliacion
+from src.storage import Almacenamiento, obtener_almacenamiento
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +54,7 @@ class ResumenBarrido:
     completados: Conteo
     eventos_pendientes: Conteo = Conteo()
     intentos_en_espera: Conteo = Conteo()
+    subidas_vencidas: Conteo = Conteo()
 
     @property
     def vacio(self) -> bool:
@@ -102,6 +107,24 @@ async def _completar(sesiones: Sesiones, ahora: datetime) -> Conteo:
         )
         return Conteo(fallidos=1)
     return Conteo(hechos=completados)
+
+
+async def _retirar_subidas(
+    sesiones: Sesiones, almacenamiento: Almacenamiento, ahora: datetime
+) -> Conteo:
+    try:
+        retiradas = await medios.retirar_subidas_vencidas(
+            sesiones,
+            almacenamiento,
+            ahora=ahora,
+            horas=settings.MEDIOS_PENDIENTES_HORAS,
+        )
+    except Exception as exc:  # noqa: BLE001  el barrido sigue en la proxima vuelta
+        logger.error(  # noqa: TRY400  sin traza, como los demas pasos
+            "Barrido: fallo retirar_subidas_vencidas (%s)", type(exc).__name__
+        )
+        return Conteo(fallidos=1)
+    return Conteo(hechos=retiradas)
 
 
 async def _procesar_eventos(
@@ -182,7 +205,9 @@ async def barrer(
     *,
     ahora: datetime,
     politicas: PoliticasPedido,
+    almacenamiento: Almacenamiento | None = None,
 ) -> ResumenBarrido:
+    """Sin `almacenamiento` usa el del proceso, el mismo que la API."""
     # Primero los webhooks: lo que registran ya no es candidato a vencer
     eventos_pendientes = await _procesar_eventos(
         sesiones, pasarela, ahora=ahora, politicas=politicas
@@ -243,6 +268,9 @@ async def barrer(
         completados=await _completar(sesiones, ahora),
         eventos_pendientes=eventos_pendientes,
         intentos_en_espera=intentos,
+        subidas_vencidas=await _retirar_subidas(
+            sesiones, almacenamiento or obtener_almacenamiento(), ahora
+        ),
     )
 
 

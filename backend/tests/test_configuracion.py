@@ -185,3 +185,9 @@ def test_13_el_motor_prueba_y_renueva_las_conexiones():
     # Supavisor cierra conexiones ociosas: ninguna solicitud recibe una muerta
     assert engine.pool._pre_ping is True
     assert engine.pool._recycle == 300
+
+
+def test_14_subidas_pendientes_tienen_plazo_mayor_que_la_firma():
+    assert _settings().MEDIOS_PENDIENTES_HORAS == 24
+    assert _settings(MEDIOS_PENDIENTES_HORAS=3).MEDIOS_PENDIENTES_HORAS == 3
+    assert "MEDIOS_PENDIENTES_HORAS" in _falla(MEDIOS_PENDIENTES_HORAS=2)

@@ -16,11 +16,11 @@ import uuid
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 
 from PIL import Image, ImageOps
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -261,6 +261,49 @@ async def borrar_objetos_de(
                 bucket,
                 type(exc).__name__,
             )
+
+
+TOPE_SUBIDAS_VENCIDAS = 100
+
+
+async def retirar_subidas_vencidas(
+    sesiones: async_sessionmaker[AsyncSession],
+    almacenamiento: Almacenamiento,
+    *,
+    ahora: datetime,
+    horas: int,
+) -> int:
+    """Retira las subidas que nunca se confirmaron (DT19) y borra sus archivos.
+
+    Solo cuenta `subido_en` nulo: un medio confirmado sigue en estado pendiente
+    hasta que se procesa. Un entregable nunca se toca. El archivo se borra
+    despues del commit; lo normal es que no exista, y eso no es un error.
+    """
+    async with sesiones.begin() as session:
+        stmt = (
+            select(MediaAsset)
+            .where(
+                MediaAsset.estado == EstadoMedia.PENDIENTE,
+                MediaAsset.subido_en.is_(None),
+                MediaAsset.deleted_at.is_(None),
+                MediaAsset.created_at < ahora - timedelta(hours=horas),
+                ~exists().where(Entregable.media_asset_id == MediaAsset.id),
+            )
+            .order_by(MediaAsset.created_at)
+            .limit(TOPE_SUBIDAS_VENCIDAS)
+            # Una confirmacion en curso tiene el medio bloqueado: queda para ella
+            .with_for_update(skip_locked=True)
+        )
+        medios = list((await session.execute(stmt)).scalars())
+        for medio in medios:
+            medio.deleted_at = ahora
+        await session.flush()
+        # Se usan despues del commit, ya sin sesion
+        for medio in medios:
+            session.expunge(medio)
+
+    await borrar_objetos_de(almacenamiento, medios)
+    return len(medios)
 
 
 # Medios de una obra o una publicacion
