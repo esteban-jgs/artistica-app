@@ -173,6 +173,16 @@ Límites conocidos de los planes gratuitos: Render tarda cerca de un minuto en d
 
 Ninguno de los dos lleva la clave de servicio de Supabase. El detalle de cada uno está en `mobile/README.md` y `admin/README.md`.
 
+La aplicación se compila con EAS, el servicio de compilación de Expo, desde `mobile/` con `eas build --platform android --profile <perfil>`. Los perfiles están en `mobile/eas.json`:
+
+| Perfil | Qué genera | Para qué |
+|---|---|---|
+| `development` | Un cliente de desarrollo que carga el código desde Metro (`npx expo start`) en la computadora | Programar: los cambios de código se ven al guardar. Solo se vuelve a compilar si cambian dependencias nativas o `app.json` |
+| `preview` | Un APK con el código incluido, que funciona sin la computadora; toma las variables del entorno `preview` de EAS | Probar como usuario final y presentar. Cada cambio de código pide una compilación nueva |
+| `production` | La versión para publicar en las tiendas, con el número de versión incrementado automáticamente | Publicación en Google Play, pendiente |
+
+Al abrir, la aplicación pasa por una pantalla de arranque que decide el destino: con una sesión guardada carga el perfil y entra a Inicio; sin sesión muestra la bienvenida.
+
 ---
 
 ## 10. Solución de problemas
