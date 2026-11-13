@@ -178,7 +178,8 @@ Una persona del equipo de moderación revisa cada reporte. Nada se oculta solo p
 ### 4.1 Activar el perfil de artista
 
 1. En Perfil, en "¿Hacés arte?", tocar "Activar perfil de artista".
-2. En "Editar perfil", elegir la categoría (Dibujantes, Pintores, Artesanos, Escultores, Fotógrafos o Músicos) y escribir qué hace: ilustradora, ceramista, muralista u otra.
+2. Confirmar con "Activar". El perfil de artista no se puede desactivar desde la aplicación, y quien lo activa sigue pudiendo contratar a otros artistas.
+3. En "Editar perfil", elegir la categoría (Dibujantes, Pintores, Artesanos, Escultores, Fotógrafos o Músicos) y escribir qué hace: ilustradora, ceramista, muralista u otra.
 
 Publicar, abrir comisiones y recibir pedidos es gratis.
 
