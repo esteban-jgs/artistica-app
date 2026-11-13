@@ -5,6 +5,7 @@ import sentry_sdk
 from pydantic import ValidationError
 
 from src.core.config import Settings, settings
+from src.core.database import engine
 from src.core.sentry import configurar_sentry
 from src.ia.fabrica import construir_proveedor_ia
 from src.ia.falsa import ProveedorIAFalso
@@ -178,3 +179,9 @@ def test_12_la_fabrica_de_ia_rechaza_la_falsa_en_produccion(monkeypatch):
     for entorno in ("dev", "demo"):
         monkeypatch.setattr(settings, "ENVIRONMENT", entorno)
         assert isinstance(construir_proveedor_ia("falsa"), ProveedorIAFalso)
+
+
+def test_13_el_motor_prueba_y_renueva_las_conexiones():
+    # Supavisor cierra conexiones ociosas: ninguna solicitud recibe una muerta
+    assert engine.pool._pre_ping is True
+    assert engine.pool._recycle == 300

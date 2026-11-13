@@ -7,6 +7,10 @@ from src.core.config import settings
 engine = create_async_engine(
     str(settings.DATABASE_URL),
     echo=False,
+    # Supavisor cierra conexiones ociosas: se prueban antes de entregarlas y se
+    # renuevan cada 5 minutos, para que ninguna solicitud reciba una muerta
+    pool_pre_ping=True,
+    pool_recycle=300,
     connect_args={
         "prepare_threshold": None,
     },
