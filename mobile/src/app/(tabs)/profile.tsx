@@ -222,7 +222,20 @@ export default function PerfilScreen() {
   const shareProfile = () =>
     Share.share({ message: `Mirá el perfil de ${profile.name} (@${profile.handle}) en Artística` });
 
-  const activateArtist = async () => {
+  // Se pide confirmacion antes: el servidor lo activa en el acto y la app no
+  // tiene como volver atras, asi que un toque sin querer no puede bastar
+  const activateArtist = () =>
+    alerta(
+      '¿Activar tu perfil de artista?',
+      'Vas a poder publicar obras, abrir comisiones y recibir encargos. Seguís pudiendo contratar a otros artistas. Una vez activado no se puede desactivar desde la app.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Activar', onPress: () => void activarDeVerdad() },
+      ],
+      { icono: 'color-palette-outline' },
+    );
+
+  const activarDeVerdad = async () => {
     if (!isDemo) {
       try {
         setProfile(aPerfilDeLaApp(await hacerseArtista(), profile));
