@@ -56,7 +56,7 @@ La bienvenida ofrece "Probar la demo sin cuenta", que entra a una cuenta de demo
 1. En la bienvenida, tocar "Ya tengo cuenta".
 2. Escribir el correo y la contraseña, y tocar "Ingresar". Si se olvidó la contraseña, tocar "¿Olvidaste tu contraseña?" para recibir un enlace por correo.
 
-La sesión se conserva al cerrar la aplicación. Para salir, ir a Perfil, luego Ajustes, y tocar "Cerrar sesión".
+La sesión se conserva al cerrar la aplicación: la próxima vez abre directamente en Inicio, sin pasar por la bienvenida. Para salir, ir a Perfil, luego Ajustes, y tocar "Cerrar sesión".
 
 ### 2.3 La navegación
 
@@ -66,7 +66,7 @@ La barra de abajo tiene cuatro secciones:
 |---|---|
 | Inicio | El muro de Seguidos, en orden cronológico y sin publicidad, y Para ti, con publicaciones sugeridas |
 | Explorar | Búsqueda de artistas y obras, filtros por categoría y la opción de ver solo a quienes están abiertos a comisiones |
-| Mensajes | Las conversaciones (Chats), los pedidos en curso (Comisiones) y los avisos (Notis) |
+| Mensajes | Las conversaciones (Chats), los pedidos en curso (Comisiones, separados en Recibidos y Solicitados) y los avisos (Notis) |
 | Perfil | El perfil propio, sus publicaciones y las opciones de la cuenta |
 
 ![Figura 2.3: Inicio con la barra de navegación](capturas/manual/2-3-inicio.jpg)
