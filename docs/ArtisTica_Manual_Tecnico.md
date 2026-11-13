@@ -1,8 +1,18 @@
-# ArtísTica: manual técnico
+# ArtísTica
 
-Este manual explica cómo está construido ArtísTica, cómo se instala y se ejecuta, cómo se configura, cómo se prueba y cómo se despliega. Está dirigido a una persona con conocimientos de desarrollo que necesita poner el sistema en marcha o modificarlo. El modelo de datos se describe en la sección 6 del documento del proyecto.
+Manual técnico
+
+EIF409, Plataforma para contratar arte hecho por personas
+Universidad Nacional de Costa Rica
+
+Brian José Zeledón Esquivel
+Esteban Granados Sibaja
+
+Entrega final, 13 de noviembre de 2026
 
 ---
+
+Este manual explica cómo está construido ArtísTica, cómo se instala y se ejecuta, cómo se configura, cómo se prueba y cómo se despliega. Está dirigido a una persona con conocimientos de desarrollo que necesita poner el sistema en marcha o modificarlo. El modelo de datos se describe en la sección 6 del documento del proyecto.
 
 ## 1. Arquitectura
 

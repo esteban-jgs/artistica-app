@@ -231,7 +231,10 @@ function cuerpo(lineas) {
     const linea = lineas[i];
     const t = linea.trim();
 
-    if (!/^\d+\.\s/.test(t) && !t.startsWith("- ")) enLista = false;
+    // La lista numerada sigue a traves de lineas en blanco y de lo que va con
+    // sangria dentro de un paso, como un bloque de codigo o un parrafo
+    const sangrada = /^\s+\S/.test(linea);
+    if (t && !sangrada && !/^\d+\.\s/.test(t) && !t.startsWith("- ")) enLista = false;
     if (!t) continue;
     if (t !== "---" && !t.startsWith("## ") && tomarSalto()) bloque.push(salto());
 
@@ -300,7 +303,9 @@ const lineasPortada = lineas.slice(0, fin);
 const lineasCuerpo = lineas.slice(fin + 1);
 
 const titulo = (lineasPortada.find((l) => l.startsWith("# ")) ?? "# ArtisTica").slice(2);
-const entrega = lineasPortada.map((l) => l.trim()).find((l) => /avance/i.test(l)) ?? "";
+// Nombre de la entrega para el pie: la linea de la portada con "avance" o
+// "entrega", sin la fecha que va despues de la coma
+const entrega = (lineasPortada.map((l) => l.trim()).find((l) => /\b(avance|entrega)\b/i.test(l)) ?? "").split(",")[0].trim();
 
 // Titulos: 16, 14 y 12 puntos, siempre pegados al parrafo que sigue
 const estiloTitulo = (id, nivel, puntos, color, antes, despues) => ({
@@ -384,7 +389,7 @@ const documento = new Document({
             new Paragraph({
               alignment: AlignmentType.RIGHT,
               children: [
-                new TextRun({ text: `${entrega ? `${titulo}, ${entrega}` : titulo}    `, size: TAM_PIE, color: TINTA_SUAVE }),
+                new TextRun({ text: `${entrega ? `${titulo} · ${entrega}` : titulo}    `, size: TAM_PIE, color: TINTA_SUAVE }),
                 new TextRun({ children: [PageNumber.CURRENT], size: TAM_PIE, color: TINTA_SUAVE }),
               ],
             }),

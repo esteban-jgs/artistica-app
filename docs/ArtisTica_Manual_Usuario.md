@@ -1,8 +1,18 @@
-# ArtísTica: manual de usuario
+# ArtísTica
 
-Este manual explica cómo usar ArtísTica paso a paso. Está organizado por lo que cada persona quiere hacer: contratar arte, ofrecer su trabajo como artista o moderar la plataforma. Los nombres de los botones aparecen tal como se ven en la pantalla, entre comillas. Al final hay un glosario con los estados de un pedido y preguntas frecuentes.
+Manual de usuario
+
+EIF409, Plataforma para contratar arte hecho por personas
+Universidad Nacional de Costa Rica
+
+Brian José Zeledón Esquivel
+Esteban Granados Sibaja
+
+Entrega final, 13 de noviembre de 2026
 
 ---
+
+Este manual explica cómo usar ArtísTica paso a paso. Está organizado por lo que cada persona quiere hacer: contratar arte, ofrecer su trabajo como artista o moderar la plataforma. Los nombres de los botones aparecen tal como se ven en la pantalla, entre comillas. Al final hay un glosario con los estados de un pedido y preguntas frecuentes.
 
 ## 1. Qué es ArtísTica
 
