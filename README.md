@@ -1,6 +1,30 @@
 # ArtísTica
 
+[![CI](https://github.com/esteban-jgs/artistica-app/actions/workflows/main.yml/badge.svg)](https://github.com/esteban-jgs/artistica-app/actions/workflows/main.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
+![React Native](https://img.shields.io/badge/React%20Native-Expo-000020?logo=expo&logoColor=white)
+
 Plataforma costarricense donde se contrata arte hecho por personas, con el pago protegido. Proyecto del curso EIF409 de la Universidad Nacional de Costa Rica.
+
+<p align="center">
+  <img src="docs/capturas/manual/2-1-bienvenida.jpg" alt="Pantalla de bienvenida" width="200" />
+  <img src="docs/capturas/manual/4-6-cotizar.jpg" alt="El artista arma una cotización" width="200" />
+  <img src="docs/capturas/manual/3-4-pago.jpg" alt="El cliente autoriza el saldo" width="200" />
+</p>
+
+<p align="center">
+  <img src="docs/capturas/manual/5-5-analitica.jpg" alt="Analítica del panel de moderación, con datos de demostración" width="640" />
+</p>
+
+## Cómo funciona
+
+1. El cliente consulta a un artista y recibe una cotización.
+2. Paga un anticipo. El saldo se autoriza al ver la vista previa y se cobra recién cuando la aprueba.
+3. Si algo sale mal, moderación revisa el pedido, los pagos y el chat, y decide qué recibe cada parte.
+
+La pasarela, el almacenamiento y la IA tienen un adaptador simulado, así que todo corre en local sin cuentas externas ni dinero real.
 
 ## Qué hay en el repositorio
 

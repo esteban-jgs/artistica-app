@@ -14,6 +14,8 @@ Entrega final, 13 de noviembre de 2026
 
 Este manual explica cómo usar ArtísTica paso a paso. Está organizado por lo que cada persona quiere hacer: contratar arte, ofrecer su trabajo como artista o moderar la plataforma. Los nombres de los botones aparecen tal como se ven en la pantalla, entre comillas. Al final hay un glosario con los estados de un pedido y preguntas frecuentes.
 
+Las ilustraciones que aparecen en algunas capturas están difuminadas porque son de otros artistas.
+
 ## 1. Qué es ArtísTica
 
 ArtísTica es una plataforma costarricense para contratar arte hecho por personas, con el pago protegido. Los artistas muestran su trabajo y reciben encargos; los clientes los encuentran, conversan con ellos y pagan dentro de la aplicación.
