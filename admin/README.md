@@ -1,6 +1,6 @@
 # Panel de moderación
 
-Cliente web para el rol de administración (Maestro §3, "Admin / Moderador"): reportes de personas y de la IA, disputas y pagos con error. Usa los endpoints `/api/v1/moderacion/*`, que solo responden a perfiles con rol `admin`. Vite + React + TypeScript, sin nada nativo.
+Cliente web para el rol de administración: reportes de personas y de la IA, disputas y pagos con error. Usa los endpoints `/api/v1/moderacion/*`, que solo responden a perfiles con rol `admin`. Vite + React + TypeScript, sin nada nativo.
 
 Por ahora corre solo en local. No está publicado.
 
@@ -13,9 +13,9 @@ npm install
 npm run dev                  # http://localhost:5174
 ```
 
-Se ingresa con una cuenta de rol `admin` (la del equipo es `admin@artistica.test`; la contraseña no va en el repositorio). Una cuenta sin ese rol entra a Supabase pero el panel la saca con un aviso.
+Se ingresa con una cuenta de rol `admin`. Una cuenta sin ese rol entra a Supabase pero el panel la saca con un aviso.
 
-El navegador llama a `/api` del mismo origen y Vite lo reenvía a la API (`VITE_API_URL`). Por eso funciona en local aunque la API no tenga CORS. Para publicarlo hace falta CORS para el dominio del panel (P11) o servirlo desde el mismo dominio que la API.
+El navegador llama a `/api` del mismo origen y Vite lo reenvía a la API (`VITE_API_URL`). Por eso funciona en local aunque la API no tenga CORS. Para publicarlo hace falta CORS para el dominio del panel o servirlo desde el mismo dominio que la API.
 
 ```sh
 npm run typecheck   # tipos
@@ -24,15 +24,15 @@ npm run build       # tipos y build en dist/, con la politica de contenido en el
 
 ## Pantallas
 
-| Pantalla | Estado |
+| Pantalla | Qué hace |
 |---|---|
-| Ingresar | Lista. Solo cuentas `admin` |
-| Inicio | Lista. Cuántos reportes, disputas y pagos con error hay; cada recuadro carga por su cuenta |
-| Reportes | Lista: filtros por estado y origen, detalle, descartar o retirar con nota. Muestra la obra o la publicación reportada, y en una posible copia el original y la copia lado a lado. Comentarios, servicios, perfiles e imágenes sueltas dicen "Aún no disponible" hasta E11 |
-| Disputas | Lista: pedido, cobros, entregas, chat completo y resolver (completado o cancelado, con devoluciones por cobro) |
-| Pagos con error | Lista, solo lectura |
-| Analítica | Lista: período (7, 30, 90 días, un año o a medida), indicadores, consultas, pedidos y cobrado por día, pedidos por estado y por tipo, consultas por provincia, día de la semana y hora, categorías y artistas destacados, y descarga del CSV de pedidos |
-| Cuentas | Aún no disponible: falta buscar, suspender y reactivar cuentas en la API |
+| Ingresar | Solo cuentas `admin` |
+| Inicio | Cuántos reportes, disputas y pagos con error hay; cada recuadro carga por su cuenta |
+| Reportes | Filtros por estado y origen, detalle, descartar o retirar con nota. Muestra la obra o la publicación reportada, y en una posible copia el original y la copia lado a lado. |
+| Disputas | Pedido, cobros, entregas, chat completo y resolver (completado o cancelado, con devoluciones por cobro) |
+| Pagos con error | Solo lectura |
+| Analítica | Período (7, 30, 90 días, un año o a medida), indicadores, consultas, pedidos y cobrado por día, pedidos por estado y por tipo, consultas por provincia, día de la semana y hora, categorías y artistas destacados, y descarga del CSV de pedidos |
+| Cuentas | Buscar personas, ver su historial, y suspender o reactivar la cuenta |
 
 ## Cómo está hecho
 

@@ -1,6 +1,6 @@
-# Artística — Mobile (React Native + Expo)
+# Aplicación móvil (React Native y Expo)
 
-Frontend mobile-first de Artística. Territorio de Brian; el backend (`/backend`) no toca esta carpeta.
+Aplicación móvil de ArtísTica para clientes y artistas.
 
 ## Stack
 
@@ -21,13 +21,14 @@ mobile/
 ├── src/
 │   ├── app/          # rutas (Expo Router)
 │   ├── components/
-│   ├── constants/
-│   └── hooks/
+│   ├── lib/
+│   ├── stores/       # estado (Zustand)
+│   └── theme/
 ├── assets/
-└── docs/             # propuesta técnica y prototipos de diseño
+└── e2e/              # pruebas de punta a punta
 ```
 
-Tabs previstos: Inicio / Explorar / Crear / Mensajes / Perfil.
+Pestañas: Inicio / Explorar / Mensajes / Perfil.
 
 ## Desarrollo
 
