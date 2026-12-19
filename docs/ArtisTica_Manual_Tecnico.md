@@ -12,7 +12,7 @@ Entrega final, 13 de noviembre de 2026
 
 ---
 
-Este manual explica cómo está construido ArtísTica, cómo se instala y se ejecuta, cómo se configura, cómo se prueba y cómo se despliega. Está dirigido a una persona con conocimientos de desarrollo que necesita poner el sistema en marcha o modificarlo. El modelo de datos se describe en la sección 6 del documento del proyecto.
+Este manual explica cómo está construido ArtísTica, cómo se instala y se ejecuta, cómo se configura, cómo se prueba y cómo se despliega. Está dirigido a una persona con conocimientos de desarrollo que necesita poner el sistema en marcha o modificarlo. El modelo de datos se describe en `docs/modelo-de-datos.md`.
 
 ## 1. Arquitectura
 
@@ -40,8 +40,7 @@ Las imágenes no pasan por la API. La API entrega una dirección de subida firma
 | `backend/` | API, procesos en segundo plano, migraciones y pruebas | Esteban Granados Sibaja |
 | `mobile/` | Aplicación móvil | Brian Zeledón Esquivel |
 | `admin/` | Panel de moderación | Brian Zeledón Esquivel |
-| `docs/` | Documento del proyecto, manuales y herramientas para generar el Word | Los dos |
-| `orquestacion/` | Bitácora de decisiones, deuda técnica y etapas del backend | Esteban Granados Sibaja |
+| `docs/` | Modelo de datos, flujos, manuales y herramientas para generar el Word | Los dos |
 
 Dentro de `backend/src/` el código se separa por capas, y cada capa solo depende de las de abajo:
 

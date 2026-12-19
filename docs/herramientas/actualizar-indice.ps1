@@ -1,6 +1,6 @@
 # Abre el Word generado, calcula el indice con sus numeros de pagina y lo guarda.
 # Requiere Microsoft Word instalado. Con -Pdf exporta ademas una copia para revisar.
-# Uso: powershell -File actualizar-indice.ps1 ..\entregas\ArtisTica_II_Avance.docx [-Pdf]
+# Uso: powershell -File actualizar-indice.ps1 ..\entregas\ArtisTica_Manual_Tecnico.docx [-Pdf]
 param(
     [Parameter(Mandatory = $true)][string]$Docx,
     [switch]$Pdf

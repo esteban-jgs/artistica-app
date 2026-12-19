@@ -1,7 +1,7 @@
-"""Dibuja los diagramas entidad relacion del modelo de datos (seccion 6.3).
+"""Dibuja los diagramas entidad relacion de docs/modelo-de-datos.md.
 
 Lee el esquema real desde Base.metadata de backend/src/models y genera tres
-imagenes en docs/imagenes, una por area de la seccion 6.2:
+imagenes en docs/imagenes, una por area:
 
     modelo_personas.png       personas y contenido
     modelo_contratacion.png   contratacion

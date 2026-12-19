@@ -10,8 +10,7 @@ export LC_ALL=C
 GUION_LARGO=$'\xE2\x80\x94'
 GUION_MEDIO=$'\xE2\x80\x93'
 
-# .claude/ queda afuera: su skill de documentacion trae los guiones a proposito
-RUTAS=(backend docs orquestacion .agents .github AGENTS.md CLAUDE.md)
+RUTAS=(backend docs .github README.md CONTRIBUTING.md)
 EXCLUIDOS=(':(exclude)*.docx' ':(exclude)**/package-lock.json')
 
 fallas=0
