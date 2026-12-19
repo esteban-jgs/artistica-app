@@ -9,13 +9,13 @@
 Plataforma costarricense donde se contrata arte hecho por personas, con el pago protegido. Proyecto del curso EIF409 de la Universidad Nacional de Costa Rica.
 
 <p align="center">
-  <img src="docs/capturas/manual/2-1-bienvenida.jpg" alt="Pantalla de bienvenida" width="200" />
-  <img src="docs/capturas/manual/4-6-cotizar.jpg" alt="El artista arma una cotización" width="200" />
-  <img src="docs/capturas/manual/3-4-pago.jpg" alt="El cliente autoriza el saldo" width="200" />
+  <img src="docs/capturas/manual/3-3-chat.jpg" alt="Chat entre el cliente y el artista" width="30%" />
+  <img src="docs/capturas/manual/4-6-cotizar.jpg" alt="El artista arma una cotización" width="30%" />
+  <img src="docs/capturas/manual/3-4-pago.jpg" alt="El cliente autoriza el saldo" width="30%" />
 </p>
 
 <p align="center">
-  <img src="docs/capturas/manual/5-5-analitica.jpg" alt="Analítica del panel de moderación, con datos de demostración" width="640" />
+  <img src="docs/capturas/manual/5-5-analitica.jpg" alt="Analítica del panel de moderación, con datos de demostración" width="92%" />
 </p>
 
 ## Cómo funciona
