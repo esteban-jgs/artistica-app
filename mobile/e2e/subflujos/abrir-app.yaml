@@ -1,0 +1,35 @@
+# Abre el cliente de desarrollo limpio y lo conecta al Metro de la compu.
+# Con adb reverse, el emulador ve el puerto 8081 de la compu como propio.
+appId: com.artistica.mobile
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+# Si el enlace llega mientras la app arranca en frio, el lanzador lo ignora:
+# primero se espera a que el lanzador este en pantalla
+- extendedWaitUntil:
+    visible: DEVELOPMENT SERVERS
+    timeout: 60000
+- openLink: exp+artistica-mobile://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+# Con el estado limpio, Expo abre su menu de desarrollo encima de la app, y
+# mientras esta abierto Maestro no ve lo de abajo: se cierra primero
+- extendedWaitUntil:
+    visible: "Continue|Crear mi cuenta"
+    timeout: 90000
+# Solo si el menu esta en pantalla: un tap opcional suelto le puede pegar a
+# otro boton con el mismo nombre
+- runFlow:
+    when:
+      visible: This is the developer menu.*
+    commands:
+      - tapOn: Continue
+      - waitForAnimationToEnd
+# Despues de Continue queda el menu completo abierto
+- runFlow:
+    when:
+      visible: Toggle element inspector
+    commands:
+      - tapOn: Close
+- extendedWaitUntil:
+    visible: Crear mi cuenta
+    timeout: 15000

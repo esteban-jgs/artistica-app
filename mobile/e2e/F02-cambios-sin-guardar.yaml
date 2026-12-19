@@ -1,0 +1,18 @@
+# F02 Editar perfil: salir con cambios sin guardar pregunta antes de descartar
+appId: com.artistica.mobile
+name: F02 Cambios sin guardar
+---
+- runFlow: subflujos/ingresar-demo.yaml
+- tapOn: Perfil
+- tapOn: Editar perfil
+- tapOn: Bio corta
+- inputText: ' y acuarelas'
+- tapOn: Cancelar
+- assertVisible: ¿Descartar los cambios?
+- takeScreenshot: capturas/F02-01-confirmar-descarte
+- tapOn: Seguir editando
+- assertVisible: Editar perfil
+- tapOn: Cancelar
+- tapOn: Descartar
+- assertVisible: '@lunaatelier'
+- takeScreenshot: capturas/F02-02-descartado

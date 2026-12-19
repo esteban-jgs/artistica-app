@@ -1,0 +1,29 @@
+# Completa el ingreso con una cuenta real, con la app ya abierta en la
+# bienvenida. El correo y la clave llegan por -e (CORREO y CLAVE)
+appId: com.artistica.mobile
+---
+- tapOn: Ya tengo cuenta
+- assertVisible: Qué bueno verte
+- tapOn: Correo
+- eraseText: 60
+- inputText: ${CORREO}
+- tapOn: Contraseña
+- eraseText: 60
+- inputText: ${CLAVE}
+- hideKeyboard
+- tapOn: Ingresar
+# La API en Render puede tardar si estaba en reposo
+- extendedWaitUntil:
+    visible: Seguidos
+    timeout: 90000
+# La guia del atajo para publicar sale una vez, a artistas, un momento
+# despues de entrar. Se cierra para que no tape nada en los pasos siguientes
+- extendedWaitUntil:
+    visible: "Entendido.*"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible: "Entendido.*"
+    commands:
+      - tapOn: "Entendido.*"

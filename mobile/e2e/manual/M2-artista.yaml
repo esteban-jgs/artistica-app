@@ -1,0 +1,74 @@
+# Capturas del manual del artista (Valeria): la guia del atajo, nueva
+# publicacion, servicios, metricas y plan. Solo mira: no publica ni guarda
+appId: com.artistica.mobile
+name: M2 Capturas de la artista
+---
+- runFlow: ../subflujos/abrir-app.yaml
+- tapOn: Ya tengo cuenta
+- assertVisible: Qué bueno verte
+- tapOn: Correo
+- eraseText: 60
+- inputText: ${CORREO}
+- tapOn: Contraseña
+- eraseText: 60
+- inputText: ${CLAVE}
+- hideKeyboard
+- tapOn: Ingresar
+- extendedWaitUntil:
+    visible: Seguidos
+    timeout: 90000
+
+# Guia del atajo para publicar: sale una sola vez, apenas se entra
+- extendedWaitUntil:
+    visible: "Entendido.*"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/4-4-atajo-publicar
+- tapOn: "Entendido.*"
+
+# 4.5 Nueva publicacion (se cancela sin publicar)
+- tapOn: ".*Qué querés compartir hoy.*"
+- extendedWaitUntil:
+    visible: "Publicar"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/4-5-nueva-publicacion
+- back
+- tapOn:
+    text: "Descartar.*"
+    optional: true
+
+# 4.3 Servicios, 4.8 metricas y 4.9 plan, desde el perfil
+- tapOn: Perfil
+- scrollUntilVisible:
+    element: "Servicios"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Servicios"
+- extendedWaitUntil:
+    visible: "Tus servicios"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/4-3-servicios
+- back
+- scrollUntilVisible:
+    element: "Tus métricas"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Tus métricas"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: ".*[Vv]istas.*"
+    timeout: 60000
+- takeScreenshot: capturas/manual/4-8-metricas
+- back
+- scrollUntilVisible:
+    element: "Tu plan"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Tu plan"
+- extendedWaitUntil:
+    visible: ".*Estudio.*"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: capturas/manual/4-9-plan

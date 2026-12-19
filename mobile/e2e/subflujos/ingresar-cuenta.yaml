@@ -1,0 +1,6 @@
+# Entra con una cuenta real de la API. El correo y la clave llegan por -e
+# (CORREO y CLAVE): nunca se escriben en el repositorio
+appId: com.artistica.mobile
+---
+- runFlow: abrir-app.yaml
+- runFlow: datos-ingreso.yaml

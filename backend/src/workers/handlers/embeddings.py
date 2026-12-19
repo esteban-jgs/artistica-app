@@ -1,4 +1,10 @@
-async def handle_generate_embedding(payload: dict):
-    """Generar embedding vectorial para un post y actualizar la columna pgvector."""
-    # TODO: Integración con OpenAI (text-embedding-3) o un modelo de SentenceTransformers
-    pass
+import uuid
+
+from src.services.analisis import analizar_obra
+
+
+async def handle_analizar_obra(payload: dict):
+    """Guarda el hash perceptual y el vector de estilo de una obra, y marca un
+    posible duplicado. Un ErrorIA sube para que el worker reintente con espera.
+    payload esperado: {"obra_id": "..."}"""
+    await analizar_obra(uuid.UUID(payload["obra_id"]))

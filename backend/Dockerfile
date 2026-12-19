@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml /app/
+COPY src /app/src
 RUN pip install --upgrade pip && \
     pip install --prefix=/install .
 
@@ -40,8 +41,9 @@ RUN useradd -m appuser && chown -R appuser:appuser /app
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8000/api/v1/health || exit 1
+  CMD curl -f http://localhost:${PORT:-8000}/health || exit 1
 
-# Por defecto 1 worker, se sobreescribe enviando WORKERS como env var en Railway
+# Por defecto 1 worker y puerto 8000. La plataforma indica el puerto en PORT.
+# Con MIGRAR_AL_ARRANCAR=1 se migra antes de arrancar: si falla, no arranca.
 ENV WORKERS=1
-CMD ["sh", "-c", "uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers ${WORKERS:-1} --proxy-headers"]
+CMD ["sh", "-c", "if [ \"${MIGRAR_AL_ARRANCAR:-0}\" = \"1\" ]; then alembic upgrade head || exit 1; fi; exec uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers ${WORKERS:-1} --proxy-headers"]
