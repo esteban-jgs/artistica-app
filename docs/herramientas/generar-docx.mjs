@@ -1,4 +1,4 @@
-// Genera la documentacion oficial en Word a partir del Markdown de docs/.
+// Genera los manuales en Word a partir del Markdown de docs/.
 // Uso: npm run generar -- [entrada.md] [salida.docx]
 // Cubre el subconjunto de Markdown que usa la documentacion: portada, titulos
 // de nivel 2 a 4, parrafos con negrita y codigo, listas, tablas, separadores e
@@ -32,10 +32,10 @@ import {
 } from "docx";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const entrada = resolve(process.argv[2] ?? resolve(aqui, "../ArtisTica_Documentacion_Oficial.md"));
-const salida = resolve(process.argv[3] ?? resolve(aqui, "../entregas/ArtisTica_II_Avance.docx"));
+const entrada = resolve(process.argv[2] ?? resolve(aqui, "../ArtisTica_Manual_Tecnico.md"));
+const salida = resolve(process.argv[3] ?? resolve(aqui, "../entregas/ArtisTica_Manual_Tecnico.docx"));
 
-// Paleta de la marca, tomada del Business Model Canvas
+// Paleta de la marca, la misma de la app
 const TERRACOTA = "B85C38";
 const TINTA = "2A221C";
 const TINTA_SUAVE = "6B5D52";

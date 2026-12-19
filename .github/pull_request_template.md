@@ -2,20 +2,18 @@
 Titulo del PR: igual que un commit convencional. Se fusiona con merge commit,
 asi que los commits de la rama tambien tienen que ser convencionales.
   tipo(alcance): descripcion en minusculas y sin punto final
-  Ejemplo: feat(backend): lote 2, maquina de estados de pedidos y cobros
+  Ejemplo: feat(backend): maquina de estados de pedidos y cobros
 Tipos: feat, fix, refactor, test, docs, chore, design
-Alcances: backend, mobile, orquestacion, agentes, ci
+Alcances: backend, mobile, admin, docs, ci
 -->
 
 ## Resumen
 
 <!-- Que cambia y por que, en dos o tres lineas. El por que importa mas que el que. -->
 
-## Area y lote
+## Area
 
 - **Area:** <!-- backend / mobile / docs / infraestructura -->
-- **Lote:** <!-- numero y nombre, o "no aplica" -->
-- **Prompt:** <!-- ruta en orquestacion/, o "no aplica" -->
 
 ## Cambios principales
 
@@ -40,7 +38,7 @@ Alcances: backend, mobile, orquestacion, agentes, ci
 - [ ] No toca el territorio de otra persona (`backend/` y `mobile/` no se cruzan).
 - [ ] No sube secretos ni un `.env` real.
 - [ ] El CI pasa.
-- [ ] **Documentación oficial** (`docs/ArtisTica_Documentacion_Oficial.md`): actualizada en las secciones <!-- cuales -->, o no aplica porque <!-- razon en una linea -->.
+- [ ] **Documentación** (`docs/`): actualizada, o no aplica porque <!-- razon en una linea -->.
 
 **Si toca `backend/`:**
 
@@ -53,4 +51,4 @@ Alcances: backend, mobile, orquestacion, agentes, ci
 
 ## Deuda y observaciones
 
-<!-- Lo que queda pendiente, con el lote donde se paga. Si nada, escribir "ninguna". -->
+<!-- Lo que queda pendiente. Si nada, escribir "ninguna". -->

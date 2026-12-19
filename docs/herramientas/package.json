@@ -1,7 +1,7 @@
 {
   "name": "artistica-documentacion",
   "private": true,
-  "description": "Genera la documentacion oficial en Word a partir del Markdown de docs/",
+  "description": "Genera los manuales en Word a partir del Markdown de docs/",
   "type": "module",
   "scripts": {
     "generar": "node generar-docx.mjs",
